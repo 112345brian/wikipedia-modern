@@ -4,6 +4,7 @@
     var STYLE_ID = 'wikipedia-modern-js-styles';
     var ROOT_FLAG = 'wikipediaModernJs';
     var ARTICLE_SELECTOR = '#mw-content-text .mw-parser-output';
+    var ROOMY_TOC_MIN_WIDTH = 1000;
     var EXCLUDED_TEXT_SELECTOR = [
         'table',
         'figure',
@@ -126,6 +127,21 @@
             '    background: #1a1a1a;',
             '    border-color: #343434;',
             '    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
+            '}',
+            '@media (min-width: 1000px) {',
+            '    html.wm-roomy-vector-toc #vector-page-titlebar-toc {',
+            '        display: none !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc #mw-panel-toc,',
+            '    html.wm-roomy-vector-toc #vector-toc-pinned-container,',
+            '    html.wm-roomy-vector-toc #vector-toc {',
+            '        display: block !important;',
+            '        visibility: visible !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc #vector-toc {',
+            '        max-height: calc(100vh - 5rem);',
+            '        overflow: auto;',
+            '    }',
             '}',
             '@media (prefers-reduced-motion: reduce) {',
             '    #wm-reading-progress,',
@@ -335,6 +351,50 @@
         });
     }
 
+    function getViewportWidth() {
+        if (window.visualViewport && window.visualViewport.width) {
+            return window.visualViewport.width;
+        }
+
+        return window.innerWidth || document.documentElement.clientWidth || 0;
+    }
+
+    function shouldUseRoomyToc() {
+        return getViewportWidth() >= ROOMY_TOC_MIN_WIDTH;
+    }
+
+    function isTocPinned() {
+        var toc = document.getElementById('vector-toc');
+        var pinnedContainer = document.getElementById('vector-toc-pinned-container');
+
+        return Boolean(toc && pinnedContainer && pinnedContainer.contains(toc));
+    }
+
+    function pinVectorTocIfRoomy() {
+        var pinButton = document.querySelector('[data-event-name="pinnable-header.vector-toc.pin"]');
+
+        document.documentElement.classList.toggle('wm-roomy-vector-toc', shouldUseRoomyToc());
+
+        if (!shouldUseRoomyToc() || isTocPinned() || !pinButton) {
+            return;
+        }
+
+        pinButton.click();
+    }
+
+    function keepVectorTocRoomy() {
+        if (!document.getElementById('vector-toc')) {
+            return;
+        }
+
+        pinVectorTocIfRoomy();
+        window.addEventListener('resize', pinVectorTocIfRoomy);
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', pinVectorTocIfRoomy);
+        }
+    }
+
     function centerActiveTocItem() {
         var activeLink = document.querySelector('.vector-toc-list-item-active > .vector-toc-link');
 
@@ -386,6 +446,7 @@
         addReadingTime(root);
         addHeadingCopyLinks(root);
         addKeyboardShortcuts();
+        keepVectorTocRoomy();
         improveTocTracking();
     }
 
