@@ -4,7 +4,7 @@
     var STYLE_ID = 'wikipedia-modern-js-styles';
     var ROOT_FLAG = 'wikipediaModernJs';
     var ARTICLE_SELECTOR = '#mw-content-text .mw-parser-output';
-    var ROOMY_TOC_MIN_WIDTH = 1000;
+    var ROOMY_TOC_MIN_WIDTH = 850;
     var EXCLUDED_TEXT_SELECTOR = [
         'table',
         'figure',
@@ -128,19 +128,52 @@
             '    border-color: #343434;',
             '    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
             '}',
-            '@media (min-width: 1000px) {',
+            '@media (min-width: 850px) {',
             '    html.wm-roomy-vector-toc #vector-page-titlebar-toc {',
             '        display: none !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc .mw-page-container-inner {',
+            '        column-gap: 0.75rem !important;',
+            '        display: grid !important;',
+            '        grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc .vector-sitenotice-container {',
+            '        grid-column: 1 / -1 !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc .vector-column-start {',
+            '        display: block !important;',
+            '        grid-column: 1 !important;',
+            '        min-width: 0 !important;',
+            '        position: relative !important;',
+            '        visibility: visible !important;',
+            '        width: auto !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc .mw-content-container {',
+            '        grid-column: 2 !important;',
+            '        margin-left: 0 !important;',
+            '        min-width: 0 !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc .vector-sticky-pinned-container {',
+            '        display: block !important;',
+            '        max-width: 18rem !important;',
+            '        position: sticky !important;',
+            '        top: 4.5rem !important;',
+            '        visibility: visible !important;',
             '    }',
             '    html.wm-roomy-vector-toc #mw-panel-toc,',
             '    html.wm-roomy-vector-toc #vector-toc-pinned-container,',
             '    html.wm-roomy-vector-toc #vector-toc {',
             '        display: block !important;',
             '        visibility: visible !important;',
+            '        width: auto !important;',
             '    }',
             '    html.wm-roomy-vector-toc #vector-toc {',
+            '        background: transparent !important;',
             '        max-height: calc(100vh - 5rem);',
             '        overflow: auto;',
+            '    }',
+            '    html.wm-roomy-vector-toc .vector-toc-contents {',
+            '        max-width: 100% !important;',
             '    }',
             '}',
             '@media (prefers-reduced-motion: reduce) {',
@@ -352,34 +385,38 @@
     }
 
     function getViewportWidth() {
-        if (window.visualViewport && window.visualViewport.width) {
-            return window.visualViewport.width;
-        }
-
-        return window.innerWidth || document.documentElement.clientWidth || 0;
+        return document.documentElement.clientWidth || window.innerWidth || 0;
     }
 
     function shouldUseRoomyToc() {
         return getViewportWidth() >= ROOMY_TOC_MIN_WIDTH;
     }
 
-    function isTocPinned() {
+    function getVectorTocElements() {
         var toc = document.getElementById('vector-toc');
         var pinnedContainer = document.getElementById('vector-toc-pinned-container');
+        var unpinnedContainer = document.getElementById('vector-page-titlebar-toc-unpinned-container') ||
+            document.getElementById('vector-toc-unpinned-container');
 
-        return Boolean(toc && pinnedContainer && pinnedContainer.contains(toc));
+        return {
+            pinnedContainer: pinnedContainer,
+            toc: toc,
+            unpinnedContainer: unpinnedContainer
+        };
     }
 
-    function pinVectorTocIfRoomy() {
-        var pinButton = document.querySelector('[data-event-name="pinnable-header.vector-toc.pin"]');
+    function placeVectorToc() {
+        var elements = getVectorTocElements();
+        var useRoomyToc = shouldUseRoomyToc();
+        var target = useRoomyToc ? elements.pinnedContainer : elements.unpinnedContainer;
 
-        document.documentElement.classList.toggle('wm-roomy-vector-toc', shouldUseRoomyToc());
+        document.documentElement.classList.toggle('wm-roomy-vector-toc', useRoomyToc);
 
-        if (!shouldUseRoomyToc() || isTocPinned() || !pinButton) {
+        if (!elements.toc || !target || target.contains(elements.toc)) {
             return;
         }
 
-        pinButton.click();
+        target.appendChild(elements.toc);
     }
 
     function keepVectorTocRoomy() {
@@ -387,11 +424,11 @@
             return;
         }
 
-        pinVectorTocIfRoomy();
-        window.addEventListener('resize', pinVectorTocIfRoomy);
+        placeVectorToc();
+        window.addEventListener('resize', placeVectorToc);
 
         if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', pinVectorTocIfRoomy);
+            window.visualViewport.addEventListener('resize', placeVectorToc);
         }
     }
 
