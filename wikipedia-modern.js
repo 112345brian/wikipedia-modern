@@ -185,7 +185,6 @@
             '        grid-column: 1 / -1 !important;',
             '    }',
             '    html.wm-roomy-vector-toc .vector-column-start {',
-            '        border-right: 1px solid var(--border-color-subtle, #eaecf0) !important;',
             '        display: block !important;',
             '        grid-column: 1 !important;',
             '        min-width: 0 !important;',
