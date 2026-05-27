@@ -20,6 +20,13 @@
         '.catlinks'
     ].join(',');
 
+    // TOC resize / collapse state
+    var STORAGE_TOC_W = 'wm-toc-w';
+    var STORAGE_TOC_COL = 'wm-toc-col';
+    var DEFAULT_TOC_REM = 14;
+    var MIN_TOC_PX = 140;
+    var MAX_TOC_PX = 440;
+
     function onReady(callback) {
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', callback, { once: true });
@@ -45,6 +52,32 @@
         return document.querySelector(ARTICLE_SELECTOR);
     }
 
+    function getRem() {
+        return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    }
+
+    function tocWidthStored() {
+        return localStorage.getItem(STORAGE_TOC_W) || (DEFAULT_TOC_REM + 'rem');
+    }
+
+    function tocIsCollapsed() {
+        return localStorage.getItem(STORAGE_TOC_COL) === '1';
+    }
+
+    function applyTocWidth(remStr) {
+        document.documentElement.style.setProperty('--wm-toc-width', remStr);
+    }
+
+    function applyTocCollapsed(collapsed, btn) {
+        document.documentElement.classList.toggle('wm-toc-collapsed', collapsed);
+        localStorage.setItem(STORAGE_TOC_COL, collapsed ? '1' : '0');
+        if (btn) {
+            btn.textContent = collapsed ? '›' : '‹';
+            btn.title = collapsed ? 'Expand table of contents' : 'Collapse table of contents';
+            btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+    }
+
     function injectStyles() {
         if (document.getElementById(STYLE_ID)) {
             return;
@@ -53,6 +86,7 @@
         var style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = [
+            /* ── Reading progress bar ──────────────────────────────────────────── */
             '#wm-reading-progress {',
             '    background: var(--color-progressive, #36c);',
             '    height: 3px;',
@@ -65,6 +99,7 @@
             '    width: 100%;',
             '    z-index: 1000;',
             '}',
+            /* ── Back-to-top button ─────────────────────────────────────────────── */
             '#wm-back-to-top {',
             '    align-items: center;',
             '    background: var(--background-color-base, #fff);',
@@ -94,11 +129,13 @@
             '#wm-back-to-top:hover {',
             '    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));',
             '}',
+            /* ── Reading time ───────────────────────────────────────────────────── */
             '#wm-reading-time {',
             '    color: var(--color-subtle, #54595d);',
             '    font: 500 0.875rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;',
             '    margin: -0.35rem 0 1rem;',
             '}',
+            /* ── Section copy-link buttons ─────────────────────────────────────── */
             '.wm-heading-with-copy {',
             '    position: relative;',
             '}',
@@ -123,27 +160,31 @@
             '    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));',
             '    color: var(--color-progressive, #36c);',
             '}',
+            /* ── Dark-mode overrides for fixed UI ──────────────────────────────── */
             'html.skin-theme-clientpref-night #wm-back-to-top {',
             '    background: #1a1a1a;',
             '    border-color: #343434;',
             '    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
             '}',
+            /* ── Roomy TOC layout (≥850 px) ────────────────────────────────────── */
             '@media (min-width: 850px) {',
             '    html.wm-roomy-vector-toc #vector-page-titlebar-toc {',
             '        display: none !important;',
             '    }',
             '    html.wm-roomy-vector-toc .mw-page-container-inner {',
-            '        column-gap: 0.75rem !important;',
+            '        column-gap: 0 !important;',
             '        display: grid !important;',
-            '        grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) !important;',
+            '        grid-template-columns: var(--wm-toc-width, 14rem) minmax(0, 1fr) !important;',
             '    }',
             '    html.wm-roomy-vector-toc .vector-sitenotice-container {',
             '        grid-column: 1 / -1 !important;',
             '    }',
             '    html.wm-roomy-vector-toc .vector-column-start {',
+            '        border-right: 1px solid var(--border-color-subtle, #eaecf0) !important;',
             '        display: block !important;',
             '        grid-column: 1 !important;',
             '        min-width: 0 !important;',
+            '        padding-right: 0 !important;',
             '        position: relative !important;',
             '        visibility: visible !important;',
             '        width: auto !important;',
@@ -152,12 +193,13 @@
             '        grid-column: 2 !important;',
             '        margin-left: 0 !important;',
             '        min-width: 0 !important;',
+            '        padding-left: 1rem !important;',
             '    }',
             '    html.wm-roomy-vector-toc .vector-sticky-pinned-container {',
             '        display: block !important;',
-            '        max-width: 18rem !important;',
+            '        max-width: 100% !important;',
             '        position: sticky !important;',
-            '        top: 4.5rem !important;',
+            '        top: 3.5rem !important;',
             '        visibility: visible !important;',
             '    }',
             '    html.wm-roomy-vector-toc #mw-panel-toc,',
@@ -175,11 +217,96 @@
             '    html.wm-roomy-vector-toc .vector-toc-contents {',
             '        max-width: 100% !important;',
             '    }',
+            /* ── Collapsed TOC ─────────────────────────────────────────────────── */
+            '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-page-container-inner {',
+            '        grid-template-columns: 0 minmax(0, 1fr) !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-column-start {',
+            '        opacity: 0 !important;',
+            '        overflow: hidden !important;',
+            '        pointer-events: none !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-content-container {',
+            '        padding-left: 2.5rem !important;',
+            '    }',
+            /* ── TOC collapse/expand toggle button ─────────────────────────────── */
+            '    #wm-toc-toggle {',
+            '        align-items: center;',
+            '        background: var(--background-color-base, #fff);',
+            '        border: 1px solid var(--border-color-subtle, #eaecf0);',
+            '        border-radius: 50%;',
+            '        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.12);',
+            '        color: var(--color-subtle, #54595d);',
+            '        cursor: pointer;',
+            '        display: flex;',
+            '        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
+            '        font-size: 0.9rem;',
+            '        font-weight: 600;',
+            '        height: 1.625rem;',
+            '        justify-content: center;',
+            '        left: 0;',
+            '        line-height: 1;',
+            '        padding: 0;',
+            '        position: fixed;',
+            '        top: calc(3.5rem + 2.5rem);',
+            '        transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;',
+            '        width: 1.625rem;',
+            '        z-index: 201;',
+            '    }',
+            '    #wm-toc-toggle:hover {',
+            '        background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.04));',
+            '        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);',
+            '        color: var(--color-progressive, #36c);',
+            '    }',
+            '    html.skin-theme-clientpref-night #wm-toc-toggle {',
+            '        background: #1e1e1e;',
+            '        border-color: #343434;',
+            '        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);',
+            '        color: #a0a0a0;',
+            '    }',
+            '    html.skin-theme-clientpref-night #wm-toc-toggle:hover {',
+            '        background: #252525;',
+            '        color: #7ba4ff;',
+            '    }',
+            /* ── TOC drag-to-resize handle ──────────────────────────────────────── */
+            '    #wm-toc-resizer {',
+            '        bottom: 0;',
+            '        cursor: col-resize;',
+            '        left: 0;',
+            '        position: fixed;',
+            '        top: 3.5rem;',
+            '        width: 6px;',
+            '        z-index: 200;',
+            '    }',
+            '    #wm-toc-resizer::after {',
+            '        background: transparent;',
+            '        bottom: 0;',
+            '        content: "";',
+            '        left: 2px;',
+            '        position: absolute;',
+            '        top: 0;',
+            '        transition: background 0.15s ease;',
+            '        width: 2px;',
+            '    }',
+            '    #wm-toc-resizer:hover::after,',
+            '    html.wm-toc-resizing #wm-toc-resizer::after {',
+            '        background: var(--color-progressive, #36c);',
+            '        opacity: 0.5;',
+            '    }',
+            '    html.wm-toc-collapsed #wm-toc-resizer {',
+            '        display: none;',
+            '    }',
+            '    html.wm-toc-resizing {',
+            '        cursor: col-resize !important;',
+            '        user-select: none !important;',
+            '    }',
             '}',
+            /* ── Reduced motion ─────────────────────────────────────────────────── */
             '@media (prefers-reduced-motion: reduce) {',
             '    #wm-reading-progress,',
             '    #wm-back-to-top,',
-            '    .wm-copy-heading-link {',
+            '    .wm-copy-heading-link,',
+            '    #wm-toc-toggle {',
             '        transition: none;',
             '    }',
             '}'
@@ -469,6 +596,120 @@
         });
     }
 
+    /* ── TOC collapse toggle ──────────────────────────────────────────────────── */
+
+    function createTocToggleButton() {
+        if (document.getElementById('wm-toc-toggle')) {
+            return;
+        }
+
+        var btn = document.createElement('button');
+        btn.id = 'wm-toc-toggle';
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Toggle table of contents');
+        document.body.appendChild(btn);
+
+        // Apply stored collapsed state
+        applyTocCollapsed(tocIsCollapsed(), btn);
+
+        btn.addEventListener('click', function () {
+            var nowCollapsed = !document.documentElement.classList.contains('wm-toc-collapsed');
+            applyTocCollapsed(nowCollapsed, btn);
+            positionTocElements();
+        });
+    }
+
+    /* ── TOC drag-to-resize ───────────────────────────────────────────────────── */
+
+    function createTocResizeHandle() {
+        if (document.getElementById('wm-toc-resizer')) {
+            return;
+        }
+
+        var handle = document.createElement('div');
+        handle.id = 'wm-toc-resizer';
+        handle.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(handle);
+
+        handle.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+
+            var startX = e.clientX;
+            var colStart = document.querySelector('.vector-column-start');
+            var startPx = colStart
+                ? colStart.getBoundingClientRect().width
+                : DEFAULT_TOC_REM * getRem();
+
+            document.documentElement.classList.add('wm-toc-resizing');
+
+            function onMove(e) {
+                var delta = e.clientX - startX;
+                var newPx = Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, startPx + delta));
+                var newRem = (newPx / getRem()).toFixed(2) + 'rem';
+                applyTocWidth(newRem);
+                positionTocElements();
+            }
+
+            function onUp() {
+                document.documentElement.classList.remove('wm-toc-resizing');
+                var val = getComputedStyle(document.documentElement)
+                    .getPropertyValue('--wm-toc-width').trim();
+                if (val) {
+                    localStorage.setItem(STORAGE_TOC_W, val);
+                }
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            }
+
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        });
+    }
+
+    /* ── Position toggle + resizer using real DOM measurements ──────────────── */
+
+    function positionTocElements() {
+        var colStart = document.querySelector('.vector-column-start');
+        var btn = document.getElementById('wm-toc-toggle');
+        var resizer = document.getElementById('wm-toc-resizer');
+
+        if (!colStart) {
+            return;
+        }
+
+        var collapsed = document.documentElement.classList.contains('wm-toc-collapsed');
+        var right = collapsed ? 0 : colStart.getBoundingClientRect().right;
+        var btnHalf = btn ? btn.offsetWidth / 2 : 13;
+
+        if (btn) {
+            btn.style.left = collapsed
+                ? '0.5rem'
+                : Math.max(0, right - btnHalf) + 'px';
+        }
+
+        if (resizer && !collapsed) {
+            resizer.style.left = Math.max(0, right - 3) + 'px';
+        }
+    }
+
+    /* ── Wire up TOC enhancements after roomy layout is active ──────────────── */
+
+    function initTocEnhancements() {
+        if (!document.documentElement.classList.contains('wm-roomy-vector-toc')) {
+            return;
+        }
+
+        applyTocWidth(tocWidthStored());
+        createTocToggleButton();
+        createTocResizeHandle();
+
+        // Position using real DOM measurements — defer until after grid reflows
+        window.requestAnimationFrame(function () {
+            positionTocElements();
+        });
+        window.addEventListener('resize', positionTocElements);
+    }
+
     function init() {
         var root = getArticleRoot();
 
@@ -484,6 +725,7 @@
         addHeadingCopyLinks(root);
         addKeyboardShortcuts();
         keepVectorTocRoomy();
+        initTocEnhancements();
         improveTocTracking();
     }
 
