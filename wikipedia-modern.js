@@ -68,13 +68,18 @@
         document.documentElement.style.setProperty('--wm-toc-width', remStr);
     }
 
-    function applyTocCollapsed(collapsed, btn) {
+    function applyTocCollapsed(collapsed, arrowEl) {
         document.documentElement.classList.toggle('wm-toc-collapsed', collapsed);
         localStorage.setItem(STORAGE_TOC_COL, collapsed ? '1' : '0');
-        if (btn) {
-            btn.textContent = collapsed ? '›' : '‹';
-            btn.title = collapsed ? 'Expand table of contents' : 'Collapse table of contents';
-            btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+
+        var arrow = arrowEl || document.getElementById('wm-toc-arrow');
+        var header = document.querySelector('#vector-toc .vector-pinnable-header');
+
+        if (arrow) {
+            arrow.textContent = collapsed ? '›' : '‹';
+        }
+        if (header) {
+            header.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
         }
     }
 
@@ -217,56 +222,42 @@
             '    html.wm-roomy-vector-toc .vector-toc-contents {',
             '        max-width: 100% !important;',
             '    }',
-            /* ── Collapsed TOC ─────────────────────────────────────────────────── */
+            /* ── Collapsed TOC — header stays visible so there's something to click ─ */
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-page-container-inner {',
-            '        grid-template-columns: 0 minmax(0, 1fr) !important;',
+            '        grid-template-columns: max-content minmax(0, 1fr) !important;',
             '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-column-start {',
-            '        opacity: 0 !important;',
-            '        overflow: hidden !important;',
-            '        pointer-events: none !important;',
+            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc-contents {',
+            '        display: none !important;',
             '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-content-container {',
-            '        padding-left: 2.5rem !important;',
-            '    }',
-            /* ── TOC collapse/expand toggle button ─────────────────────────────── */
-            '    #wm-toc-toggle {',
-            '        align-items: center;',
-            '        background: var(--background-color-base, #fff);',
-            '        border: 1px solid var(--border-color-subtle, #eaecf0);',
-            '        border-radius: 50%;',
-            '        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.12);',
-            '        color: var(--color-subtle, #54595d);',
+            /* ── CONTENTS header as the toggle ─────────────────────────────────── */
+            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header {',
             '        cursor: pointer;',
-            '        display: flex;',
-            '        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
-            '        font-size: 0.9rem;',
-            '        font-weight: 600;',
-            '        height: 1.625rem;',
-            '        justify-content: center;',
-            '        left: 0;',
+            '        padding-right: 0.5rem !important;',
+            '        user-select: none;',
+            '    }',
+            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header:hover {',
+            '        background: var(--background-color-interactive-subtle, rgba(0,24,73,0.04));',
+            '        border-radius: 4px;',
+            '    }',
+            /* Hide Wikipedia's own pin/unpin buttons — we own this header now */
+            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-toggle-button,',
+            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-pin-button,',
+            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-unpin-button {',
+            '        display: none !important;',
+            '    }',
+            /* Arrow indicator at the right of the header */
+            '    #wm-toc-arrow {',
+            '        color: var(--color-subtle, #54595d);',
+            '        flex-shrink: 0;',
+            '        font-size: 0.8rem;',
             '        line-height: 1;',
-            '        padding: 0;',
-            '        position: fixed;',
-            '        top: calc(3.5rem + 2.5rem);',
-            '        transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;',
-            '        width: 1.625rem;',
-            '        z-index: 201;',
+            '        margin-left: auto;',
+            '        opacity: 0.7;',
+            '        padding-left: 0.4rem;',
+            '        transition: opacity 0.12s ease;',
             '    }',
-            '    #wm-toc-toggle:hover {',
-            '        background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.04));',
-            '        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);',
-            '        color: var(--color-progressive, #36c);',
-            '    }',
-            '    html.skin-theme-clientpref-night #wm-toc-toggle {',
-            '        background: #1e1e1e;',
-            '        border-color: #343434;',
-            '        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);',
-            '        color: #a0a0a0;',
-            '    }',
-            '    html.skin-theme-clientpref-night #wm-toc-toggle:hover {',
-            '        background: #252525;',
-            '        color: #7ba4ff;',
+            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header:hover #wm-toc-arrow {',
+            '        opacity: 1;',
             '    }',
             /* ── TOC drag-to-resize handle ──────────────────────────────────────── */
             '    #wm-toc-resizer {',
@@ -609,27 +600,42 @@
         });
     }
 
-    /* ── TOC collapse toggle ──────────────────────────────────────────────────── */
+    /* ── CONTENTS header as the collapse toggle ─────────────────────────────── */
 
-    function createTocToggleButton() {
-        if (document.getElementById('wm-toc-toggle')) {
+    function createTocHeaderToggle() {
+        var header = document.querySelector('#vector-toc .vector-pinnable-header');
+
+        if (!header || header.dataset.wmToggle) {
             return;
         }
 
-        var btn = document.createElement('button');
-        btn.id = 'wm-toc-toggle';
-        btn.type = 'button';
-        btn.setAttribute('aria-label', 'Toggle table of contents');
-        document.body.appendChild(btn);
+        header.dataset.wmToggle = '1';
+        header.setAttribute('role', 'button');
+        header.setAttribute('tabindex', '0');
+        header.setAttribute('aria-label', 'Toggle table of contents');
 
-        // Apply stored collapsed state
-        applyTocCollapsed(tocIsCollapsed(), btn);
+        // Arrow indicator — appended into the flex row of the header
+        var arrow = document.createElement('span');
+        arrow.id = 'wm-toc-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        header.appendChild(arrow);
 
-        btn.addEventListener('click', function () {
+        function toggle() {
             var nowCollapsed = !document.documentElement.classList.contains('wm-toc-collapsed');
-            applyTocCollapsed(nowCollapsed, btn);
+            applyTocCollapsed(nowCollapsed, arrow);
             positionTocElements();
+        }
+
+        header.addEventListener('click', toggle);
+        header.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggle();
+            }
         });
+
+        // Apply stored state on load
+        applyTocCollapsed(tocIsCollapsed(), arrow);
     }
 
     /* ── TOC drag-to-resize ───────────────────────────────────────────────────── */
@@ -679,30 +685,18 @@
         });
     }
 
-    /* ── Position toggle + resizer using real DOM measurements ──────────────── */
+    /* ── Position resizer using real DOM measurements ────────────────────────── */
 
     function positionTocElements() {
         var colStart = document.querySelector('.vector-column-start');
-        var btn = document.getElementById('wm-toc-toggle');
         var resizer = document.getElementById('wm-toc-resizer');
+        var collapsed = document.documentElement.classList.contains('wm-toc-collapsed');
 
-        if (!colStart) {
+        if (!colStart || !resizer || collapsed) {
             return;
         }
 
-        var collapsed = document.documentElement.classList.contains('wm-toc-collapsed');
-        var right = collapsed ? 0 : colStart.getBoundingClientRect().right;
-        var btnHalf = btn ? btn.offsetWidth / 2 : 13;
-
-        if (btn) {
-            btn.style.left = collapsed
-                ? '0.5rem'
-                : Math.max(0, right - btnHalf) + 'px';
-        }
-
-        if (resizer && !collapsed) {
-            resizer.style.left = Math.max(0, right - 3) + 'px';
-        }
+        resizer.style.left = Math.max(0, colStart.getBoundingClientRect().right - 3) + 'px';
     }
 
     /* ── Wire up TOC enhancements after roomy layout is active ──────────────── */
@@ -713,7 +707,7 @@
         }
 
         applyTocWidth(tocWidthStored());
-        createTocToggleButton();
+        createTocHeaderToggle();
         createTocResizeHandle();
 
         // Position using real DOM measurements — defer until after grid reflows
