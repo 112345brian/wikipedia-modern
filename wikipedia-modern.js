@@ -223,7 +223,11 @@
             '    }',
             /* ── Collapsed TOC — header stays visible so there's something to click ─ */
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-page-container-inner {',
-            '        grid-template-columns: max-content minmax(0, 1fr) !important;',
+            '        grid-template-columns: 8rem minmax(0, 1fr) !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-column-start {',
+            '        max-width: 8rem !important;',
+            '        overflow: hidden !important;',
             '    }',
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc-contents {',
             '        display: none !important;',
