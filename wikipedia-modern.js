@@ -960,8 +960,8 @@ ol.references > li:hover .wm-ref-more,
 }
 .mwe-popups.wm-card-margin .mwe-popups-container {
     clip-path: none;
-    margin: 0;
-    padding: 0;
+    margin: 0 !important;
+    padding: 0 !important;
     border-radius: inherit;
 }
 .mwe-popups.wm-card-margin .mwe-popups-extract {
@@ -981,7 +981,7 @@ ol.references > li:hover .wm-ref-more,
    outline of its own: a portrait one stands to the right of the text, a landscape one runs
    along the top (Popups marks which it is with is-tall / is-not-tall) */
 .mwe-popups.wm-card-margin .mwe-popups-discreet {
-    margin: 0;
+    margin: 0 !important;
     display: block;
 }
 .mwe-popups.wm-card-margin .mwe-popups-thumbnail,
