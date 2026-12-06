@@ -262,6 +262,13 @@
             '    background-color: transparent !important;',
             '    box-shadow: inset 2px 0 0 var(--color-progressive, #36c);',
             '}',
+            /* Vector gives .vector-toc-text width:100% on top of the link's own padding,
+               overflowing the link by its horizontal padding (8px) */
+            '.vector-toc .vector-toc-text {',
+            '    box-sizing: border-box;',
+            '    min-width: 0;',
+            '    width: auto !important;',
+            '}',
             /* ── Dark-mode overrides for fixed UI ──────────────────────────────── */
             'html.skin-theme-clientpref-night #wm-back-to-top {',
             '    background: #1a1a1a;',
