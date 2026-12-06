@@ -789,6 +789,16 @@ ol.references > li.wm-ref-enhanced.wm-ref-open > .reference-text {
     line-height: 1.4;
 }
 
+/* The hover card copies the whole list item: show its plain citation once, in full (the
+   structured card's grid cells truncate in a ~17rem card, and "Full citation" is moot). */
+.rt-tooltip .wm-ref-card {
+    display: none;
+}
+
+.rt-tooltip .reference-text {
+    display: block;
+}
+
 .wm-ref-title {
     font-size: 1.06em;
     font-weight: 560;
