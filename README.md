@@ -4,3 +4,12 @@ Personal Wikipedia CSS and JS for a quieter, more modern reading experience.
 
 - `wikipedia-modern.css`: paste into `User:YourName/common.css` or `User:YourName/vector-2022.css`.
 - `wikipedia-modern.js`: paste into `User:YourName/common.js`.
+
+
+## Checking that the layout follows window resizes
+
+`scripts/check-resize.mjs` loads an article fresh at several window sizes, then resizes one live page through the same sizes without reloading, and fails if the live page's layout differs from a fresh load (stale pinned panel, rail ticks, figure placement, overflow). It needs network access to Wikipedia.
+
+```bash
+cd scripts && npm install && npm run check-resize
+```
