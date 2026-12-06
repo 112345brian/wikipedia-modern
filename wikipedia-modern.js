@@ -26,6 +26,8 @@
     var DEFAULT_TOC_REM = 14;
     var MIN_TOC_PX = 140;
     var MAX_TOC_PX = 440;
+    var COLLAPSE_DEFAULT_BELOW = 1100;
+    var OVERLAY_GAP_PX = 16;
 
     function onReady(callback) {
         if (document.readyState === 'loading') {
@@ -93,57 +95,29 @@
         return rem + 'rem';
     }
 
+    // An explicit choice wins; with none, start collapsed where the gutter is tight.
     function tocIsCollapsed() {
-        return storageGet(STORAGE_TOC_COL) === '1';
-    }
+        var stored = storageGet(STORAGE_TOC_COL);
 
-    // Reading-line anchor: resizing or collapsing the TOC changes the content
-    // column's width, which reflows the text and would shift whatever the user
-    // is reading. We remember the block at the top of the viewport and, after the
-    // change, scroll by however far it moved so it stays on the same screen line.
-    // Tradeoff: text still reflows (we reclaim the space), but the reading line holds.
-    var ANCHOR_SELECTOR = 'p, li, h2, h3, h4, h5, h6, dd, dt, blockquote';
-
-    function captureReadingAnchor() {
-        var container = document.querySelector('.mw-content-container') || document.body;
-        var rect = container.getBoundingClientRect();
-        var x = Math.min(window.innerWidth - 1, Math.max(0, rect.left + rect.width / 2));
-        var node = document.elementFromPoint(x, 24);
-        var el = node && node.closest ? node.closest(ANCHOR_SELECTOR) : null;
-
-        if (!el || !container.contains(el)) {
-            return null;
+        if (stored === '1' || stored === '0') {
+            return stored === '1';
         }
 
-        return { el: el, top: el.getBoundingClientRect().top };
-    }
-
-    function restoreReadingAnchor(anchor) {
-        if (!anchor || !anchor.el.isConnected) {
-            return;
-        }
-
-        var delta = anchor.el.getBoundingClientRect().top - anchor.top;
-
-        if (Math.abs(delta) >= 1) {
-            window.scrollTo({ top: window.scrollY + delta, behavior: 'instant' });
-        }
-    }
-
-    function withReadingAnchor(change) {
-        var anchor = captureReadingAnchor();
-
-        change();
-        restoreReadingAnchor(anchor);
+        return getViewportWidth() < COLLAPSE_DEFAULT_BELOW;
     }
 
     function applyTocWidth(remStr) {
         document.documentElement.style.setProperty('--wm-toc-width', remStr);
     }
 
-    function applyTocCollapsed(collapsed, arrowEl) {
+    // persist=true only for the reader's own choice, so the width-based default
+    // keeps following the window until they decide.
+    function applyTocCollapsed(collapsed, arrowEl, persist) {
         document.documentElement.classList.toggle('wm-toc-collapsed', collapsed);
-        storageSet(STORAGE_TOC_COL, collapsed ? '1' : '0');
+
+        if (persist) {
+            storageSet(STORAGE_TOC_COL, collapsed ? '1' : '0');
+        }
 
         var arrow = arrowEl || document.getElementById('wm-toc-arrow');
         var header = document.querySelector('#vector-toc .vector-pinnable-header');
@@ -275,7 +249,9 @@
             '    border-color: #343434;',
             '    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
             '}',
-            /* ── Roomy TOC layout (≥850 px) — fixed sidebar, content always full width ─ */
+            /* ── Roomy layout (≥850 px): the text column is centered on the viewport and never
+                   moves; the TOC rail lives in the left gutter and overlays (with a backdrop)
+                   when it would not fit there ───────────────────────────────────────── */
             '@media (min-width: 850px) {',
             '    html.wm-roomy-vector-toc #vector-page-titlebar-toc {',
             '        display: none !important;',
@@ -285,14 +261,16 @@
             '        column-gap: 0 !important;',
             '        grid-template-columns: 0 minmax(0, 1fr) !important;',
             '    }',
-            /* TOC column: fixed, out of flow — never steals width from the body */
             '    html.wm-roomy-vector-toc .vector-sitenotice-container {',
             '        grid-column: 1 / -1 !important;',
             '    }',
+            /* Rail: fixed, out of flow, flush to the top of the gutter (no dead space above CONTENTS) */
             '    html.wm-roomy-vector-toc .vector-column-start {',
             '        background: var(--background-color-base, #fff);',
             '        bottom: 0;',
             '        display: block !important;',
+            '        left: 0.5rem;',
+            '        margin: 0 !important;',
             '        overflow-x: hidden;',
             '        overflow-y: auto;',
             '        padding-right: 0 !important;',
@@ -308,13 +286,45 @@
             '    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-column-start {',
             '        background: #121212;',
             '    }',
-            /* Content: margin-left makes room for the fixed TOC, but body text is unconstrained */
-            '    html.wm-roomy-vector-toc .mw-content-container {',
-            '        grid-column: 2 !important;',
-            '        margin-left: calc(var(--wm-toc-width, 14rem) + 1.5rem) !important;',
-            '        min-width: 0 !important;',
+            /* The (unpinned, empty) main-menu wrapper still contributes ~32px above CONTENTS */
+            '    html.wm-roomy-vector-toc .vector-column-start .vector-main-menu-container:not(:has(.vector-menu-portal)) {',
+            '        display: none !important;',
             '    }',
-            /* TOC internals: use the full fixed column */
+            '    html.wm-roomy-vector-toc .vector-column-start .vector-sticky-pinned-container {',
+            '        padding-top: 0.5rem;',
+            '        position: static !important;',
+            '        top: auto !important;',
+            '    }',
+            /* Text column and footer: one measure, centered on the viewport, independent of the rail */
+            '    html.wm-roomy-vector-toc .mw-content-container,',
+            '    html.wm-roomy-vector-toc .mw-footer-container {',
+            '        box-sizing: border-box;',
+            '        grid-column: 2 !important;',
+            '        margin-left: auto !important;',
+            '        margin-right: auto !important;',
+            '        max-width: 48rem !important;',
+            '        min-width: 0 !important;',
+            '        width: calc(100% - 7rem) !important;',
+            '    }',
+            /* Overlay: the rail would touch the text, so it floats above it on a backdrop */
+            '    #wm-toc-backdrop {',
+            '        background: rgba(0, 0, 0, 0.28);',
+            '        display: none;',
+            '        inset: 0;',
+            '        position: fixed;',
+            '        z-index: 9;',
+            '    }',
+            '    html.skin-theme-clientpref-night #wm-toc-backdrop {',
+            '        background: rgba(0, 0, 0, 0.55);',
+            '    }',
+            '    html.wm-roomy-vector-toc.wm-toc-overlay #wm-toc-backdrop {',
+            '        display: block;',
+            '    }',
+            '    html.wm-roomy-vector-toc.wm-toc-overlay .vector-column-start {',
+            '        border-radius: 0 6px 6px 0;',
+            '        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);',
+            '        left: 0;',
+            '    }',
             '    html.wm-roomy-vector-toc .vector-sticky-pinned-container {',
             '        display: block !important;',
             '        max-width: 100% !important;',
@@ -340,36 +350,34 @@
             '        max-width: 100% !important;',
             '    }',
             '    html.wm-roomy-vector-toc {',
-            '        --wm-toc-collapsed-width: 10rem;',
+            '        --wm-toc-collapsed-width: 2.5rem;',
             '    }',
-            /* ── Collapsed: TOC shrinks to header-only, margin-left follows ── */
+            /* ── Collapsed: a slim strip in the gutter; the text never moves ── */
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-column-start {',
+            '        background: transparent;',
             '        width: var(--wm-toc-collapsed-width) !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-content-container {',
-            '        margin-left: calc(var(--wm-toc-collapsed-width) + 1.5rem) !important;',
-            '    }',
-            /* Footer sits under the fixed rail otherwise: same left offset as the content */
-            '    html.wm-roomy-vector-toc .mw-footer-container {',
-            '        box-sizing: border-box;',
-            '        margin-left: calc(var(--wm-toc-width, 14rem) + 1.5rem) !important;',
-            '        min-width: 0;',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-footer-container {',
-            '        margin-left: calc(var(--wm-toc-collapsed-width) + 1.5rem) !important;',
             '    }',
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc-contents {',
             '        display: none !important;',
             '    }',
-            /* Keep "CONTENTS ›" on one line when collapsed */
+            /* Collapsed: only the arrow shows */
+            '    html.wm-roomy-vector-toc.wm-toc-collapsed #vector-toc-pinned-container {',
+            '        padding-left: 0 !important;',
+            '        padding-right: 0 !important;',
+            '    }',
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc .vector-pinnable-header {',
             '        flex-wrap: nowrap !important;',
+            '        justify-content: center;',
+            '        margin: 0 !important;',
             '        overflow: hidden !important;',
+            '        padding: 0 !important;',
+            '    }',
+            '    html.wm-roomy-vector-toc.wm-toc-collapsed #wm-toc-arrow {',
+            '        margin: 0;',
+            '        padding: 0.5rem;',
             '    }',
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc .vector-pinnable-header-label {',
-            '        overflow: hidden !important;',
-            '        text-overflow: ellipsis !important;',
-            '        white-space: nowrap !important;',
+            '        display: none !important;',
             '    }',
             /* ── CONTENTS header as the toggle ─────────────────────────────────── */
             '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header {',
@@ -718,6 +726,15 @@
         // including after a resize from a narrow viewport. Idempotent.
         if (useRoomyToc && elements.toc) {
             initTocEnhancements();
+        } else {
+            // No resizer outside the roomy layout: nothing to focus, nothing to drag.
+            var stale = document.getElementById('wm-toc-resizer');
+
+            if (stale) {
+                stale.remove();
+            }
+
+            positionTocElements();
         }
     }
 
@@ -793,9 +810,7 @@
 
         function toggle() {
             var nowCollapsed = !document.documentElement.classList.contains('wm-toc-collapsed');
-            withReadingAnchor(function () {
-                applyTocCollapsed(nowCollapsed, arrow);
-            });
+            applyTocCollapsed(nowCollapsed, arrow, true);
             positionTocElements();
         }
 
@@ -808,7 +823,7 @@
         });
 
         // Apply stored state on load
-        applyTocCollapsed(tocIsCollapsed(), arrow);
+        applyTocCollapsed(tocIsCollapsed(), arrow, false);
     }
 
     /* ── TOC drag-to-resize ───────────────────────────────────────────────────── */
@@ -838,9 +853,7 @@
         function setWidthPx(px, persist) {
             var clamped = Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, px));
 
-            withReadingAnchor(function () {
-                applyTocWidth((clamped / getRem()).toFixed(2) + 'rem');
-            });
+            applyTocWidth((clamped / getRem()).toFixed(2) + 'rem');
             positionTocElements();
 
             if (persist) {
@@ -931,15 +944,72 @@
     function positionTocElements() {
         var colStart = document.querySelector('.vector-column-start');
         var resizer = document.getElementById('wm-toc-resizer');
-        var collapsed = document.documentElement.classList.contains('wm-toc-collapsed');
+        var content = document.querySelector('.mw-content-container');
+        var root = document.documentElement;
+        var collapsed = root.classList.contains('wm-toc-collapsed');
 
-        if (!colStart || !resizer || collapsed) {
+        if (!colStart || !root.classList.contains('wm-roomy-vector-toc')) {
+            root.classList.remove('wm-toc-overlay');
             return;
         }
 
-        resizer.setAttribute('aria-valuenow', String(Math.round(colStart.getBoundingClientRect().width)));
+        var rail = colStart.getBoundingClientRect();
 
-        resizer.style.left = Math.max(0, colStart.getBoundingClientRect().right - 3) + 'px';
+        // The text column is centered and never moves; if an expanded rail would
+        // reach it, the rail floats above the text on a backdrop instead.
+        var overlay = !collapsed && !!content &&
+            rail.right + OVERLAY_GAP_PX > content.getBoundingClientRect().left;
+
+        root.classList.toggle('wm-toc-overlay', overlay);
+
+        if (!resizer || collapsed) {
+            return;
+        }
+
+        resizer.setAttribute('aria-valuenow', String(Math.round(rail.width)));
+        resizer.style.left = Math.max(0, rail.right - 3) + 'px';
+    }
+
+    function closeTocOverlay() {
+        var root = document.documentElement;
+
+        if (!root.classList.contains('wm-toc-overlay')) {
+            return false;
+        }
+
+        applyTocCollapsed(true, null, true);
+        positionTocElements();
+        return true;
+    }
+
+    function createTocBackdrop() {
+        if (document.getElementById('wm-toc-backdrop')) {
+            return;
+        }
+
+        var backdrop = document.createElement('div');
+
+        backdrop.id = 'wm-toc-backdrop';
+        backdrop.setAttribute('aria-hidden', 'true');
+        backdrop.addEventListener('click', closeTocOverlay);
+        document.body.appendChild(backdrop);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !event.defaultPrevented && closeTocOverlay()) {
+                event.preventDefault();
+            }
+        });
+
+        // Jumping to a section from the floating rail should also put it away.
+        var toc = document.getElementById('vector-toc');
+
+        if (toc) {
+            toc.addEventListener('click', function (event) {
+                if (event.target.closest && event.target.closest('a.vector-toc-link')) {
+                    closeTocOverlay();
+                }
+            });
+        }
     }
 
     /* ── Wire up TOC enhancements after roomy layout is active ──────────────── */
@@ -957,6 +1027,7 @@
         }
         createTocHeaderToggle();
         createTocResizeHandle();
+        createTocBackdrop();
 
         if (!tocResizeListenerAdded) {
             tocResizeListenerAdded = true;
