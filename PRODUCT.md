@@ -16,7 +16,7 @@ A personal userstyle and userscript pair that restyles Wikipedia's Vector 2022 s
 
 ## Positioning
 
-A thin, personal layer over Vector 2022, not a replacement skin. It is two pasteable files. It works with Wikipedia's built-in light and dark themes and does not fight the Codex CSS variable system. It is not a Minerva clone or a new skin, even though it borrows Minerva's system font stack.
+Two pasteable files that reshape Vector 2022 into a better reading environment. Today it is a light layer over Vector, but the user wants whatever is optimal and has no attachment to Vector's layout. It works with Wikipedia's built-in light and dark themes.
 
 ## Operating Context
 
@@ -28,7 +28,7 @@ The CSS is pasted into `User:Name/common.css` or `vector-2022.css`, and the JS i
 - Must work in both light and dark themes.
 - Must not break MediaWiki behavior: editing, search, infoboxes, tables, references.
 - State such as TOC width and collapsed state is kept in `localStorage` (`wm-toc-w`, `wm-toc-col`).
-- The user is open to more aggressive restructuring of Vector's layout if it improves reading. This is a loosened constraint, not a mandate.
+- No fidelity to Vector 2022's original layout or structure is required. The user does not mind radical changes to appearance if they are optimal for reading. Preserve only MediaWiki functionality (editing, search, references, dark mode), not Vector's look or arrangement.
 - Target is desktop Vector 2022. Minerva and mobile support are undecided.
 
 ## Brand Commitments
@@ -43,7 +43,7 @@ None. It is a personal project and the name is descriptive. The existing system 
 ## Product Principles
 
 1. The article is the product. Chrome and reading aids stay out of the way.
-2. Enhance Vector 2022 instead of fighting it. Prefer overriding variables and refining over rewriting structure, unless restructuring clearly improves reading.
+2. Optimal reading outranks fidelity to Vector 2022. Restructure or restyle freely when it makes reading better; keep what works because it works, not because it is original.
 3. Everything is optional, quiet and reversible. A reader can collapse, resize or ignore each added feature without losing anything.
 4. Shared snippets must be safe to paste: no external dependencies, no assumptions about the user's other scripts.
 5. Light and dark are equal citizens.
