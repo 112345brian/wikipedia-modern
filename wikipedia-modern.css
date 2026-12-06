@@ -679,7 +679,8 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
 }
 
 
-/* Wide windows: right-floated infoboxes, sidebars and figures hang in the empty
+/* Wide windows: floated infoboxes, sidebars and figures (left-aligned ones too: the
+   margin is on the right) hang in the empty
    right margin beside the text column instead of squeezing the text. The negative
    right margin takes them out of the line-wrapping, so paragraphs keep their full
    measure; clear: right stacks them down the margin. */
@@ -697,11 +698,14 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
     .mw-parser-output .sistersitebox,
     .mw-parser-output .sister-box,
     .mw-parser-output .side-box-right,
-    .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
-    .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center),
     .mw-parser-output .thumb.tright,
+    .mw-parser-output .thumb.tleft,
     .mw-parser-output .tmulti.tright,
-    .mw-parser-output .floatright {
+    .mw-parser-output .tmulti.tleft,
+    .mw-parser-output .floatright,
+    .mw-parser-output .floatleft {
         box-sizing: border-box !important;
         clear: right !important;
         float: right !important;
@@ -711,14 +715,16 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
         max-width: none !important;
         width: var(--wm-margin-fig) !important;
     }
-    .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center) img,
-    .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center) img,
-    .mw-parser-output .thumb.tright img {
+    .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center) img,
+    .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center) img,
+    .mw-parser-output .thumb.tright img,
+    .mw-parser-output .thumb.tleft img {
         height: auto !important;
         max-width: 100% !important;
         width: 100% !important;
     }
-    .mw-parser-output .thumb.tright .thumbinner {
+    .mw-parser-output .thumb.tright .thumbinner,
+    .mw-parser-output .thumb.tleft .thumbinner {
         width: 100% !important;
     }
 }
