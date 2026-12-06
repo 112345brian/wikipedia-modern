@@ -521,7 +521,7 @@ html.skin-theme-clientpref-night .wikitable th {
 /* Sidebar TOC (Vector 2022 pinned) */
 .vector-toc {
     font-size: 0.875rem !important;
-    line-height: 1.35 !important;
+    line-height: 1.25 !important;
 }
 
 .vector-toc .vector-pinnable-header {
@@ -566,15 +566,18 @@ html.skin-theme-clientpref-night .wikitable th {
     position: relative !important;
 }
 
+/* Dense rows: 1.25 leading, a 24px minimum target built from padding so the
+   first line always sits at the row's vertical centre (the chevron relies on it). */
 .vector-toc .vector-toc-link {
     border-radius: 4px !important;
+    box-sizing: border-box !important;
     color: var(--color-progressive, #36c) !important;
     display: block !important;
     font-size: 0.875rem !important;
     font-weight: 500 !important;
-    line-height: 1.35 !important;
-    min-height: 1.75rem !important;
-    padding: 0.25rem 0.5rem !important;
+    line-height: 1.25 !important;
+    min-height: 1.5rem !important;
+    padding: calc((1.5rem - 1.25em) / 2) 0.5rem calc((1.5rem - 1.25em) / 2) 1.75rem !important;
     text-decoration: none !important;
 }
 
@@ -589,6 +592,7 @@ html.skin-theme-clientpref-night .wikitable th {
     font-size: inherit !important;
     gap: 0.375rem !important;
     overflow-wrap: anywhere !important;
+    padding: 0 !important; /* Vector adds 6px top/bottom here */
 }
 
 .vector-toc .vector-toc-numb {
@@ -598,49 +602,46 @@ html.skin-theme-clientpref-night .wikitable th {
     min-width: 1.25rem !important;
 }
 
-.vector-toc .vector-toc-level-1 .vector-toc-link {
-    padding-left: 0.5rem !important;
+/* Hierarchy: weight and size step down per level, and each nested list is
+   drawn in under its parent's chevron by a hairline guide (no boxes). */
+.vector-toc .vector-toc-level-1 > .vector-toc-link {
+    font-weight: 600 !important;
 }
 
-.vector-toc .vector-toc-level-1:has(>.vector-toc-toggle)>.vector-toc-link {
-    padding-left: 1.75rem !important;
+.vector-toc .vector-toc-level-2 > .vector-toc-link {
+    font-size: 0.8125rem !important;
+    font-weight: 400 !important;
 }
 
-.vector-toc .vector-toc-level-2 .vector-toc-link {
-    padding-left: 1.25rem !important;
+.vector-toc .vector-toc-level-3 > .vector-toc-link {
+    font-size: 0.75rem !important;
+    font-weight: 400 !important;
 }
 
-.vector-toc .vector-toc-level-2:has(>.vector-toc-toggle)>.vector-toc-link {
-    padding-left: 2.5rem !important;
+.vector-toc .vector-toc-list-item > .vector-toc-list {
+    border-left: 1px solid var(--border-color-subtle, #eaecf0) !important;
+    margin-left: 0.875rem !important;
 }
 
-.vector-toc .vector-toc-level-3 .vector-toc-link {
-    padding-left: 2rem !important;
+html.skin-theme-clientpref-night .vector-toc .vector-toc-list-item > .vector-toc-list {
+    border-left-color: #343434 !important;
 }
 
-.vector-toc .vector-toc-level-3:has(>.vector-toc-toggle)>.vector-toc-link {
-    padding-left: 3.25rem !important;
-}
-
+/* Chevron: one fixed column at the row's left, one row tall, so it is centred
+   on the first line however far the title wraps. */
 .vector-toc .vector-toc-toggle {
     align-items: center !important;
     display: inline-flex !important;
+    height: 1.5rem !important;
     justify-content: center !important;
     left: 0.375rem !important;
     margin: 0 !important;
-    min-height: 1rem !important;
+    min-height: 0 !important;
     min-width: 1rem !important;
     padding: 0 !important;
     position: absolute !important;
-    top: 0.375rem !important;
-}
-
-.vector-toc .vector-toc-level-2>.vector-toc-toggle {
-    left: 1.125rem !important;
-}
-
-.vector-toc .vector-toc-level-3>.vector-toc-toggle {
-    left: 1.875rem !important;
+    top: 0 !important;
+    width: 1rem !important;
 }
 
 .vector-toc .vector-toc-toggle .vector-icon {
