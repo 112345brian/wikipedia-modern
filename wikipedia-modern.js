@@ -680,14 +680,16 @@ html.skin-theme-clientpref-night #wm-keys {
         left: 50px;
         max-width: calc(var(--wm-label-w, 12rem) - 10px);
     }
+    /* Same column as the section's own tick, so the rail stays one line, not two side by side;
+       the indent shows in the label. */
     .wm-tick.wm-sub::before {
-        left: 17px;
-        width: 2px;
+        left: 12px;
+        width: 3px;
     }
     .wm-tick.wm-sub:hover::before,
     .wm-tick.wm-sub.is-current::before {
-        left: 15px;
-        width: 5px;
+        left: 10px;
+        width: 7px;
     }
     #wm-outline-tip {
         background: var(--background-color-base, #fff);
