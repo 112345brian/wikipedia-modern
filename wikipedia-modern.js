@@ -20,14 +20,24 @@
         '.catlinks'
     ].join(',');
 
-    // TOC resize / collapse state
+    // Outline panel width (the only persisted preference)
     var STORAGE_TOC_W = 'wm-toc-w';
-    var STORAGE_TOC_COL = 'wm-toc-col';
     var DEFAULT_TOC_REM = 14;
     var MIN_TOC_PX = 140;
     var MAX_TOC_PX = 440;
-    var COLLAPSE_DEFAULT_BELOW = 1100;
     var OVERLAY_GAP_PX = 16;
+    var SCROLL_OFFSET_PX = 72;
+    var HOVER_OPEN_MS = 220;
+    var HOVER_CLOSE_MS = 380;
+
+    // Shared state for the outline (tick rail + full titled panel)
+    var sections = [];
+    var outline = { nav: null, handle: null, ticks: null, tip: null, total: 0 };
+    var outlineOpen = false;
+    var outlineHover = false;
+    var outlineResizing = false;
+    var currentIndex = 0;
+    var hoverTimer = 0;
 
     function onReady(callback) {
         if (document.readyState === 'loading') {
@@ -58,6 +68,10 @@
         return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     }
 
+    function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
     function storageGet(key) {
         try {
             return window.localStorage.getItem(key);
@@ -72,6 +86,18 @@
         } catch (e) {
             /* storage blocked or full — preference simply isn't persisted */
         }
+    }
+
+    function getViewportWidth() {
+        return document.documentElement.clientWidth || window.innerWidth || 0;
+    }
+
+    function shouldUseRoomyToc() {
+        return getViewportWidth() >= ROOMY_TOC_MIN_WIDTH;
+    }
+
+    function isRoomy() {
+        return document.documentElement.classList.contains('wm-roomy-vector-toc');
     }
 
     // Returns a validated "<n>rem" string; falls back to the default when the
@@ -95,453 +121,392 @@
         return rem + 'rem';
     }
 
-    // An explicit choice wins; with none, start collapsed where the gutter is tight.
-    function tocIsCollapsed() {
-        var stored = storageGet(STORAGE_TOC_COL);
-
-        if (stored === '1' || stored === '0') {
-            return stored === '1';
-        }
-
-        return getViewportWidth() < COLLAPSE_DEFAULT_BELOW;
-    }
-
     function applyTocWidth(remStr) {
         document.documentElement.style.setProperty('--wm-toc-width', remStr);
     }
 
-    // persist=true only for the reader's own choice, so the width-based default
-    // keeps following the window until they decide.
-    function applyTocCollapsed(collapsed, arrowEl, persist) {
-        document.documentElement.classList.toggle('wm-toc-collapsed', collapsed);
+    /* ── Styles ─────────────────────────────────────────────────────────────── */
 
-        if (persist) {
-            storageSet(STORAGE_TOC_COL, collapsed ? '1' : '0');
-        }
-
-        var arrow = arrowEl || document.getElementById('wm-toc-arrow');
-        var header = document.querySelector('#vector-toc .vector-pinnable-header');
-
-        if (arrow) {
-            arrow.textContent = collapsed ? '›' : '‹';
-        }
-        if (header) {
-            header.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-        }
-    }
+    var FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif';
 
     function injectStyles() {
         // Reuse an existing element (from an earlier paste of this script) and
         // overwrite its CSS, so an updated script's styles always win.
         var style = document.getElementById(STYLE_ID) || document.createElement('style');
         style.id = STYLE_ID;
-        style.textContent = [
-            /* ── Reading progress bar ──────────────────────────────────────────── */
-            '#wm-reading-progress {',
-            '    background: var(--color-progressive, #36c);',
-            '    height: 3px;',
-            '    left: 0;',
-            '    position: fixed;',
-            '    top: 0;',
-            '    transform: scaleX(0);',
-            '    transform-origin: 0 50%;',
-            '    transition: transform 80ms linear;',
-            '    width: 100%;',
-            '    z-index: 1000;',
-            '}',
-            /* ── Back-to-top button ─────────────────────────────────────────────── */
-            '#wm-back-to-top {',
-            '    align-items: center;',
-            '    background: var(--background-color-base, #fff);',
-            '    border: 1px solid var(--border-color-subtle, #eaecf0);',
-            '    border-radius: 999px;',
-            '    bottom: 1rem;',
-            '    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);',
-            '    color: var(--color-base, #202122);',
-            '    cursor: pointer;',
-            '    display: inline-flex;',
-            '    font: 600 0.8125rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;',
-            '    gap: 0.35rem;',
-            '    justify-content: center;',
-            '    min-height: 44px;',
-            '    min-width: 44px;',
-            '    opacity: 0;',
-            '    padding: 0.55rem 0.9rem;',
-            '    pointer-events: none;',
-            '    position: fixed;',
-            '    right: 1rem;',
-            '    transform: translateY(0.5rem);',
-            '    transition: opacity 160ms ease, transform 160ms ease, background-color 160ms ease, visibility 0s linear 160ms;',
-            /* visibility:hidden removes the hidden button from the tab order and a11y tree */
-            '    visibility: hidden;',
-            '    z-index: 1000;',
-            '}',
-            '#wm-back-to-top.is-visible {',
-            '    opacity: 1;',
-            '    pointer-events: auto;',
-            '    transform: translateY(0);',
-            '    transition-delay: 0s;',
-            '    visibility: visible;',
-            '}',
-            '#wm-back-to-top:hover {',
-            '    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));',
-            '}',
-            /* ── Reading time ───────────────────────────────────────────────────── */
-            '#wm-reading-time {',
-            '    color: var(--color-subtle, #54595d);',
-            '    font: 500 0.875rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;',
-            '    margin: 0.15rem 0 1rem;',
-            '}',
-            /* ── Section copy-link buttons ─────────────────────────────────────── */
-            '.wm-heading-with-copy {',
-            '    position: relative;',
-            '}',
-            '.wm-copy-heading-link {',
-            '    background: transparent;',
-            '    border: 0;',
-            '    border-radius: 4px;',
-            '    color: var(--color-subtle, #54595d);',
-            '    cursor: pointer;',
-            '    font: 600 0.8em/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;',
-            '    margin-left: 0.4rem;',
-            '    min-height: 24px;',
-            '    min-width: 24px;',
-            '    opacity: 0.35;',
-            '    padding: 0.15rem 0.3rem;',
-            '    transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;',
-            '    vertical-align: middle;',
-            '}',
-            '.wm-heading-with-copy:hover .wm-copy-heading-link,',
-            '.wm-copy-heading-link:focus-visible {',
-            '    opacity: 1;',
-            '}',
-            /* No hover on touch: keep the control fully visible with a 44px target */
-            '@media (hover: none) {',
-            '    .wm-copy-heading-link {',
-            '        opacity: 1;',
-            '    }',
-            '}',
-            '@media (pointer: coarse) {',
-            '    .wm-copy-heading-link {',
-            '        min-height: 44px;',
-            '        min-width: 44px;',
-            '    }',
-            '}',
-            '.wm-copy-heading-link:hover {',
-            '    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));',
-            '    color: var(--color-progressive, #36c);',
-            '}',
-            /* ── Quieter active TOC item: left rule instead of a solid fill ───────── */
-            'html .vector-toc .vector-toc-list-item-active > .vector-toc-link {',
-            '    background-color: transparent !important;',
-            '    box-shadow: inset 2px 0 0 var(--color-progressive, #36c);',
-            '}',
-            /* Vector gives .vector-toc-text width:100% on top of the link's own padding,
-               overflowing the link by its horizontal padding (8px) */
-            '.vector-toc .vector-toc-text {',
-            '    box-sizing: border-box;',
-            '    min-width: 0;',
-            '    width: auto !important;',
-            '}',
-            /* ── Dark-mode overrides for fixed UI ──────────────────────────────── */
-            'html.skin-theme-clientpref-night #wm-back-to-top {',
-            '    background: #1a1a1a;',
-            '    border-color: #343434;',
-            '    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
-            '}',
-            /* ── Roomy layout (≥850 px): the text column is centered on the viewport and never
-                   moves; the TOC rail lives in the left gutter and overlays (with a backdrop)
-                   when it would not fit there ───────────────────────────────────────── */
-            '@media (min-width: 850px) {',
-            '    html.wm-roomy-vector-toc #vector-page-titlebar-toc {',
-            '        display: none !important;',
-            '    }',
-            /* Collapse the first grid column to 0 so the fixed TOC doesn't steal space */
-            '    html.wm-roomy-vector-toc .mw-page-container-inner {',
-            '        column-gap: 0 !important;',
-            '        grid-template-columns: 0 minmax(0, 1fr) !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc .vector-sitenotice-container {',
-            '        grid-column: 1 / -1 !important;',
-            '    }',
-            /* Rail: fixed, out of flow, flush to the top of the gutter (no dead space above CONTENTS) */
-            '    html.wm-roomy-vector-toc .vector-column-start {',
-            '        background: var(--background-color-base, #fff);',
-            '        bottom: 0;',
-            '        display: block !important;',
-            '        left: 0.5rem;',
-            '        margin: 0 !important;',
-            '        overflow-x: hidden;',
-            '        overflow-y: auto;',
-            '        padding-right: 0 !important;',
-            '        position: fixed !important;',
-            '        scrollbar-width: none;',
-            '        -ms-overflow-style: none;',
-            '        top: 3.5rem;',
-            '        visibility: visible !important;',
-            '        width: var(--wm-toc-width, 14rem) !important;',
-            '        z-index: 10;',
-            '    }',
-            '    html.wm-roomy-vector-toc .vector-column-start::-webkit-scrollbar { display: none; }',
-            '    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-column-start {',
-            '        background: #121212;',
-            '    }',
-            /* The (unpinned, empty) main-menu wrapper still contributes ~32px above CONTENTS */
-            '    html.wm-roomy-vector-toc .vector-column-start .vector-main-menu-container:not(:has(.vector-menu-portal)) {',
-            '        display: none !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc .vector-column-start .vector-sticky-pinned-container {',
-            '        padding-top: 0.5rem;',
-            '        position: static !important;',
-            '        top: auto !important;',
-            '    }',
-            /* Text column and footer: one measure, centered on the viewport, independent of the rail */
-            '    html.wm-roomy-vector-toc .mw-content-container,',
-            '    html.wm-roomy-vector-toc .mw-footer-container {',
-            '        box-sizing: border-box;',
-            '        grid-column: 2 !important;',
-            '        margin-left: auto !important;',
-            '        margin-right: auto !important;',
-            '        max-width: 48rem !important;',
-            '        min-width: 0 !important;',
-            '        width: calc(100% - 7rem) !important;',
-            '    }',
-            /* Overlay: the rail would touch the text, so it floats above it on a backdrop */
-            '    #wm-toc-backdrop {',
-            '        background: rgba(0, 0, 0, 0.28);',
-            '        display: none;',
-            '        inset: 0;',
-            '        position: fixed;',
-            '        z-index: 9;',
-            '    }',
-            '    html.skin-theme-clientpref-night #wm-toc-backdrop {',
-            '        background: rgba(0, 0, 0, 0.55);',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-overlay #wm-toc-backdrop {',
-            '        display: block;',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-overlay .vector-column-start {',
-            '        border-radius: 0 6px 6px 0;',
-            '        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);',
-            '        left: 0;',
-            '    }',
-            '    html.wm-roomy-vector-toc .vector-sticky-pinned-container {',
-            '        display: block !important;',
-            '        max-width: 100% !important;',
-            '        visibility: visible !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc #mw-panel-toc,',
-            '    html.wm-roomy-vector-toc #vector-toc-pinned-container,',
-            '    html.wm-roomy-vector-toc #vector-toc {',
-            '        display: block !important;',
-            '        visibility: visible !important;',
-            '        width: auto !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc #vector-toc {',
-            '        background: transparent !important;',
-            '        max-height: calc(100vh - 5rem);',
-            '        overflow-x: hidden;',
-            '        overflow-y: auto;',
-            '        scrollbar-width: none;',
-            '        -ms-overflow-style: none;',
-            '    }',
-            '    html.wm-roomy-vector-toc #vector-toc::-webkit-scrollbar { display: none; }',
-            '    html.wm-roomy-vector-toc .vector-toc-contents {',
-            '        max-width: 100% !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc {',
-            '        --wm-toc-collapsed-width: 2.5rem;',
-            '    }',
-            /* ── Collapsed: a slim strip in the gutter; the text never moves ── */
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-column-start {',
-            '        background: transparent;',
-            '        width: var(--wm-toc-collapsed-width) !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc-contents {',
-            '        display: none !important;',
-            '    }',
-            /* Collapsed: only the arrow shows */
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed #vector-toc-pinned-container {',
-            '        padding-left: 0 !important;',
-            '        padding-right: 0 !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc .vector-pinnable-header {',
-            '        flex-wrap: nowrap !important;',
-            '        justify-content: center;',
-            '        margin: 0 !important;',
-            '        overflow: hidden !important;',
-            '        padding: 0 !important;',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed #wm-toc-arrow {',
-            '        margin: 0;',
-            '        padding: 0.5rem;',
-            '    }',
-            '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc .vector-pinnable-header-label {',
-            '        display: none !important;',
-            '    }',
-            /* ── CONTENTS header as the toggle ─────────────────────────────────── */
-            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header {',
-            '        cursor: pointer;',
-            '        padding-right: 0.5rem !important;',
-            '        user-select: none;',
-            '    }',
-            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header:hover {',
-            '        background: var(--background-color-interactive-subtle, rgba(0,24,73,0.04));',
-            '        border-radius: 4px;',
-            '    }',
-            /* Hide Wikipedia's own pin/unpin buttons — we own this header now */
-            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-toggle-button,',
-            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-pin-button,',
-            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-unpin-button {',
-            '        display: none !important;',
-            '    }',
-            /* Arrow indicator at the right of the header */
-            '    #wm-toc-arrow {',
-            '        color: var(--color-subtle, #54595d);',
-            '        flex-shrink: 0;',
-            '        font-size: 0.8rem;',
-            '        line-height: 1;',
-            '        margin-left: auto;',
-            '        opacity: 0.7;',
-            '        padding-left: 0.4rem;',
-            '        transition: opacity 0.12s ease;',
-            '    }',
-            '    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header:hover #wm-toc-arrow {',
-            '        opacity: 1;',
-            '    }',
-            /* ── TOC drag-to-resize handle ──────────────────────────────────────── */
-            '    #wm-toc-resizer {',
-            '        bottom: 0;',
-            '        cursor: col-resize;',
-            '        left: 0;',
-            '        position: fixed;',
-            '        top: 3.5rem;',
-            '        width: 12px;',
-            '        z-index: 200;',
-            '    }',
-            /* Permanent 1px line — always visible so user knows it's draggable */
-            '    #wm-toc-resizer::after {',
-            '        background: var(--border-color-subtle, #eaecf0);',
-            '        bottom: 0;',
-            '        content: "";',
-            '        left: 5px;',
-            '        opacity: 0.6;',
-            '        position: absolute;',
-            '        top: 0;',
-            '        transition: background 0.12s ease, opacity 0.12s ease, width 0.12s ease;',
-            '        width: 1px;',
-            '    }',
-            '    html.skin-theme-clientpref-night #wm-toc-resizer::after {',
-            '        background: #3a3a3a;',
-            '        opacity: 1;',
-            '    }',
-            /* On hover/drag: thicker, blue, full opacity */
-            '    #wm-toc-resizer:focus-visible {',
-            '        outline: 2px solid var(--color-progressive, #36c);',
-            '        outline-offset: -2px;',
-            '    }',
-            '    #wm-toc-resizer:hover::after,',
-            '    #wm-toc-resizer:focus-visible::after,',
-            '    html.wm-toc-resizing #wm-toc-resizer::after {',
-            '        background: var(--color-progressive, #36c);',
-            '        left: 4px;',
-            '        opacity: 1;',
-            '        width: 3px;',
-            '    }',
-            '    html.skin-theme-clientpref-night #wm-toc-resizer:hover::after,',
-            '    html.skin-theme-clientpref-night.wm-toc-resizing #wm-toc-resizer::after {',
-            '        background: #7ba4ff;',
-            '    }',
-            '    html.wm-toc-collapsed #wm-toc-resizer {',
-            '        display: none;',
-            '    }',
-            '    html.wm-toc-resizing {',
-            '        cursor: col-resize !important;',
-            '        user-select: none !important;',
-            '    }',
-            '}',
-            /* ── Reduced motion ─────────────────────────────────────────────────── */
-            '@media (prefers-reduced-motion: reduce) {',
-            '    #wm-reading-progress,',
-            '    #wm-back-to-top,',
-            '    .wm-copy-heading-link,',
-            '    #wm-toc-arrow,',
-            '    #wm-toc-resizer::after {',
-            '        transition: none;',
-            '    }',
-            '}'
-        ].join('\n');
+        style.textContent = `
+/* Reading time lives in the byline */
+#wm-reading-time {
+    white-space: nowrap;
+}
+
+/* Section copy-link buttons */
+.wm-heading-with-copy {
+    position: relative;
+}
+.wm-copy-heading-link {
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    color: var(--color-subtle, #54595d);
+    cursor: pointer;
+    font: 600 0.8em/1 ${FONT_STACK};
+    margin-left: 0.4rem;
+    min-height: 24px;
+    min-width: 24px;
+    opacity: 0.35;
+    padding: 0.15rem 0.3rem;
+    transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+    vertical-align: middle;
+}
+.wm-heading-with-copy:hover .wm-copy-heading-link,
+.wm-copy-heading-link:focus-visible {
+    opacity: 1;
+}
+@media (hover: none) {
+    .wm-copy-heading-link {
+        opacity: 1;
+    }
+}
+@media (pointer: coarse) {
+    .wm-copy-heading-link {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+.wm-copy-heading-link:hover {
+    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));
+    color: var(--color-progressive, #36c);
+}
+
+/* Quieter active TOC item: left rule instead of a solid fill */
+html .vector-toc .vector-toc-list-item-active > .vector-toc-link {
+    background-color: transparent !important;
+    box-shadow: inset 2px 0 0 var(--color-progressive, #36c);
+}
+/* Vector gives .vector-toc-text width:100% on top of the link's own padding,
+   overflowing the link by its horizontal padding (8px) */
+.vector-toc .vector-toc-text {
+    box-sizing: border-box;
+    min-width: 0;
+    width: auto !important;
+}
+
+/* End-of-article closing block */
+#wm-article-end {
+    border-top: 1px solid var(--border-color-subtle, #eaecf0);
+    color: var(--color-subtle, #54595d);
+    font: 500 0.875rem/1.6 ${FONT_STACK};
+    margin: 2.5rem 0 1rem;
+    padding-top: 1rem;
+}
+#wm-article-end .wm-end-line {
+    margin: 0 0 0.5rem;
+}
+#wm-article-end .wm-end-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin: 0.9rem 0 0.25rem;
+    text-transform: uppercase;
+}
+#wm-article-end ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+#wm-article-end li {
+    display: inline;
+}
+#wm-article-end li + li::before {
+    content: " · ";
+}
+#wm-article-end .wm-end-top {
+    background: none;
+    border: 0;
+    color: var(--color-progressive, #36c);
+    cursor: pointer;
+    font: inherit;
+    padding: 0.25rem 0;
+}
+#wm-article-end .wm-end-top:hover {
+    text-decoration: underline;
+}
+
+/* The outline rail only exists in the roomy layout */
+#wm-outline,
+#wm-toc-backdrop,
+#wm-keys {
+    display: none;
+}
+
+/* ── Roomy layout (≥850 px) ──────────────────────────────────────────────────
+   The text column is centered on the viewport and never moves. The outline is a
+   thin rail of section ticks in the left gutter; opening it shows the titled
+   outline as an overlay (with a backdrop when it would touch the text). */
+@media (min-width: 850px) {
+    html.wm-roomy-vector-toc #vector-page-titlebar-toc {
+        display: none !important;
+    }
+    html.wm-roomy-vector-toc .mw-page-container-inner {
+        column-gap: 0 !important;
+        grid-template-columns: 0 minmax(0, 1fr) !important;
+    }
+    html.wm-roomy-vector-toc .vector-sitenotice-container {
+        grid-column: 1 / -1 !important;
+    }
+
+    /* Text column and footer: one measure, centered on the viewport */
+    html.wm-roomy-vector-toc .mw-content-container,
+    html.wm-roomy-vector-toc .mw-footer-container {
+        box-sizing: border-box;
+        grid-column: 2 !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        max-width: 48rem !important;
+        min-width: 0 !important;
+        width: calc(100% - 7rem) !important;
+    }
+
+    /* The titled outline (Vector's own TOC): hidden until opened */
+    html.wm-roomy-vector-toc .vector-column-start {
+        background: var(--background-color-base, #fff);
+        border: 1px solid var(--border-color-subtle, #eaecf0);
+        border-radius: 8px;
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.22);
+        display: none !important;
+        left: 0.5rem;
+        margin: 0 !important;
+        max-height: calc(100vh - 4.5rem);
+        padding: 0 !important;
+        position: fixed !important;
+        top: 3.5rem;
+        width: var(--wm-toc-width, 14rem) !important;
+        z-index: 20;
+    }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-column-start {
+        background: #121212;
+        border-color: #343434;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+    }
+    html.wm-roomy-vector-toc.wm-outline-open .vector-column-start {
+        animation: wm-outline-in 120ms ease-out;
+        display: block !important;
+    }
+    @keyframes wm-outline-in {
+        from { opacity: 0; transform: translateX(-6px); }
+        to { opacity: 1; transform: none; }
+    }
+    /* The (unpinned, empty) main-menu wrapper contributes ~32px above CONTENTS */
+    html.wm-roomy-vector-toc .vector-column-start .vector-main-menu-container:not(:has(.vector-menu-portal)) {
+        display: none !important;
+    }
+    html.wm-roomy-vector-toc .vector-column-start .vector-sticky-pinned-container {
+        display: block !important;
+        max-width: 100% !important;
+        padding-top: 0.5rem;
+        position: static !important;
+        top: auto !important;
+        visibility: visible !important;
+    }
+    html.wm-roomy-vector-toc #mw-panel-toc,
+    html.wm-roomy-vector-toc #vector-toc-pinned-container,
+    html.wm-roomy-vector-toc #vector-toc {
+        display: block !important;
+        visibility: visible !important;
+        width: auto !important;
+    }
+    html.wm-roomy-vector-toc #vector-toc {
+        background: transparent !important;
+        max-height: calc(100vh - 7rem);
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+    html.wm-roomy-vector-toc .vector-toc-contents {
+        max-width: 100% !important;
+    }
+    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header {
+        user-select: none;
+    }
+    /* Hide Wikipedia's own pin/unpin buttons: the outline opens and closes itself */
+    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-toggle-button,
+    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-pin-button,
+    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header-unpin-button {
+        display: none !important;
+    }
+
+    /* Backdrop, only when the open outline would reach the text */
+    html.wm-roomy-vector-toc.wm-toc-overlay.wm-outline-open #wm-toc-backdrop {
+        background: rgba(0, 0, 0, 0.28);
+        display: block;
+        inset: 0;
+        position: fixed;
+        z-index: 9;
+    }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc.wm-toc-overlay.wm-outline-open #wm-toc-backdrop {
+        background: rgba(0, 0, 0, 0.55);
+    }
+
+    /* The rail: a handle, then one tick per section (height ∝ section length) */
+    html.wm-roomy-vector-toc #wm-outline {
+        --wm-tick-rest: rgba(84, 89, 93, 0.38);
+        --wm-tick-fill: var(--color-progressive, #36c);
+        bottom: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        left: 0.5rem;
+        position: fixed;
+        top: 3.5rem;
+        width: 28px;
+        z-index: 10;
+    }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc #wm-outline {
+        --wm-tick-rest: rgba(214, 214, 214, 0.3);
+        --wm-tick-fill: #7ba4ff;
+    }
+    html.wm-roomy-vector-toc.wm-outline-open #wm-outline {
+        visibility: hidden;
+    }
+    .wm-outline-handle {
+        align-items: center;
+        background: transparent;
+        border: 0;
+        border-radius: 4px;
+        color: var(--color-subtle, #54595d);
+        cursor: pointer;
+        display: flex;
+        flex: none;
+        height: 28px;
+        justify-content: center;
+        padding: 0;
+        width: 28px;
+    }
+    .wm-outline-handle::before {
+        background: currentColor;
+        box-shadow: 0 -4px 0 currentColor, 0 4px 0 currentColor;
+        content: "";
+        height: 1.5px;
+        width: 12px;
+    }
+    .wm-outline-handle:hover {
+        background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.05));
+        color: var(--color-progressive, #36c);
+    }
+    .wm-outline-handle:focus-visible,
+    #wm-toc-resizer:focus-visible {
+        outline: 2px solid var(--color-progressive, #36c);
+        outline-offset: -2px;
+    }
+    .wm-ticks {
+        flex: 1;
+        margin-top: 0.5rem;
+        position: relative;
+    }
+    .wm-tick {
+        cursor: pointer;
+        left: 0;
+        min-height: 5px;
+        position: absolute;
+        width: 28px;
+    }
+    .wm-tick::before {
+        background: linear-gradient(to bottom, var(--wm-tick-fill) var(--p, 0%), var(--wm-tick-rest) var(--p, 0%));
+        border-radius: 2px;
+        bottom: 1px;
+        content: "";
+        left: 12px;
+        position: absolute;
+        top: 1px;
+        transition: left 120ms ease, width 120ms ease;
+        width: 3px;
+    }
+    .wm-tick:hover::before,
+    .wm-tick.is-current::before {
+        left: 10px;
+        width: 7px;
+    }
+    #wm-outline-tip {
+        background: var(--background-color-base, #fff);
+        border: 1px solid var(--border-color-subtle, #eaecf0);
+        border-radius: 4px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+        color: var(--color-base, #202122);
+        display: none;
+        font: 500 0.8125rem/1.3 ${FONT_STACK};
+        left: 44px;
+        max-width: 20rem;
+        overflow: hidden;
+        padding: 0.3rem 0.55rem;
+        pointer-events: none;
+        position: fixed;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        z-index: 11;
+    }
+    html.skin-theme-clientpref-night #wm-outline-tip {
+        background: #1a1a1a;
+        border-color: #343434;
+    }
+
+    /* Resizer: lives on the open panel's right edge */
+    #wm-toc-resizer {
+        bottom: 0;
+        cursor: col-resize;
+        position: absolute;
+        right: -6px;
+        top: 0;
+        width: 12px;
+        z-index: 2;
+    }
+    #wm-toc-resizer::after {
+        background: var(--border-color-subtle, #eaecf0);
+        bottom: 8px;
+        content: "";
+        left: 5px;
+        position: absolute;
+        top: 8px;
+        transition: background 0.12s ease, width 0.12s ease, left 0.12s ease;
+        width: 1px;
+    }
+    html.skin-theme-clientpref-night #wm-toc-resizer::after {
+        background: #3a3a3a;
+    }
+    #wm-toc-resizer:hover::after,
+    #wm-toc-resizer:focus-visible::after,
+    html.wm-toc-resizing #wm-toc-resizer::after {
+        background: var(--color-progressive, #36c);
+        left: 4px;
+        width: 3px;
+    }
+    html.skin-theme-clientpref-night #wm-toc-resizer:hover::after,
+    html.skin-theme-clientpref-night.wm-toc-resizing #wm-toc-resizer::after {
+        background: #7ba4ff;
+    }
+    html.wm-toc-resizing {
+        cursor: col-resize !important;
+        user-select: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wm-copy-heading-link,
+    .wm-tick::before,
+    #wm-toc-resizer::after {
+        transition: none;
+    }
+    html.wm-outline-open .vector-column-start {
+        animation: none !important;
+    }
+}
+`;
 
         if (!style.parentNode) {
             document.head.appendChild(style);
         }
     }
 
-    function createReadingProgress() {
-        var progress = document.createElement('div');
-        var scheduled = false;
-
-        progress.id = 'wm-reading-progress';
-        progress.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(progress);
-
-        function update() {
-            var documentElement = document.documentElement;
-            var maxScroll = documentElement.scrollHeight - window.innerHeight;
-            var percent = maxScroll > 0 ? window.scrollY / maxScroll : 0;
-
-            progress.style.transform = 'scaleX(' + Math.min(Math.max(percent, 0), 1) + ')';
-            scheduled = false;
-        }
-
-        function requestUpdate() {
-            if (scheduled) {
-                return;
-            }
-
-            scheduled = true;
-            window.requestAnimationFrame(update);
-        }
-
-        window.addEventListener('scroll', requestUpdate, { passive: true });
-        window.addEventListener('resize', requestUpdate);
-        update();
-    }
-
-    function createBackToTopButton() {
-        var button = document.createElement('button');
-        var scheduled = false;
-
-        button.id = 'wm-back-to-top';
-        button.type = 'button';
-        button.textContent = 'Top';
-        button.setAttribute('aria-label', 'Back to top');
-        button.addEventListener('click', function () {
-            var reduceMotion = window.matchMedia &&
-                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-        });
-
-        document.body.appendChild(button);
-
-        function update() {
-            button.classList.toggle('is-visible', window.scrollY > 700);
-            scheduled = false;
-        }
-
-        function requestUpdate() {
-            if (scheduled) {
-                return;
-            }
-
-            scheduled = true;
-            window.requestAnimationFrame(update);
-        }
-
-        window.addEventListener('scroll', requestUpdate, { passive: true });
-        update();
-    }
+    /* ── Reading time (in the byline) ───────────────────────────────────────── */
 
     function getArticleText(root) {
         return Array.prototype.slice.call(root.querySelectorAll('p, li'))
@@ -554,30 +519,41 @@
             .join(' ');
     }
 
-    function addReadingTime(root) {
-        // Sit under the title block, with the "From Wikipedia…" metadata line, rather
-        // than right under the <h1> where it crowds the title and languages control.
-        var anchor = document.querySelector('#siteSub') || document.querySelector('#firstHeading');
-
-        if (!anchor || document.getElementById('wm-reading-time')) {
-            return;
-        }
-
-        var text = getArticleText(root);
-        var matches = text.match(/\b[\w'-]+\b/g);
+    // Returns the estimated minutes, or 0 for articles too short to bother.
+    function getReadingMinutes(root) {
+        var matches = getArticleText(root).match(/\b[\w'-]+\b/g);
         var wordCount = matches ? matches.length : 0;
 
-        if (wordCount < 250) {
+        return wordCount < 250 ? 0 : Math.max(1, Math.round(wordCount / 230));
+    }
+
+    function addReadingTime(minutes) {
+        var byline = document.querySelector('#siteSub');
+
+        if (!minutes || document.getElementById('wm-reading-time')) {
             return;
         }
 
-        var minutes = Math.max(1, Math.round(wordCount / 230));
-        var readingTime = document.createElement('div');
+        var readingTime = document.createElement('span');
 
         readingTime.id = 'wm-reading-time';
         readingTime.textContent = minutes + ' min read';
-        anchor.insertAdjacentElement('afterend', readingTime);
+
+        if (byline) {
+            byline.appendChild(document.createTextNode(' · '));
+            byline.appendChild(readingTime);
+            return;
+        }
+
+        var heading = document.querySelector('#firstHeading');
+
+        if (heading) {
+            readingTime.style.display = 'block';
+            heading.insertAdjacentElement('afterend', readingTime);
+        }
     }
+
+    /* ── Section copy-link buttons ──────────────────────────────────────────── */
 
     function getHeadingId(heading) {
         if (heading.id) {
@@ -690,13 +666,476 @@
         });
     }
 
-    function getViewportWidth() {
-        return document.documentElement.clientWidth || window.innerWidth || 0;
+    /* ── Outline: section model ─────────────────────────────────────────────── */
+
+    function absTop(el) {
+        return el.getBoundingClientRect().top + window.scrollY;
     }
 
-    function shouldUseRoomyToc() {
-        return getViewportWidth() >= ROOMY_TOC_MIN_WIDTH;
+    // Level-2 headings define the sections; section 0 is everything above the first.
+    function collectSections(root) {
+        var title = document.querySelector('#firstHeading');
+        var list = [{
+            id: '',
+            label: 'Top',
+            el: title || root,
+            wrap: null,
+            y0: 0,
+            y1: 0,
+            tick: null
+        }];
+
+        Array.prototype.forEach.call(root.querySelectorAll('h2'), function (heading) {
+            var id = getHeadingId(heading);
+            var label = getHeadingLabel(heading);
+
+            if (!id || !label) {
+                return;
+            }
+
+            list.push({
+                id: id,
+                label: label,
+                el: heading,
+                wrap: heading.closest('.mw-heading') || heading,
+                y0: 0,
+                y1: 0,
+                tick: null
+            });
+        });
+
+        return list;
     }
+
+    function getContentEnd() {
+        var content = document.getElementById('mw-content-text');
+
+        return content ? content.getBoundingClientRect().bottom + window.scrollY : document.documentElement.scrollHeight;
+    }
+
+    // Measure every section in document coordinates and place the ticks.
+    // Called again whenever the page can have changed height.
+    function layoutOutline() {
+        if (!sections.length || !outline.ticks) {
+            return;
+        }
+
+        var total = Math.max(1, getContentEnd());
+
+        sections.forEach(function (section, index) {
+            section.y0 = index === 0 ? 0 : Math.min(total, Math.max(0, absTop(section.wrap || section.el)));
+        });
+        sections.forEach(function (section, index) {
+            section.y1 = index + 1 < sections.length ? sections[index + 1].y0 : total;
+
+            if (section.tick) {
+                section.tick.style.top = (section.y0 / total * 100) + '%';
+                section.tick.style.height = (Math.max(0, section.y1 - section.y0) / total * 100) + '%';
+            }
+        });
+
+        outline.total = total;
+        updateOutline(true);
+    }
+
+    function updateOutline(force) {
+        if (!sections.length || !outline.total) {
+            return;
+        }
+
+        var vh = window.innerHeight;
+        var maxScroll = document.documentElement.scrollHeight - vh;
+        var scrollY = window.scrollY;
+        var f = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
+        // A reading line that sweeps from the top of the viewport to its bottom, so the
+        // rail is empty at the top of the page and exactly full at the very end.
+        var line = scrollY + vh * f;
+        var probe = scrollY + vh * 0.3;
+        var index = 0;
+
+        sections.forEach(function (section, i) {
+            if (section.y0 <= probe) {
+                index = i;
+            }
+        });
+
+        if (maxScroll > 0 && scrollY >= maxScroll - 2) {
+            index = sections.length - 1;
+        }
+
+        sections.forEach(function (section, i) {
+            if (!section.tick) {
+                return;
+            }
+
+            var span = section.y1 - section.y0;
+            var p = span > 0 ? Math.min(1, Math.max(0, (line - section.y0) / span)) : (line >= section.y0 ? 1 : 0);
+            var pct = Math.round(p * 1000) / 10 + '%';
+
+            if (force || section.tick.__wmP !== pct) {
+                section.tick.__wmP = pct;
+                section.tick.style.setProperty('--p', pct);
+            }
+
+            section.tick.classList.toggle('is-current', i === index);
+        });
+
+        if (index !== currentIndex || force) {
+            currentIndex = index;
+            updateHandleLabel();
+        }
+    }
+
+    function updateHandleLabel() {
+        if (!outline.handle || !sections[currentIndex]) {
+            return;
+        }
+
+        var label = sections[currentIndex].label;
+
+        outline.handle.setAttribute('aria-label', 'Article outline. Now reading: ' + label);
+        outline.handle.title = 'Outline (t) · ' + label;
+    }
+
+    function goToSection(index, options) {
+        var section = sections[index];
+
+        if (!section) {
+            return;
+        }
+
+        var top = index === 0 ? 0 : Math.max(0, section.y0 - SCROLL_OFFSET_PX);
+
+        window.scrollTo({ top: top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+
+        try {
+            history.replaceState(null, '', index === 0
+                ? window.location.pathname + window.location.search
+                : '#' + encodeURIComponent(section.id));
+        } catch (e) {
+            /* history unavailable — the jump itself still works */
+        }
+
+        if (options && options.focus && section.el && section.el.focus) {
+            if (!section.el.hasAttribute('tabindex')) {
+                section.el.setAttribute('tabindex', '-1');
+            }
+
+            section.el.focus({ preventScroll: true });
+        }
+    }
+
+    function stepSection(direction) {
+        if (!sections.length) {
+            return;
+        }
+
+        var probe = window.scrollY + SCROLL_OFFSET_PX + 4;
+        var target;
+
+        if (direction > 0) {
+            for (target = 0; target < sections.length && sections[target].y0 <= probe; target++) { /* first section below */ }
+        } else {
+            // "previous" first returns to the start of the current section
+            for (target = sections.length - 1; target > 0 && sections[target].y0 >= probe - 8; target--) { /* last section above */ }
+        }
+
+        if (target >= 0 && target < sections.length) {
+            goToSection(target, { focus: true });
+        }
+    }
+
+    /* ── Outline: the rail ──────────────────────────────────────────────────── */
+
+    function showTip(index) {
+        var section = sections[index];
+
+        if (!outline.tip || !section || !section.tick) {
+            return;
+        }
+
+        var rect = section.tick.getBoundingClientRect();
+
+        outline.tip.textContent = section.label;
+        outline.tip.style.display = 'block';
+        outline.tip.style.top = Math.max(56, Math.min(window.innerHeight - 40, rect.top + Math.min(rect.height, 24) / 2 - 14)) + 'px';
+    }
+
+    function hideTip() {
+        if (outline.tip) {
+            outline.tip.style.display = 'none';
+        }
+    }
+
+    function buildOutline(root) {
+        if (document.getElementById('wm-outline')) {
+            return;
+        }
+
+        sections = collectSections(root);
+
+        if (sections.length < 2) {
+            sections = [];
+            return;
+        }
+
+        var nav = document.createElement('nav');
+        var handle = document.createElement('button');
+        var ticks = document.createElement('div');
+        var tip = document.createElement('div');
+
+        nav.id = 'wm-outline';
+        nav.setAttribute('aria-label', 'Article outline');
+
+        handle.type = 'button';
+        handle.className = 'wm-outline-handle';
+        handle.setAttribute('aria-expanded', 'false');
+        handle.setAttribute('aria-haspopup', 'true');
+        if (document.getElementById('vector-toc')) {
+            handle.setAttribute('aria-controls', 'vector-toc');
+        }
+
+        ticks.className = 'wm-ticks';
+        ticks.setAttribute('aria-hidden', 'true');
+
+        tip.id = 'wm-outline-tip';
+        tip.setAttribute('aria-hidden', 'true');
+
+        sections.forEach(function (section, index) {
+            var tick = document.createElement('div');
+
+            tick.className = 'wm-tick';
+            tick.dataset.index = String(index);
+            section.tick = tick;
+            ticks.appendChild(tick);
+        });
+
+        nav.appendChild(handle);
+        nav.appendChild(ticks);
+        document.body.appendChild(nav);
+        document.body.appendChild(tip);
+
+        outline.nav = nav;
+        outline.handle = handle;
+        outline.ticks = ticks;
+        outline.tip = tip;
+
+        function tickIndex(event) {
+            var tick = event.target.closest ? event.target.closest('.wm-tick') : null;
+
+            return tick ? parseInt(tick.dataset.index, 10) : -1;
+        }
+
+        ticks.addEventListener('mouseover', function (event) {
+            var index = tickIndex(event);
+
+            if (index >= 0) {
+                showTip(index);
+            }
+        });
+        ticks.addEventListener('mouseleave', hideTip);
+        ticks.addEventListener('click', function (event) {
+            var index = tickIndex(event);
+
+            if (index >= 0) {
+                goToSection(index);
+            }
+        });
+
+        handle.addEventListener('focus', function () {
+            showTip(currentIndex);
+        });
+        handle.addEventListener('blur', hideTip);
+        handle.addEventListener('click', function () {
+            setOutlineOpen(!outlineOpen, { focus: true });
+        });
+        handle.addEventListener('mouseenter', function () {
+            outlineHover = true;
+            window.clearTimeout(hoverTimer);
+            hoverTimer = window.setTimeout(function () {
+                setOutlineOpen(true);
+            }, HOVER_OPEN_MS);
+        });
+        handle.addEventListener('mouseleave', function () {
+            outlineHover = false;
+            window.clearTimeout(hoverTimer);
+            scheduleOutlineClose();
+        });
+
+        // Positions change with the window, with images loading and with anything
+        // that grows or shrinks the page; remeasure on each, coalesced to one frame.
+        var scheduled = false;
+
+        function remeasure() {
+            if (scheduled) {
+                return;
+            }
+
+            scheduled = true;
+            window.requestAnimationFrame(function () {
+                scheduled = false;
+                layoutOutline();
+            });
+        }
+
+        window.addEventListener('resize', remeasure);
+        window.addEventListener('load', remeasure);
+        document.addEventListener('load', remeasure, true); /* img load events don't bubble */
+
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(remeasure).observe(document.body);
+        }
+
+        var tickScheduled = false;
+
+        window.addEventListener('scroll', function () {
+            if (tickScheduled) {
+                return;
+            }
+
+            tickScheduled = true;
+            window.requestAnimationFrame(function () {
+                tickScheduled = false;
+                updateOutline(false);
+            });
+        }, { passive: true });
+
+        layoutOutline();
+    }
+
+    /* ── Outline: the titled panel (Vector's TOC, as an overlay) ────────────── */
+
+    function panelEl() {
+        return document.querySelector('.vector-column-start');
+    }
+
+    function focusInsideOutline() {
+        var panel = panelEl();
+        var active = document.activeElement;
+
+        return !!active && ((panel && panel.contains(active)) || (outline.nav && outline.nav.contains(active)));
+    }
+
+    function setOutlineOpen(open, options) {
+        var root = document.documentElement;
+        var panel = panelEl();
+
+        if (open && (!isRoomy() || !panel || !outline.handle)) {
+            return;
+        }
+
+        if (open === outlineOpen) {
+            if (open && options && options.focus) {
+                focusOutlinePanel();
+            }
+
+            return;
+        }
+
+        outlineOpen = open;
+        root.classList.toggle('wm-outline-open', open);
+        outline.handle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        hideTip();
+        positionTocElements();
+
+        if (open) {
+            centerActiveTocItem();
+
+            if (options && options.focus) {
+                focusOutlinePanel();
+            }
+        } else if (focusInsideOutline() || (options && options.restoreFocus)) {
+            outline.handle.focus();
+        }
+    }
+
+    function focusOutlinePanel() {
+        var target = document.querySelector('#vector-toc .vector-toc-list-item-active > .vector-toc-link') ||
+            document.querySelector('#vector-toc .vector-toc-link');
+
+        if (target) {
+            target.focus({ preventScroll: true });
+        }
+    }
+
+    function scheduleOutlineClose() {
+        window.clearTimeout(hoverTimer);
+        hoverTimer = window.setTimeout(function () {
+            if (!outlineOpen || outlineHover || outlineResizing || focusInsideOutline()) {
+                return;
+            }
+
+            setOutlineOpen(false);
+        }, HOVER_CLOSE_MS);
+    }
+
+    function closeOutline() {
+        if (!outlineOpen) {
+            return false;
+        }
+
+        setOutlineOpen(false, { restoreFocus: focusInsideOutline() });
+        return true;
+    }
+
+    function createTocBackdrop() {
+        if (document.getElementById('wm-toc-backdrop')) {
+            return;
+        }
+
+        var backdrop = document.createElement('div');
+
+        backdrop.id = 'wm-toc-backdrop';
+        backdrop.setAttribute('aria-hidden', 'true');
+        backdrop.addEventListener('click', closeOutline);
+        document.body.appendChild(backdrop);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !event.defaultPrevented && closeOutline()) {
+                event.preventDefault();
+            }
+        });
+
+        document.addEventListener('pointerdown', function (event) {
+            var panel = panelEl();
+
+            if (outlineOpen &&
+                !(panel && panel.contains(event.target)) &&
+                !(outline.nav && outline.nav.contains(event.target))) {
+                closeOutline();
+            }
+        });
+
+        var panel = panelEl();
+
+        if (panel) {
+            panel.addEventListener('mouseenter', function () {
+                outlineHover = true;
+                window.clearTimeout(hoverTimer);
+            });
+            panel.addEventListener('mouseleave', function () {
+                outlineHover = false;
+                scheduleOutlineClose();
+            });
+            panel.addEventListener('focusout', function () {
+                window.setTimeout(function () {
+                    if (outlineOpen && !focusInsideOutline() && !outlineHover && !outlineResizing) {
+                        setOutlineOpen(false);
+                    }
+                }, 0);
+            });
+            // Jumping to a section from the panel puts it away
+            panel.addEventListener('click', function (event) {
+                if (event.target.closest && event.target.closest('a.vector-toc-link')) {
+                    window.setTimeout(function () {
+                        setOutlineOpen(false);
+                    }, 0);
+                }
+            });
+        }
+    }
+
+    /* ── Vector TOC placement ───────────────────────────────────────────────── */
 
     function getVectorTocElements() {
         var toc = document.getElementById('vector-toc');
@@ -722,19 +1161,21 @@
             target.appendChild(elements.toc);
         }
 
-        // Wire up toggle/resizer whenever the roomy layout is (or becomes) active,
-        // including after a resize from a narrow viewport. Idempotent.
         if (useRoomyToc && elements.toc) {
             initTocEnhancements();
         } else {
-            // No resizer outside the roomy layout: nothing to focus, nothing to drag.
+            // Outside the roomy layout there is no panel, and no resizer to focus or drag.
+            if (outlineOpen) {
+                setOutlineOpen(false);
+            }
+
             var stale = document.getElementById('wm-toc-resizer');
 
             if (stale) {
                 stale.remove();
             }
 
-            positionTocElements();
+            document.documentElement.classList.remove('wm-toc-overlay');
         }
     }
 
@@ -776,7 +1217,10 @@
 
             scheduled = true;
             window.requestAnimationFrame(function () {
-                centerActiveTocItem();
+                if (outlineOpen) {
+                    centerActiveTocItem();
+                }
+
                 scheduled = false;
             });
         });
@@ -788,48 +1232,12 @@
         });
     }
 
-    /* ── CONTENTS header as the collapse toggle ─────────────────────────────── */
-
-    function createTocHeaderToggle() {
-        var header = document.querySelector('#vector-toc .vector-pinnable-header');
-
-        if (!header || header.dataset.wmToggle) {
-            return;
-        }
-
-        header.dataset.wmToggle = '1';
-        header.setAttribute('role', 'button');
-        header.setAttribute('tabindex', '0');
-        header.setAttribute('aria-label', 'Toggle table of contents');
-
-        // Arrow indicator — appended into the flex row of the header
-        var arrow = document.createElement('span');
-        arrow.id = 'wm-toc-arrow';
-        arrow.setAttribute('aria-hidden', 'true');
-        header.appendChild(arrow);
-
-        function toggle() {
-            var nowCollapsed = !document.documentElement.classList.contains('wm-toc-collapsed');
-            applyTocCollapsed(nowCollapsed, arrow, true);
-            positionTocElements();
-        }
-
-        header.addEventListener('click', toggle);
-        header.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggle();
-            }
-        });
-
-        // Apply stored state on load
-        applyTocCollapsed(tocIsCollapsed(), arrow, false);
-    }
-
-    /* ── TOC drag-to-resize ───────────────────────────────────────────────────── */
+    /* ── Panel drag-to-resize ───────────────────────────────────────────────── */
 
     function createTocResizeHandle() {
-        if (document.getElementById('wm-toc-resizer')) {
+        var panel = panelEl();
+
+        if (!panel || document.getElementById('wm-toc-resizer')) {
             return;
         }
 
@@ -837,17 +1245,15 @@
         handle.id = 'wm-toc-resizer';
         handle.setAttribute('role', 'separator');
         handle.setAttribute('aria-orientation', 'vertical');
-        handle.setAttribute('aria-label', 'Resize table of contents');
+        handle.setAttribute('aria-label', 'Resize outline');
         handle.setAttribute('aria-valuemin', String(MIN_TOC_PX));
         handle.setAttribute('aria-valuemax', String(MAX_TOC_PX));
         handle.setAttribute('aria-valuenow', String(Math.round(DEFAULT_TOC_REM * getRem())));
         handle.setAttribute('tabindex', '0');
-        document.body.appendChild(handle);
+        panel.appendChild(handle);
 
         function currentPx() {
-            var colStart = document.querySelector('.vector-column-start');
-
-            return colStart ? colStart.getBoundingClientRect().width : DEFAULT_TOC_REM * getRem();
+            return panel.getBoundingClientRect().width || DEFAULT_TOC_REM * getRem();
         }
 
         function setWidthPx(px, persist) {
@@ -877,6 +1283,7 @@
             }
 
             e.preventDefault();
+            e.stopPropagation();
         });
 
         handle.addEventListener('dblclick', function () {
@@ -900,6 +1307,7 @@
                 /* capture unsupported — events still arrive while over the handle */
             }
 
+            outlineResizing = true;
             document.documentElement.classList.add('wm-toc-resizing');
 
             function onMove(ev) {
@@ -919,6 +1327,7 @@
                 handle.removeEventListener('pointermove', onMove);
                 handle.removeEventListener('pointerup', onEnd);
                 handle.removeEventListener('pointercancel', onEnd);
+                outlineResizing = false;
                 document.documentElement.classList.remove('wm-toc-resizing');
 
                 try {
@@ -939,85 +1348,34 @@
         });
     }
 
-    /* ── Position resizer using real DOM measurements ────────────────────────── */
-
+    // The text column is centered and never moves; if the open panel would reach
+    // it, the panel floats above the text on a backdrop instead.
     function positionTocElements() {
-        var colStart = document.querySelector('.vector-column-start');
-        var resizer = document.getElementById('wm-toc-resizer');
+        var panel = panelEl();
         var content = document.querySelector('.mw-content-container');
+        var resizer = document.getElementById('wm-toc-resizer');
         var root = document.documentElement;
-        var collapsed = root.classList.contains('wm-toc-collapsed');
 
-        if (!colStart || !root.classList.contains('wm-roomy-vector-toc')) {
+        if (!panel || !isRoomy()) {
             root.classList.remove('wm-toc-overlay');
             return;
         }
 
-        var rail = colStart.getBoundingClientRect();
-
-        // The text column is centered and never moves; if an expanded rail would
-        // reach it, the rail floats above the text on a backdrop instead.
-        var overlay = !collapsed && !!content &&
-            rail.right + OVERLAY_GAP_PX > content.getBoundingClientRect().left;
+        var rect = panel.getBoundingClientRect();
+        var overlay = outlineOpen && !!content &&
+            rect.right + OVERLAY_GAP_PX > content.getBoundingClientRect().left;
 
         root.classList.toggle('wm-toc-overlay', overlay);
 
-        if (!resizer || collapsed) {
-            return;
-        }
-
-        resizer.setAttribute('aria-valuenow', String(Math.round(rail.width)));
-        resizer.style.left = Math.max(0, rail.right - 3) + 'px';
-    }
-
-    function closeTocOverlay() {
-        var root = document.documentElement;
-
-        if (!root.classList.contains('wm-toc-overlay')) {
-            return false;
-        }
-
-        applyTocCollapsed(true, null, true);
-        positionTocElements();
-        return true;
-    }
-
-    function createTocBackdrop() {
-        if (document.getElementById('wm-toc-backdrop')) {
-            return;
-        }
-
-        var backdrop = document.createElement('div');
-
-        backdrop.id = 'wm-toc-backdrop';
-        backdrop.setAttribute('aria-hidden', 'true');
-        backdrop.addEventListener('click', closeTocOverlay);
-        document.body.appendChild(backdrop);
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && !event.defaultPrevented && closeTocOverlay()) {
-                event.preventDefault();
-            }
-        });
-
-        // Jumping to a section from the floating rail should also put it away.
-        var toc = document.getElementById('vector-toc');
-
-        if (toc) {
-            toc.addEventListener('click', function (event) {
-                if (event.target.closest && event.target.closest('a.vector-toc-link')) {
-                    closeTocOverlay();
-                }
-            });
+        if (resizer) {
+            resizer.setAttribute('aria-valuenow', String(Math.round(rect.width)));
         }
     }
 
-    /* ── Wire up TOC enhancements after roomy layout is active ──────────────── */
-
-    var tocResizeListenerAdded = false;
+    var tocListenersAdded = false;
 
     function initTocEnhancements() {
-        if (!document.documentElement.classList.contains('wm-roomy-vector-toc')) {
+        if (!isRoomy()) {
             return;
         }
 
@@ -1025,19 +1383,85 @@
         if (!document.documentElement.style.getPropertyValue('--wm-toc-width')) {
             applyTocWidth(tocWidthStored());
         }
-        createTocHeaderToggle();
+
         createTocResizeHandle();
         createTocBackdrop();
 
-        if (!tocResizeListenerAdded) {
-            tocResizeListenerAdded = true;
+        if (!tocListenersAdded) {
+            tocListenersAdded = true;
             window.addEventListener('resize', positionTocElements);
         }
+    }
 
-        // Position using real DOM measurements — defer until after grid reflows
-        window.requestAnimationFrame(function () {
-            positionTocElements();
+    /* ── End-of-article closing block ───────────────────────────────────────── */
+
+    function addArticleEnd(root, minutes) {
+        var content = document.getElementById('mw-content-text');
+
+        if (!content || document.getElementById('wm-article-end') || !sections.length) {
+            return;
+        }
+
+        var block = document.createElement('aside');
+        var line = document.createElement('p');
+        var related = [];
+
+        block.id = 'wm-article-end';
+        block.setAttribute('aria-label', 'End of article');
+
+        line.className = 'wm-end-line';
+        line.textContent = minutes ? 'Read in about ' + minutes + ' min.' : 'End of article.';
+        block.appendChild(line);
+
+        // "See also" entries are the editors' own answer to "what next"
+        var seeAlso = root.querySelector('[id="See_also"]');
+        var seeAlsoHeading = seeAlso ? (seeAlso.closest('.mw-heading') || seeAlso.closest('h2') || seeAlso) : null;
+        var node = seeAlsoHeading ? seeAlsoHeading.nextElementSibling : null;
+
+        while (node && !/^H[1-6]$/.test(node.tagName) && !(node.classList && node.classList.contains('mw-heading'))) {
+            Array.prototype.forEach.call(node.querySelectorAll('li > a[href]'), function (a) {
+                if (related.length < 6 && !a.classList.contains('new') && a.textContent.trim()) {
+                    related.push(a);
+                }
+            });
+            node = node.nextElementSibling;
+        }
+
+        if (related.length) {
+            var label = document.createElement('p');
+            var list = document.createElement('ul');
+
+            label.className = 'wm-end-label';
+            label.textContent = 'See also';
+            related.forEach(function (a) {
+                var li = document.createElement('li');
+                var copy = document.createElement('a');
+
+                copy.href = a.getAttribute('href');
+                copy.textContent = a.textContent;
+                li.appendChild(copy);
+                list.appendChild(li);
+            });
+            block.appendChild(label);
+            block.appendChild(list);
+        }
+
+        var top = document.createElement('button');
+        var topWrap = document.createElement('p');
+
+        top.type = 'button';
+        top.className = 'wm-end-top';
+        top.textContent = 'Back to top';
+        top.addEventListener('click', function () {
+            goToSection(0, { focus: false });
         });
+
+        topWrap.className = 'wm-end-line';
+        topWrap.style.marginTop = '0.9rem';
+        topWrap.appendChild(top);
+        block.appendChild(topWrap);
+
+        content.insertAdjacentElement('afterend', block);
     }
 
     function init() {
@@ -1056,10 +1480,14 @@
 
         document.documentElement.dataset[ROOT_FLAG] = 'true';
         injectStyles();
-        createReadingProgress();
-        createBackToTopButton();
-        addReadingTime(root);
+
+        var minutes = getReadingMinutes(root);
+
+        addReadingTime(minutes);
         addHeadingCopyLinks(root);
+        buildOutline(root);
+        addArticleEnd(root, minutes);
+        layoutOutline();
         addKeyboardShortcuts();
         keepVectorTocRoomy();
         improveTocTracking();
