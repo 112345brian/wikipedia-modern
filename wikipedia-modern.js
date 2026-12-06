@@ -235,9 +235,58 @@ html .vector-toc .vector-toc-list-item-active > .vector-toc-link {
 
 /* The outline rail only exists in the roomy layout */
 #wm-outline,
-#wm-toc-backdrop,
-#wm-keys {
+#wm-toc-backdrop {
     display: none;
+}
+
+/* "?" shortcut list */
+#wm-keys {
+    background: var(--background-color-base, #fff);
+    border: 1px solid var(--border-color-subtle, #eaecf0);
+    border-radius: 8px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    color: var(--color-base, #202122);
+    display: none;
+    font: 500 0.875rem/1.5 ${FONT_STACK};
+    left: 50%;
+    max-width: calc(100vw - 2rem);
+    padding: 1rem 1.25rem;
+    position: fixed;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 20rem;
+    z-index: 30;
+}
+#wm-keys.is-open {
+    display: block;
+}
+html.skin-theme-clientpref-night #wm-keys {
+    background: #1a1a1a;
+    border-color: #343434;
+}
+#wm-keys .wm-keys-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin: 0 0 0.6rem;
+    text-transform: uppercase;
+}
+#wm-keys dl {
+    display: grid;
+    gap: 0.35rem 1rem;
+    grid-template-columns: 4.5rem 1fr;
+    margin: 0;
+}
+#wm-keys dt,
+#wm-keys dd {
+    margin: 0;
+}
+#wm-keys kbd {
+    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.05));
+    border: 1px solid var(--border-color-base, #a2a9b1);
+    border-radius: 4px;
+    font: 600 0.8125rem/1 ${FONT_STACK};
+    padding: 0.15rem 0.4rem;
 }
 
 /* ── Roomy layout (≥850 px) ──────────────────────────────────────────────────
@@ -650,10 +699,95 @@ html .vector-toc .vector-toc-list-item-active > .vector-toc-link {
         }
     }
 
+    /* ── Keyboard: t [ ] Home / ? ───────────────────────────────────────────── */
+
+    var KEY_HELP = [
+        ['t', 'Open or close the outline'],
+        ['[', 'Previous section'],
+        [']', 'Next section'],
+        ['Home', 'Top of the article'],
+        ['/', 'Search'],
+        ['?', 'This list']
+    ];
+
+    function getKeysDialog() {
+        var dialog = document.getElementById('wm-keys');
+
+        if (dialog) {
+            return dialog;
+        }
+
+        dialog = document.createElement('div');
+        dialog.id = 'wm-keys';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-label', 'Keyboard shortcuts');
+        dialog.tabIndex = -1;
+
+        var title = document.createElement('p');
+        var list = document.createElement('dl');
+
+        title.className = 'wm-keys-title';
+        title.textContent = 'Keyboard shortcuts';
+        dialog.appendChild(title);
+
+        KEY_HELP.forEach(function (row) {
+            var dt = document.createElement('dt');
+            var kbd = document.createElement('kbd');
+            var dd = document.createElement('dd');
+
+            kbd.textContent = row[0];
+            dt.appendChild(kbd);
+            dd.textContent = row[1];
+            list.appendChild(dt);
+            list.appendChild(dd);
+        });
+
+        dialog.appendChild(list);
+        dialog.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                toggleKeysDialog(false);
+            }
+        });
+        document.body.appendChild(dialog);
+
+        document.addEventListener('pointerdown', function (event) {
+            if (dialog.classList.contains('is-open') && !dialog.contains(event.target)) {
+                toggleKeysDialog(false);
+            }
+        });
+
+        return dialog;
+    }
+
+    var keysReturnFocus = null;
+
+    function toggleKeysDialog(open) {
+        var dialog = getKeysDialog();
+        var isOpen = dialog.classList.contains('is-open');
+
+        if (open === undefined) {
+            open = !isOpen;
+        }
+
+        if (open === isOpen) {
+            return;
+        }
+
+        dialog.classList.toggle('is-open', open);
+
+        if (open) {
+            keysReturnFocus = document.activeElement;
+            dialog.focus();
+        } else if (keysReturnFocus && keysReturnFocus.focus && keysReturnFocus.isConnected) {
+            keysReturnFocus.focus();
+        }
+    }
+
     function addKeyboardShortcuts() {
         document.addEventListener('keydown', function (event) {
             if (event.defaultPrevented ||
-                event.key !== '/' ||
                 event.metaKey ||
                 event.ctrlKey ||
                 event.altKey ||
@@ -661,8 +795,55 @@ html .vector-toc .vector-toc-list-item-active > .vector-toc-link {
                 return;
             }
 
-            event.preventDefault();
-            focusSearch();
+            // Keys that mean something to the focused control keep that meaning
+            var target = event.target;
+
+            if (target && target.closest && target.closest('[role="separator"], [role="slider"], [role="listbox"], [role="menu"], [role="dialog"]') &&
+                event.key !== '?') {
+                return;
+            }
+
+            switch (event.key) {
+                case '/':
+                    event.preventDefault();
+                    focusSearch();
+                    break;
+                case 't':
+                    if (!isRoomy() || !outline.handle) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    if (outlineOpen) {
+                        closeOutline();
+                    } else {
+                        setOutlineOpen(true, { focus: true });
+                    }
+                    break;
+                case '[':
+                case ']':
+                    if (!sections.length) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    stepSection(event.key === ']' ? 1 : -1);
+                    break;
+                case 'Home':
+                    if (!sections.length || event.shiftKey) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    goToSection(0);
+                    break;
+                case '?':
+                    event.preventDefault();
+                    toggleKeysDialog();
+                    break;
+                default:
+                    break;
+            }
         });
     }
 
