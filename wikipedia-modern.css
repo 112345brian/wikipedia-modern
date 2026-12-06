@@ -558,7 +558,7 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
    right margin beside the text column instead of squeezing the text. The negative
    right margin takes them out of the line-wrapping, so paragraphs keep their full
    measure; clear: right stacks them down the margin. */
-@media (min-width: 1360px) {
+@media (min-width: 1200px) {
     :root { --wm-margin-fig: 17rem; }
     /* Vector's pinned Appearance panel lives in that same margin; the margin belongs
        to the figures here (Appearance stays reachable by unpinning it in its own menu) */
@@ -577,7 +577,9 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
         box-sizing: border-box !important;
         clear: right !important;
         float: right !important;
-        margin: 0.25rem calc(-1 * (var(--wm-margin-fig) + 1.5rem)) 1.25rem 1.5rem !important;
+        /* Text is capped at 35rem of the 48rem column: the figure starts 2rem past the
+           text, so its right margin pulls it back by (48 - 35 - 2) = 11rem less its width */
+        margin: 0.25rem calc(11rem - var(--wm-margin-fig)) 1.25rem 2rem !important;
         max-width: none !important;
         width: var(--wm-margin-fig) !important;
     }
@@ -815,4 +817,103 @@ html.skin-theme-clientpref-night ::-webkit-scrollbar-thumb {
 .mw-dismissable-notice,
 .mw-fr-banner {
     display: none !important;
+}
+
+
+/* ==========================================================================
+   Section edit links: a pencil that appears when the heading is hovered
+   ========================================================================== */
+
+.mw-editsection-bracket,
+.mw-editsection-divider {
+    display: none !important;
+}
+
+.mw-editsection {
+    margin-left: 0.5rem !important;
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
+.mw-heading:hover .mw-editsection,
+.mw-editsection:focus-within,
+.mw-editsection:hover {
+    opacity: 1;
+}
+
+/* The link keeps its text for screen readers; the pencil is drawn over it */
+.mw-editsection a {
+    border-radius: 4px;
+    display: inline-block;
+    font-size: 0 !important;
+    height: 1.25rem;
+    position: relative;
+    vertical-align: middle;
+    width: 1.25rem;
+}
+
+.mw-editsection a::before {
+    background-color: var(--color-subtle, #54595d);
+    content: "";
+    inset: 0.15rem;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.77 8l1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.77 8l1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") center / contain no-repeat;
+    position: absolute;
+}
+
+.mw-editsection a:hover::before,
+.mw-editsection a:focus-visible::before {
+    background-color: var(--color-progressive, #36c);
+}
+
+/* No hover on touch screens: keep the pencil visible, but quiet */
+@media (hover: none) {
+    .mw-editsection {
+        opacity: 0.5;
+    }
+}
+
+
+/* ==========================================================================
+   Inline maintenance tags ([citation needed], [page needed], [who?] ...):
+   a small greyed-out question mark instead of bracketed words.
+   The hit area (and the explanatory tooltip) stays on the original link text.
+   ========================================================================== */
+
+sup.Inline-Template {
+    display: inline-block;
+    font-size: 0 !important;
+    height: 1.05rem;
+    margin: 0 0.15rem 0 0.2rem;
+    position: relative;
+    vertical-align: 0.05em;
+    width: 1.05rem;
+}
+
+sup.Inline-Template::after {
+    align-items: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    box-sizing: border-box;
+    color: var(--color-subtle, #72777d);
+    content: "?";
+    display: flex;
+    font: 600 0.68rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    height: 100%;
+    justify-content: center;
+    opacity: 0.55;
+    transition: opacity 120ms ease, color 120ms ease;
+    width: 100%;
+}
+
+sup.Inline-Template:hover::after {
+    color: var(--color-progressive, #36c);
+    opacity: 1;
+}
+
+sup.Inline-Template a,
+sup.Inline-Template span[title] {
+    display: block;
+    inset: 0;
+    position: absolute;
 }
