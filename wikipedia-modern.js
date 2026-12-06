@@ -2508,6 +2508,10 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             }
 
             document.documentElement.classList.remove('wm-toc-overlay');
+
+            // Drop pinned state left over from the roomy layout (classes and the flag),
+            // so a window shrunk below the breakpoint ends up exactly as a fresh load there
+            positionTocElements();
         }
     }
 
