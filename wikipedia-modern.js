@@ -4572,6 +4572,105 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         });
     }
 
+    // ----- Fundraising banner killer -----
+    // Wikipedia injects the donation card late and its markup changes each
+    // campaign, so recognise it by what it says, not by an id.
+    var BANNER_TEXT_RE = /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i;
+    var BANNER_ORG_RE = /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i;
+    var BANNER_ROOT_STOP = /^(html|body|main|header|footer)$/i;
+
+    function inArticleBody(el) {
+        return !!(el.closest && el.closest('.mw-parser-output, #mw-panel, .vector-header-container, .vector-page-toolbar'));
+    }
+
+    function looksLikeBanner(el) {
+        var text = el.textContent || '';
+        if (text.length > 4000) { return false; }
+        if (!BANNER_TEXT_RE.test(text)) { return false; }
+        return BANNER_ORG_RE.test(text) || !!el.querySelector('a[href*="donate.wikimedia.org"]');
+    }
+
+    function holdsPageContent(el) {
+        return el.matches('#content, #bodyContent, #mw-content-text, .mw-body, .mw-body-content, .mw-page-container, .mw-page-container-inner, #mw-page-base, .vector-column-start, .vector-column-end') ||
+            !!el.querySelector('#firstHeading, .mw-parser-output, #mw-content-text, h1');
+    }
+
+    function killBanner(start) {
+        if (start.nodeType !== 1 || start.hasAttribute('data-wm-banner')) { return; }
+        var el = start;
+        // Only act on the node itself or something it contains that is not article content.
+        if (el.closest && el.closest('[data-wm-banner]')) { return; }
+        var targets = [];
+        if (!inArticleBody(el) && looksLikeBanner(el)) { targets.push(el); }
+        else if (!el.closest || !el.closest('.mw-parser-output')) {
+            var anchors = el.querySelectorAll ? el.querySelectorAll('a[href*="donate.wikimedia.org"], button, a') : [];
+            for (var i = 0; i < anchors.length; i++) {
+                var a = anchors[i];
+                if (!/^\s*donate now\b/i.test(a.textContent || '') && !(a.href || '').includes('donate.wikimedia.org')) { continue; }
+                if (inArticleBody(a)) { continue; }
+                targets.push(a);
+                break;
+            }
+        }
+        targets.forEach(function (t) {
+            // Climb to the outermost ancestor that is still just the banner.
+            var top = t;
+            while (top.parentElement && !BANNER_ROOT_STOP.test(top.parentElement.tagName) &&
+                   !holdsPageContent(top.parentElement) && looksLikeBanner(top.parentElement)) {
+                top = top.parentElement;
+            }
+            if (top === t && !looksLikeBanner(t) && t.parentElement) {
+                // Anchor only: lift to the nearest enclosing card that reads like the banner.
+                var p = t.parentElement;
+                while (p && !BANNER_ROOT_STOP.test(p.tagName) && !holdsPageContent(p) && !looksLikeBanner(p)) { p = p.parentElement; }
+                if (!p || BANNER_ROOT_STOP.test(p.tagName) || holdsPageContent(p)) { return; }
+                top = p;
+                while (top.parentElement && !BANNER_ROOT_STOP.test(top.parentElement.tagName) &&
+                       !holdsPageContent(top.parentElement) && looksLikeBanner(top.parentElement)) {
+                    top = top.parentElement;
+                }
+            }
+            if (holdsPageContent(top) || BANNER_ROOT_STOP.test(top.tagName)) { return; }
+            top.setAttribute('data-wm-banner', '');
+            top.hidden = true;
+        });
+    }
+
+    var bannerWatching = false;
+
+    function startBannerKiller() {
+        if (bannerWatching) { return; }
+        bannerWatching = true;
+        var pending = false;
+        var queue = [];
+        function flush() {
+            pending = false;
+            var items = queue.splice(0);
+            items.forEach(function (n) { if (n.isConnected) { killBanner(n); } });
+        }
+        new MutationObserver(function (muts) {
+            muts.forEach(function (m) {
+                m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { queue.push(n); } });
+                if (m.type === 'characterData' && m.target.parentElement) { queue.push(m.target.parentElement); }
+            });
+            if (queue.length && !pending) {
+                pending = true;
+                (window.requestAnimationFrame || setTimeout)(flush);
+            }
+        }).observe(document, { childList: true, subtree: true });
+        if (document.body) { killBanner(document.body); sweepTop(); }
+    }
+
+    function sweepTop() {
+        // Catch a banner that was already in the DOM before the observer started.
+        Array.prototype.forEach.call(document.body.children, killBanner);
+        var inner = document.querySelector('.mw-page-container-inner, #content, .mw-body');
+        if (inner) { Array.prototype.forEach.call(inner.children, function (c) { if (!c.matches('.mw-body-content, #bodyContent')) { killBanner(c); } }); }
+    }
+
+    startBannerKiller();
+    onReady(function () { if (document.body) { sweepTop(); } });
+
     function init() {
         var root = getArticleRoot();
 
