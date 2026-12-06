@@ -722,3 +722,17 @@ textarea:focus-visible,
 html.skin-theme-clientpref-night ::-webkit-scrollbar-thumb {
     background-color: #3a3a3a;
 }
+
+/* Respect the OS "reduce motion" setting: drop every transition/animation
+   defined above and any smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+    /* :not(#wm-rm) only raises specificity so this beats the !important
+       transition rules above (e.g. sup.reference, .vector-menu-tabs a). */
+    html:not(#wm-rm) *,
+    html:not(#wm-rm) *::before,
+    html:not(#wm-rm) *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}
