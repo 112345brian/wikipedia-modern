@@ -90,7 +90,7 @@ html.skin-theme-clientpref-night .vector-sticky-header {
 .mw-page-title-main,
 .mw-first-heading,
 h1#firstHeading {
-    font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif !important;
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
     font-weight: 700 !important;
     font-size: 2.2rem !important;
     letter-spacing: -0.025em !important;
@@ -99,7 +99,7 @@ h1#firstHeading {
 
 /* Section headings */
 .mw-body-content h2 {
-    font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif !important;
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
     font-size: 1.5rem !important;
     font-weight: 600 !important;
     letter-spacing: -0.015em !important;
@@ -323,7 +323,7 @@ html.skin-theme-clientpref-night .infobox {
 .infobox caption,
 .infobox-above,
 .infobox-title {
-    font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif !important;
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
     font-weight: 600 !important;
     font-size: 1.1rem !important;
 }
