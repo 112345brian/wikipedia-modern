@@ -952,17 +952,17 @@ ol.references > li:hover .wm-ref-more,
     overflow-y: auto;
 }
 /* Page preview: no pointer notch, the whole extract (no clipping, no fade) and image beside it */
-.mwe-popups.wm-card-margin {
+.mwe-popups.wm-card-margin,
+.mwe-popups.wm-card-margin.flipped-x.mwe-popups-is-tall,
+.mwe-popups.wm-card-margin.flipped-x-y.mwe-popups-is-tall {
     min-width: 0;
+    min-height: 0;
 }
 .mwe-popups.wm-card-margin .mwe-popups-container {
     clip-path: none;
     margin: 0;
     padding: 0;
     border-radius: inherit;
-}
-.mwe-popups.wm-card-margin .mwe-popups-discreet {
-    margin: 0;
 }
 .mwe-popups.wm-card-margin .mwe-popups-extract {
     float: none;
@@ -977,12 +977,22 @@ ol.references > li:hover .wm-ref-more,
 .mwe-popups.wm-card-margin .mwe-popups-extract::after {
     display: none;
 }
+/* The picture sits beside the text as a margin figure, whatever its shape */
+.mwe-popups.wm-card-margin .mwe-popups-container {
+    flex-direction: row;
+}
+.mwe-popups.wm-card-margin .mwe-popups-discreet {
+    order: 1;
+    flex: 0 0 11rem;
+    margin: 16px 16px 16px 0;
+}
+.mwe-popups.wm-card-margin .mwe-popups-thumbnail,
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet .mwe-popups-thumbnail,
 .mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
     width: 100%;
-    height: 200px;
-}
-.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet {
-    flex: 0 0 203px;
+    height: auto;
+    max-height: 15rem;
+    border-radius: 4px;
 }
 .wm-card-margin.rt-fade-in-up,
 .wm-card-margin.rt-fade-in-down,
