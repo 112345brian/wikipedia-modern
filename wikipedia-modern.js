@@ -22,6 +22,7 @@
 
     // Outline panel width (the only persisted preference)
     var STORAGE_TOC_W = 'wm-toc-w';
+    var STORAGE_TOC_PIN = 'wm-toc-pin';
     var DEFAULT_TOC_REM = 14;
     var MIN_TOC_PX = 140;
     var MAX_TOC_PX = 440;
@@ -34,6 +35,10 @@
     var sections = [];
     var outline = { nav: null, handle: null, ticks: null, tip: null, total: 0 };
     var outlineOpen = false;
+    // Pinned = the titled outline stays beside the text (when there is room for it).
+    // The preference is remembered; whether it applies right now depends on the width.
+    var outlinePinPref = storageGet(STORAGE_TOC_PIN) !== '0';
+    var outlinePinned = false;
     var outlineHover = false;
     var outlineResizing = false;
     var currentIndex = 0;
@@ -347,6 +352,65 @@ html.skin-theme-clientpref-night #wm-keys {
     html.wm-roomy-vector-toc.wm-outline-open .vector-column-start {
         animation: wm-outline-in 120ms ease-out;
         display: block !important;
+    }
+    /* Pinned: the panel stays up beside the text and the tick rail steps aside */
+    html.wm-roomy-vector-toc.wm-outline-pinned .vector-column-start {
+        display: block !important;
+    }
+    html.wm-roomy-vector-toc.wm-outline-pinned #wm-outline {
+        display: none;
+    }
+    /* Every section stays visible, quietly; the one being read stands out */
+    html.wm-roomy-vector-toc .vector-toc .vector-toc-link {
+        opacity: 0.5;
+        transition: opacity 120ms ease;
+    }
+    html.wm-roomy-vector-toc .vector-toc .vector-toc-link:hover,
+    html.wm-roomy-vector-toc .vector-toc .vector-toc-link:focus-visible {
+        opacity: 1;
+    }
+    html.wm-roomy-vector-toc .vector-toc .vector-toc-level-1-active > .vector-toc-link {
+        opacity: 0.8;
+    }
+    html.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active > .vector-toc-link {
+        color: var(--color-progressive, #36c);
+        font-weight: 600;
+        opacity: 1;
+    }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active > .vector-toc-link {
+        color: #7ba4ff;
+    }
+    /* Pin / unpin, in the panel header (only where pinning fits) */
+    #wm-toc-pin {
+        background: transparent;
+        border: 0;
+        border-radius: 4px;
+        color: var(--color-subtle, #54595d);
+        cursor: pointer;
+        display: none;
+        font: 600 1rem/1 ${FONT_STACK};
+        height: 24px;
+        margin-left: auto;
+        padding: 0;
+        width: 24px;
+    }
+    html.wm-roomy-vector-toc.wm-pin-fits #wm-toc-pin {
+        display: block;
+    }
+    #wm-toc-pin:hover {
+        background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.05));
+        color: var(--color-progressive, #36c);
+    }
+    #wm-toc-pin:focus-visible {
+        outline: 2px solid var(--color-progressive, #36c);
+        outline-offset: -2px;
+    }
+    #wm-toc-pin[aria-pressed="true"] {
+        color: var(--color-progressive, #36c);
+    }
+    html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header {
+        align-items: center;
+        display: flex;
     }
     @keyframes wm-outline-in {
         from { opacity: 0; transform: translateX(-6px); }
@@ -849,7 +913,14 @@ html.skin-theme-clientpref-night #wm-keys {
                     }
 
                     event.preventDefault();
-                    if (outlineOpen) {
+                    if (outlinePinned) {
+                        // Already beside the text: `t` moves focus into it, or back out
+                        if (focusInsideOutline()) {
+                            document.activeElement.blur();
+                        } else {
+                            focusOutlinePanel();
+                        }
+                    } else if (outlineOpen) {
                         closeOutline();
                     } else {
                         setOutlineOpen(true, { focus: true });
@@ -1162,8 +1233,16 @@ html.skin-theme-clientpref-night #wm-keys {
             showTip(currentIndex);
         });
         handle.addEventListener('blur', hideTip);
+        // Where the outline fits beside the text, the button pins it; otherwise it
+        // opens and closes the overlay.
         handle.addEventListener('click', function () {
-            setOutlineOpen(!outlineOpen, { focus: true });
+            if (pinFits()) {
+                window.clearTimeout(hoverTimer);
+                setPinned(true);
+                focusOutlinePanel();
+            } else {
+                setOutlineOpen(!outlineOpen, { focus: true });
+            }
         });
         handle.addEventListener('mouseenter', function () {
             outlineHover = true;
@@ -1481,7 +1560,7 @@ html.skin-theme-clientpref-night #wm-keys {
             tocObserver.takeRecords();
         }
 
-        if (outlineOpen) {
+        if (outlineVisible()) {
             centerActiveTocItem();
         }
     }
@@ -1593,7 +1672,7 @@ html.skin-theme-clientpref-night #wm-keys {
 
             scheduled = true;
             window.requestAnimationFrame(function () {
-                if (outlineOpen) {
+                if (outlineVisible()) {
                     centerActiveTocItem();
                 }
 
@@ -1635,7 +1714,9 @@ html.skin-theme-clientpref-night #wm-keys {
         }
 
         function setWidthPx(px, persist) {
-            var clamped = Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, px));
+            // A pinned panel can't grow into the text
+            var max = outlinePinned ? Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, gutterPx())) : MAX_TOC_PX;
+            var clamped = Math.max(MIN_TOC_PX, Math.min(max, px));
 
             applyTocWidth((clamped / getRem()).toFixed(2) + 'rem');
             positionTocElements();
@@ -1726,6 +1807,68 @@ html.skin-theme-clientpref-night #wm-keys {
         });
     }
 
+    function panelWidthPx() {
+        var rem = parseFloat(document.documentElement.style.getPropertyValue('--wm-toc-width'));
+
+        return (isFinite(rem) ? rem : DEFAULT_TOC_REM) * getRem();
+    }
+
+    // Left edge of the text column, i.e. how much gutter there is for a pinned panel
+    function gutterPx() {
+        var content = document.querySelector('.mw-content-container');
+
+        return content ? content.getBoundingClientRect().left - 8 - OVERLAY_GAP_PX : 0;
+    }
+
+    function pinFits() {
+        return panelWidthPx() <= gutterPx();
+    }
+
+    function outlineVisible() {
+        return outlineOpen || outlinePinned;
+    }
+
+    function updatePinButton() {
+        var button = document.getElementById('wm-toc-pin');
+
+        if (!button) {
+            return;
+        }
+
+        button.setAttribute('aria-pressed', outlinePinned ? 'true' : 'false');
+        button.textContent = outlinePinned ? '‹' : '›';
+        button.title = outlinePinned ? 'Unpin the outline (collapse to the rail)' : 'Pin the outline beside the text';
+        button.setAttribute('aria-label', button.title);
+    }
+
+    function setPinned(pin) {
+        outlinePinPref = pin;
+        storageSet(STORAGE_TOC_PIN, pin ? '1' : '0');
+        positionTocElements();
+
+        if (!pin && outline.handle) {
+            outline.handle.focus();
+        }
+    }
+
+    function createPinButton() {
+        var header = document.querySelector('#vector-toc .vector-pinnable-header');
+
+        if (!header || document.getElementById('wm-toc-pin')) {
+            return;
+        }
+
+        var button = document.createElement('button');
+
+        button.id = 'wm-toc-pin';
+        button.type = 'button';
+        button.addEventListener('click', function () {
+            setPinned(!outlinePinned);
+        });
+        header.appendChild(button);
+        updatePinButton();
+    }
+
     // The text column is centered and never moves; if the open panel would reach
     // it, the panel floats above the text on a backdrop instead.
     function positionTocElements() {
@@ -1735,12 +1878,40 @@ html.skin-theme-clientpref-night #wm-keys {
         var root = document.documentElement;
 
         if (!panel || !isRoomy()) {
-            root.classList.remove('wm-toc-overlay');
+            root.classList.remove('wm-toc-overlay', 'wm-outline-pinned', 'wm-pin-fits');
+            outlinePinned = false;
             return;
         }
 
+        // Pinning needs room beside the text; the width the panel would have is
+        // known from its CSS variable even while it is hidden.
+        var fits = pinFits();
+        var pinned = outlinePinPref && fits;
+
+        // While the panel is being dragged wider, keep it pinned
+        if (outlineResizing && outlinePinned) {
+            fits = true;
+            pinned = true;
+        }
+
+        if (pinned !== outlinePinned) {
+            outlinePinned = pinned;
+            root.classList.toggle('wm-outline-pinned', pinned);
+
+            if (pinned && outlineOpen) {
+                setOutlineOpen(false);
+            }
+
+            if (pinned) {
+                centerActiveTocItem();
+            }
+        }
+
+        root.classList.toggle('wm-pin-fits', fits);
+        updatePinButton();
+
         var rect = panel.getBoundingClientRect();
-        var overlay = outlineOpen && !!content &&
+        var overlay = outlineOpen && !outlinePinned && !!content &&
             rect.right + OVERLAY_GAP_PX > content.getBoundingClientRect().left;
 
         root.classList.toggle('wm-toc-overlay', overlay);
@@ -1764,6 +1935,8 @@ html.skin-theme-clientpref-night #wm-keys {
 
         createTocResizeHandle();
         createTocBackdrop();
+        createPinButton();
+        positionTocElements();
 
         if (!tocListenersAdded) {
             tocListenersAdded = true;
