@@ -3802,8 +3802,386 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         foot.appendChild(toggle);
 
         card.appendChild(foot);
+        trackDoi(card, cardDoi(data, cite));
 
         return card;
+    }
+
+    // DOI records as the source of truth ---------------------------------------
+    // A citation with a DOI gets its title, authors, journal / publisher, year,
+    // volume / issue and pages from Crossref once the card is near the screen. The
+    // card is drawn from the page's own markup first and upgraded when the record
+    // arrives; any failure leaves it as it was. Only the DOI itself is sent (no
+    // key, no mailto, no cookies), results are cached 30 days in localStorage
+    // (wm-doi-cache) and in memory, at most four requests run at once, and the
+    // JSON is untrusted: everything goes in through textContent.
+    // Wikipedia's Content-Security-Policy refuses fetch() to api.crossref.org (and
+    // doi.org), so in a userscript manager the request goes through
+    // GM_xmlhttpRequest (needs "@grant GM_xmlhttpRequest" and
+    // "@connect api.crossref.org" in the script's header); without it, one refused
+    // fetch switches the lookups off for the page and the cards stay as they are.
+    var DOI_CACHE_KEY = 'wm-doi-cache';
+    var DOI_TTL_MS = 30 * 24 * 3600 * 1000;
+    var DOI_MAX_ACTIVE = 4;
+    var DOI_RE = /^10\.\d{4,9}\/\S+$/;
+    var doiStore = null;
+    var doiWaiting = {};
+    var doiQueue = [];
+    var doiActive = 0;
+    var doiOff = false;
+    var doiObserver = null;
+
+    function doiLoad() {
+        var saved;
+        var now = Date.now();
+
+        if (doiStore) {
+            return doiStore;
+        }
+
+        doiStore = {};
+
+        try {
+            saved = JSON.parse(storageGet(DOI_CACHE_KEY) || '{}');
+        } catch (e) {
+            saved = {};
+        }
+
+        Object.keys(saved || {}).forEach(function (doi) {
+            if (saved[doi] && typeof saved[doi].t === 'number' && now - saved[doi].t < DOI_TTL_MS) {
+                doiStore[doi] = saved[doi];
+            }
+        });
+
+        return doiStore;
+    }
+
+    function doiRemember(doi, rec) {
+        doiLoad()[doi] = { t: Date.now(), v: rec };
+        storageSet(DOI_CACHE_KEY, JSON.stringify(doiStore));
+    }
+
+    function plainText(value) {
+        // Crossref titles can carry <i>, MathML ... : keep only the text
+        var s = typeof value === 'string' ? value : '';
+
+        if (s.indexOf('<') >= 0 || s.indexOf('&') >= 0) {
+            s = new DOMParser().parseFromString(s, 'text/html').body.textContent || '';
+        }
+
+        return s.replace(/\s+/g, ' ').replace(/\s+([:;,?!])/g, '$1').trim();
+    }
+
+    // "WHEATCROFT" -> "Wheatcroft"
+    function doiName(name) {
+        return name.length > 3 && name === name.toUpperCase() && /[A-Z]/.test(name) ?
+            name.toLowerCase().replace(/(^|[\s'\u2019-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }) : name;
+    }
+
+    function doiRecord(json) {
+        var m = json && json.message;
+        var people;
+        var year;
+        var rec;
+        var type;
+
+        if (!m || typeof m !== 'object') {
+            return null;
+        }
+
+        function first(v) {
+            return Array.isArray(v) ? plainText(v[0]) : plainText(v);
+        }
+
+        people = (Array.isArray(m.author) && m.author.length ? m.author : (Array.isArray(m.editor) ? m.editor : [])).map(function (p) {
+            return doiName(plainText(p && (p.family || p.name)));
+        }).filter(Boolean);
+
+        [m.issued, m['published-print'], m['published-online'], m.created].some(function (d) {
+            var y = d && d['date-parts'] && d['date-parts'][0] && d['date-parts'][0][0];
+
+            if (typeof y === 'number' && y > 1000 && y < 3000) {
+                year = String(y);
+            }
+
+            return !!year;
+        });
+
+        type = typeof m.type === 'string' ? m.type : '';
+        rec = {
+            title: first(m.title),
+            au: people.slice(0, 4),
+            cont: first(m['container-title']),
+            pub: plainText(m.publisher),
+            vol: plainText(m.volume),
+            iss: plainText(m.issue),
+            yr: year || '',
+            pg: typeof m.page === 'string' ? plainText(m.page).replace(/\s*-\s*/g, '–') : '',
+            art: /^(journal-article|proceedings-article|book-chapter|reference-entry)$/.test(type)
+        };
+
+        return rec.title || rec.au.length || rec.cont || rec.pub ? rec : null;
+    }
+
+    function doiFetch(doi, done) {
+        var url = 'https://api.crossref.org/works/' + doi.split('/').map(encodeURIComponent).join('/');
+        var gm = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest :
+            (typeof GM !== 'undefined' && GM && typeof GM.xmlHttpRequest === 'function' ? GM.xmlHttpRequest : null);
+
+        function parse(status, body) {
+            var rec = null;
+
+            if (status === 404) {
+                done(null, true);
+                return;
+            }
+
+            if (status === 429 || status >= 500) {
+                done(null, false, true);
+                return;
+            }
+
+            try {
+                rec = status === 200 ? doiRecord(JSON.parse(body)) : null;
+            } catch (e) {
+                rec = null;
+            }
+
+            done(rec, false);
+        }
+
+        if (gm) {
+            gm({
+                method: 'GET', url: url, timeout: 12000, anonymous: true, headers: { Accept: 'application/json' },
+                onload: function (r) { parse(r.status, r.responseText); },
+                onerror: function () { done(null, false); },
+                ontimeout: function () { done(null, false); }
+            });
+            return;
+        }
+
+        if (typeof fetch !== 'function') {
+            doiOff = true;
+            done(null, false);
+            return;
+        }
+
+        fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' } }).then(function (r) {
+            return r.text().then(function (body) { parse(r.status, body); });
+        }, function () {
+            // refused by the page's policy, or offline: stop asking on this page
+            doiOff = true;
+            done(null, false);
+        });
+    }
+
+    function doiCell(card, name, text) {
+        var meta = card.querySelector(':scope > .wm-ref-meta');
+        var order = ['au', 'pub', 'yr', 'pp'];
+        var cell;
+        var next = null;
+
+        if (!text) {
+            return;
+        }
+
+        if (!meta) {
+            meta = document.createElement('span');
+            meta.className = 'wm-ref-meta';
+            card.insertBefore(meta, card.querySelector(':scope > .wm-ref-foot'));
+        }
+
+        cell = meta.querySelector(':scope > .wm-ref-' + name);
+
+        if (!cell) {
+            cell = document.createElement('span');
+            cell.className = 'wm-ref-' + name;
+            Array.prototype.forEach.call(meta.children, function (c) {
+                if (!next && order.indexOf(c.className.replace('wm-ref-', '')) > order.indexOf(name)) {
+                    next = c;
+                }
+            });
+            meta.insertBefore(cell, next);
+        }
+
+        cell.textContent = text;
+        cell.title = text;
+
+        if (name === 'au') {
+            meta.classList.remove('wm-no-au');
+        }
+    }
+
+    function doiSameTitle(page, record) {
+        function key(t) {
+            return t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        }
+
+        return key(page) === key(record) || (key(record).length > 8 && key(page).indexOf(key(record)) === 0);
+    }
+
+    function applyDoi(card, rec) {
+        var head = card.querySelector(':scope > .wm-ref-title');
+        var before = card.textContent;
+        var names = rec.au;
+        var container = rec.art ? (rec.cont || rec.pub) : (rec.pub || rec.cont);
+
+        // The record wins unless it is the same title with other casing, or the page's title with
+        // its subtitle cut off
+        if (rec.title && head && !doiSameTitle(head.textContent, rec.title)) {
+            head.textContent = rec.title;
+            head.title = rec.title.length > 80 ? rec.title : '';
+        }
+
+        if (names.length) {
+            doiCell(card, 'au', names.length > 3 ? names[0] + ' et al.' :
+                (names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0]));
+        }
+
+        if (container) {
+            doiCell(card, 'pub', container + (rec.art && rec.cont && rec.vol ? ' ' + rec.vol + (rec.iss ? '(' + rec.iss + ')' : '') : ''));
+        }
+
+        doiCell(card, 'yr', rec.yr);
+
+        // Cited pages ("p. 5") belong to the citation, not to the work: only an article's own range replaces them,
+        // and never with a bare first page when the page already shows a range
+        if (rec.pg && rec.art && (/[\u2013-]/.test(rec.pg) || !card.querySelector(':scope > .wm-ref-meta > .wm-ref-pp'))) {
+            doiCell(card, 'pp', (/[–-]/.test(rec.pg) ? 'pp. ' : 'p. ') + rec.pg);
+        }
+
+        card.setAttribute('data-wm-doi-state', card.textContent === before ? 'same' : 'enriched');
+    }
+
+    var doiTries = {};
+    var doiLastStart = 0;
+
+    function doiPump() {
+        var wait = doiLastStart + 220 - Date.now();
+        var doi;
+
+        if (doiActive >= DOI_MAX_ACTIVE || !doiQueue.length || doiOff) {
+            return;
+        }
+
+        // Crossref's public pool throttles bursts: start requests a little apart
+        if (wait > 0) {
+            window.setTimeout(doiPump, wait);
+            return;
+        }
+
+        doi = doiQueue.shift();
+        doiActive++;
+        doiLastStart = Date.now();
+        doiTries[doi] = (doiTries[doi] || 0) + 1;
+
+        doiFetch(doi, function (rec, missing, retry) {
+            doiActive--;
+
+            if (retry && doiTries[doi] < 3) {
+                // rate limited or a server hiccup: once more, later
+                window.setTimeout(function () {
+                    doiQueue.push(doi);
+                    doiPump();
+                }, 2500 * doiTries[doi]);
+                doiPump();
+                return;
+            }
+
+            if (rec || missing) {
+                doiRemember(doi, rec);
+            }
+
+            (doiWaiting[doi] || []).forEach(function (card) {
+                if (rec) {
+                    applyDoi(card, rec);
+                }
+            });
+            delete doiWaiting[doi];
+            doiPump();
+        });
+        doiPump();
+    }
+
+    function doiWant(card) {
+        var doi = card.getAttribute('data-wm-doi');
+        var hit = doiLoad()[doi];
+
+        if (hit) {
+            if (hit.v) {
+                applyDoi(card, hit.v);
+            }
+
+            return;
+        }
+
+        if (doiOff) {
+            return;
+        }
+
+        if (doiWaiting[doi]) {
+            doiWaiting[doi].push(card);
+            return;
+        }
+
+        doiWaiting[doi] = [card];
+        doiQueue.push(doi);
+        doiPump();
+    }
+
+    function trackDoi(card, doi) {
+        if (!DOI_RE.test(doi) || doi.length > 200) {
+            return;
+        }
+
+        card.setAttribute('data-wm-doi', doi);
+
+        if (doiLoad()[doi]) {
+            doiWant(card);
+            return;
+        }
+
+        if (typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        doiObserver = doiObserver || new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    doiObserver.unobserve(entry.target);
+                    doiWant(entry.target);
+                }
+            });
+        }, { rootMargin: '400px 0px' });
+        doiObserver.observe(card);
+    }
+
+    function cardDoi(data, cite) {
+        var id = (data.rft_id || []).filter(function (v) { return /^info:doi\//i.test(v); })[0];
+        var link;
+        var doi = '';
+
+        if (id) {
+            return id.slice(9);
+        }
+
+        Array.prototype.some.call(cite.querySelectorAll('a.external'), function (a) {
+            if (/(^|\.)doi\.org$/.test(refHost(a.href))) {
+                link = a;
+            }
+
+            return !!link;
+        });
+
+        if (link) {
+            try {
+                doi = decodeURIComponent(new URL(link.href).pathname.slice(1));
+            } catch (e) {
+                doi = '';
+            }
+        }
+
+        return doi;
     }
 
     function enhanceReferences(root) {
