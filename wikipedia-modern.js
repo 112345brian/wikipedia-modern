@@ -724,6 +724,132 @@ html.skin-theme-clientpref-night #wm-keys {
         animation: none !important;
     }
 }
+
+/* References as structured entries (cards built by enhanceReferences) */
+ol.references > li.wm-ref-enhanced > .reference-text {
+    display: none;
+}
+
+ol.references > li.wm-ref-enhanced.wm-ref-open > .reference-text {
+    display: block;
+    margin-top: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    border-left: 2px solid var(--border-color-base, #a2a9b1);
+    font-size: 0.92em;
+}
+
+.wm-ref-card {
+    display: block;
+    line-height: 1.4;
+}
+
+.wm-ref-title {
+    font-size: 1.06em;
+    font-weight: 560;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+span.wm-ref-title {
+    color: var(--color-emphasized, var(--color-base, #202122));
+}
+
+.wm-ref-flag {
+    margin-left: 0.5em;
+    padding: 0 0.4em;
+    border: 1px solid var(--border-color-base, #a2a9b1);
+    border-radius: 999px;
+    font-size: 0.78em;
+    color: var(--color-subtle, #54595d);
+    white-space: nowrap;
+    vertical-align: 0.1em;
+}
+
+.wm-ref-meta {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--color-subtle, #54595d);
+}
+
+.wm-ref-pages {
+    white-space: nowrap;
+}
+
+.wm-ref-meta > span + span::before {
+    content: "·";
+    margin: 0 0.45em;
+    opacity: 0.7;
+}
+
+.wm-ref-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.6rem;
+    margin-top: 0.15rem;
+    font-size: 0.88em;
+    color: var(--color-subtle, #54595d);
+}
+
+.wm-ref-domain {
+    letter-spacing: 0.01em;
+}
+
+.wm-ref-chip {
+    padding: 0 0.4em;
+    border-radius: 4px;
+    background: var(--background-color-interactive-subtle, rgba(128, 128, 128, 0.14));
+    text-decoration: none;
+}
+
+.wm-ref-more {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.45rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--color-subtle, #54595d);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+ol.references > li:hover .wm-ref-more,
+.wm-ref-more:focus-visible,
+.wm-ref-more[aria-expanded="true"] {
+    opacity: 1;
+}
+
+.wm-ref-more:hover {
+    color: var(--color-progressive, #36c);
+    text-decoration: underline;
+}
+
+@media (hover: none) {
+    .wm-ref-more {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 640px) {
+    .wm-ref-more {
+        position: static;
+        margin-left: auto;
+    }
+
+    ol.references > li {
+        padding-right: 0.25rem;
+        padding-top: 1.6rem;
+    }
+
+    ol.references .mw-cite-backlink {
+        top: 0.3rem;
+        max-width: none;
+    }
+}
 `;
 
         if (!style.parentNode) {
@@ -2544,6 +2670,284 @@ html.skin-theme-clientpref-night #wm-keys {
         content.insertAdjacentElement('afterend', block);
     }
 
+    // References as structured entries ---------------------------------------
+    // CS1 citations carry their fields as COinS (span.Z3988, a URL-encoded
+    // key/value list). For each reference we build a compact card from it:
+    // linked title, then authors · publication · year, then the source domain
+    // and a few identifier links. The original <li> content is left untouched
+    // (hidden, one click away via "Full citation"), so anchors, back-links and
+    // Wikipedia's own reference previews keep working. References that aren't
+    // CS1 (plain text, notes with nested content) just keep their own text.
+    var REF_ID_LINKS = [
+        [/(^|\.)doi\.org$/, 'doi'],
+        [/(^|\.)jstor\.org$/, 'JSTOR'],
+        [/(^|\.)(pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov|europepmc\.org)$/, 'PubMed'],
+        [/(^|\.)arxiv\.org$/, 'arXiv'],
+        [/(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|webcitation\.org)$/, 'archive']
+    ];
+
+    function parseCoins(span) {
+        var data = {};
+        var raw = span.getAttribute('title') || '';
+
+        raw.split('&').forEach(function (pair) {
+            var i = pair.indexOf('=');
+            var key;
+            var value;
+
+            if (i < 1) {
+                return;
+            }
+
+            try {
+                key = decodeURIComponent(pair.slice(0, i).replace(/\+/g, ' '));
+                value = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' ')).trim();
+            } catch (e) {
+                return;
+            }
+
+            if (value) {
+                (data[key] = data[key] || []).push(value);
+            }
+        });
+
+        return data;
+    }
+
+    function coinsFirst(data, keys) {
+        for (var i = 0; i < keys.length; i++) {
+            if (data[keys[i]]) {
+                return data[keys[i]][0];
+            }
+        }
+        return '';
+    }
+
+    function refAuthors(data) {
+        // COinS puts the first author in aulast/aufirst and the rest in au.
+        var names = (data['rft.aulast'] || []).slice(0, 1).concat((data['rft.au'] || []).map(function (name) {
+            return name.split(',')[0].trim();
+        })).filter(function (name, i, all) {
+            return name && all.indexOf(name) === i;
+        });
+
+        if (!names.length) {
+            names = (data['rft.inst'] || []).slice(0, 1);
+        }
+
+        if (names.length > 3) {
+            return names[0] + ' et al.';
+        }
+
+        if (names.length > 1) {
+            return names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+        }
+
+        return names[0] || '';
+    }
+
+    function refUrl(data, cite) {
+        var ids = data.rft_id || [];
+        var urls = ids.filter(function (id) {
+            return /^https?:\/\//i.test(id);
+        });
+        var doi = ids.filter(function (id) {
+            return /^info:doi\//i.test(id);
+        })[0];
+
+        if (urls.length) {
+            return urls[0];
+        }
+
+        // Cites without a url= have no web address of their own: fall back to the
+        // DOI, or to the first outbound link.
+        if (doi) {
+            return 'https://doi.org/' + doi.slice(9);
+        }
+
+        var link = cite.querySelector('a.external');
+        return link ? link.href : '';
+    }
+
+    function refHost(url) {
+        try {
+            return new URL(url).hostname.replace(/^www\./, '');
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function buildRefCard(li, text) {
+        var cites = text.querySelectorAll('cite.citation');
+        var cite = cites.length === 1 ? cites[0] : null;
+        var coins = text.querySelectorAll('span.Z3988');
+        var data;
+        var title;
+        var url;
+        var card;
+        var head;
+        var meta = [];
+        var container;
+        var year;
+        var detail;
+        var foot;
+        var host;
+        var seen = {};
+
+        if (!cite || coins.length !== 1) {
+            return null;
+        }
+
+        data = parseCoins(coins[0]);
+        title = coinsFirst(data, ['rft.atitle', 'rft.btitle', 'rft.title']);
+
+        if (!title) {
+            return null;
+        }
+
+        url = refUrl(data, cite);
+        container = data['rft.atitle'] ? coinsFirst(data, ['rft.jtitle', 'rft.btitle']) : coinsFirst(data, ['rft.jtitle', 'rft.pub']);
+
+        if (container === title) {
+            container = '';
+        }
+
+        if (container && data['rft.atitle'] && data['rft.volume']) {
+            container += ' ' + data['rft.volume'][0] + (data['rft.issue'] ? '(' + data['rft.issue'][0] + ')' : '');
+        }
+
+        year = (coinsFirst(data, ['rft.date']).match(/\d{4}/) || [''])[0];
+
+        card = document.createElement('span');
+        card.className = 'wm-ref-card';
+
+        head = document.createElement(url ? 'a' : 'span');
+        head.className = 'wm-ref-title';
+        head.textContent = title;
+
+        if (url) {
+            head.href = url;
+            head.rel = 'nofollow';
+        }
+
+        card.appendChild(head);
+
+        if (cite.querySelector('.id-lock-subscription, .id-lock-registration')) {
+            var lock = document.createElement('span');
+
+            lock.className = 'wm-ref-flag';
+            lock.textContent = cite.querySelector('.id-lock-subscription') ? 'paid' : 'login';
+            card.appendChild(lock);
+        }
+
+        [refAuthors(data), container, year].forEach(function (part) {
+            if (part) {
+                meta.push(part);
+            }
+        });
+
+        if (data['rft.pages'] || data['rft.spage']) {
+            var pages = data['rft.pages'] ? data['rft.pages'][0] : data['rft.spage'][0] + (data['rft.epage'] ? '–' + data['rft.epage'][0] : '');
+
+            meta.push({ pages: (/[–-]/.test(pages) ? 'pp.\u00a0' : 'p.\u00a0') + pages });
+        }
+
+        if (meta.length) {
+            detail = document.createElement('span');
+            detail.className = 'wm-ref-meta';
+
+            meta.forEach(function (part) {
+                var item = document.createElement('span');
+
+                item.textContent = part.pages || part;
+                item.className = part.pages ? 'wm-ref-pages' : '';
+                detail.appendChild(item);
+            });
+
+            card.appendChild(detail);
+        }
+
+        foot = document.createElement('span');
+        foot.className = 'wm-ref-foot';
+        host = refHost(url);
+
+        if (host) {
+            var domain = document.createElement('span');
+
+            domain.className = 'wm-ref-domain';
+            domain.textContent = host;
+            foot.appendChild(domain);
+        }
+
+        cite.querySelectorAll('a.external').forEach(function (a) {
+            var label = '';
+            var link;
+
+            if (a.href === url) {
+                return;
+            }
+
+            REF_ID_LINKS.forEach(function (rule) {
+                if (!label && rule[0].test(refHost(a.href))) {
+                    label = rule[1];
+                }
+            });
+
+            if (!label || seen[label]) {
+                return;
+            }
+
+            seen[label] = true;
+            link = document.createElement('a');
+            link.className = 'wm-ref-chip';
+            link.href = a.href;
+            link.rel = 'nofollow';
+            link.textContent = label;
+            foot.appendChild(link);
+        });
+
+        var toggle = document.createElement('button');
+
+        toggle.type = 'button';
+        toggle.className = 'wm-ref-more';
+        toggle.textContent = 'Full citation';
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.addEventListener('click', function () {
+            var open = li.classList.toggle('wm-ref-open');
+
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        foot.appendChild(toggle);
+
+        card.appendChild(foot);
+
+        return card;
+    }
+
+    function enhanceReferences(root) {
+        root.querySelectorAll('ol.references > li').forEach(function (li) {
+            var text = li.querySelector('.reference-text');
+            var card;
+
+            if (!text || li.classList.contains('wm-ref-enhanced')) {
+                return;
+            }
+
+            try {
+                card = buildRefCard(li, text);
+            } catch (e) {
+                card = null;
+            }
+
+            if (!card) {
+                return;
+            }
+
+            li.classList.add('wm-ref-enhanced');
+            li.appendChild(card);
+        });
+    }
+
     function init() {
         var root = getArticleRoot();
 
@@ -2565,6 +2969,7 @@ html.skin-theme-clientpref-night #wm-keys {
 
         addReadingTime(minutes);
         addHeadingCopyLinks(root);
+        enhanceReferences(root);
         buildOutline(root);
         addArticleEnd(root, minutes);
         layoutOutline();
