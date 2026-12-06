@@ -763,14 +763,10 @@ html.skin-theme-clientpref-night #wm-keys {
 }
 
 /* References as structured entries (cards built by enhanceReferences) */
-ol.references > li.wm-ref-enhanced {
-    padding-right: 0.25rem;
-}
-
-/* the back-links sit top right, so only the title line keeps clear of them */
-.wm-ref-title {
-    padding-right: 6rem;
-}
+/* Every row (card or plain text) keeps the same right gutter for its back-links, so
+   the rows share one right edge, one divider width and one column of carets. (The
+   text measure caps the content box, so the gutter has to be the same padding on
+   all of them.) */
 
 ol.references > li.wm-ref-enhanced > .reference-text {
     display: none;
@@ -906,6 +902,67 @@ ol.references > li:hover .wm-ref-more,
         opacity: 1;
     }
 }
+
+/* Short cites sharing one source: one row, the source once, a chip per page */
+ol.references > li.wm-ref-grouped::marker {
+    content: attr(data-wm-range) ". ";
+}
+
+ol.references > li.wm-ref-merged {
+    height: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden;
+}
+
+ol.references > li.wm-ref-merged::marker {
+    content: "";
+}
+
+.wm-ref-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.35rem;
+    margin-top: 0.2rem;
+}
+
+.wm-ref-pg {
+    display: inline-flex;
+    align-items: baseline;
+    border-radius: 4px;
+    background: var(--background-color-interactive-subtle, rgba(128, 128, 128, 0.14));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wm-ref-pg.wm-ref-hit {
+    outline: 2px solid var(--color-progressive, #36c);
+}
+
+.wm-ref-pgl {
+    padding: 0 0.15em 0 0.5em;
+    text-decoration: none;
+}
+
+ol.references .wm-ref-pg .mw-cite-backlink.wm-ref-pgback {
+    position: static;
+    max-width: none;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+ol.references .wm-ref-pg .wm-ref-pgback sup {
+    top: 0;
+    vertical-align: baseline;
+}
+
+ol.references .wm-ref-pg .wm-ref-pgback a {
+    min-width: 0;
+    min-height: 0;
+    padding: 0 0.3em;
+    line-height: inherit;
+}
+
 
 /* Second line for foreign-language sources: translated title and language */
 .wm-ref-trans {
@@ -3468,6 +3525,137 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             li.classList.add('wm-ref-enhanced');
             li.appendChild(card);
         });
+
+        root.querySelectorAll('ol.references').forEach(groupShortCites);
+    }
+
+    // Short cites ("Sandle 1999, p. 209.", sfn-style) --------------------------
+    // A run of consecutive entries pointing at the same bibliography entry
+    // becomes ONE row: the source once, then a chip per page, in the original
+    // order, each chip keeping its own back-link(s). The other <li>s stay in the
+    // list as zero-height anchors (their ids, the list numbering and the
+    // reference previews keep working); the row's marker shows the range, e.g.
+    // "22–26", so the next row still carries the number the page's superscripts
+    // show.
+    function shortCite(li) {
+        var text = li.querySelector(':scope > .reference-text');
+        var link;
+        var rest;
+        var m;
+        var back;
+
+        if (!text || li.classList.contains('wm-ref-enhanced') || li.classList.contains('wm-ref-merged')) {
+            return null;
+        }
+
+        link = text.firstElementChild;
+        back = li.querySelector(':scope > .mw-cite-backlink');
+
+        if (!link || link.tagName !== 'A' || !/^#CITEREF/.test(link.getAttribute('href') || '') || !back ||
+                text.querySelector(':scope > :not(a:first-child):not([typeof~="mw:Entity"])')) {
+            return null;
+        }
+
+        rest = text.textContent.replace(link.textContent, '').replace(/\u00a0/g, ' ');
+        m = /^[\s,]*(pp?)\.\s*(\S[^]{0,38}?)\s*\.?\s*$/.exec(rest);
+
+        if (!m) {
+            return null;
+        }
+
+        return { li: li, href: link.getAttribute('href'), link: link, label: m[1] + '.\u00a0' + m[2], back: back };
+    }
+
+    function groupShortCites(ol) {
+        var items = Array.prototype.slice.call(ol.children).filter(function (el) {
+            return el.tagName === 'LI';
+        });
+        var i = 0;
+
+        while (i < items.length) {
+            var first = shortCite(items[i]);
+            var run = first ? [first] : [];
+            var j = i + 1;
+            var next;
+
+            while (first && j < items.length && (next = shortCite(items[j])) && next.href === first.href) {
+                run.push(next);
+                j++;
+            }
+
+            if (run.length > 1) {
+                buildShortCiteGroup(ol, items, i, run);
+            }
+
+            i = Math.max(j, i + 1);
+        }
+    }
+
+    function buildShortCiteGroup(ol, items, start, run) {
+        var li = run[0].li;
+        var card = document.createElement('span');
+        var source = document.createElement('a');
+        var pages = document.createElement('span');
+        var firstNo = Number(li.getAttribute('data-mw-footnote-number')) || (Array.prototype.indexOf.call(ol.children, li) + (ol.start || 1));
+
+        card.className = 'wm-ref-card wm-ref-group';
+        source.className = 'wm-ref-title';
+        source.href = run[0].href;
+        source.textContent = run[0].link.textContent;
+        card.appendChild(source);
+
+        pages.className = 'wm-ref-pages';
+        card.appendChild(pages);
+
+        run.forEach(function (item, k) {
+            var chip = document.createElement('span');
+            var label = document.createElement('a');
+            var first = item.back.querySelector('a');
+
+            chip.className = 'wm-ref-pg';
+            chip.setAttribute('data-wm-note', item.li.id);
+            label.className = 'wm-ref-pgl';
+            label.href = first ? first.getAttribute('href') : '#';
+            label.textContent = item.label;
+            label.title = 'Back to where this is cited in the text';
+            chip.appendChild(label);
+
+            // the original back-link(s), moved (not copied) so ids and hrefs stay as they were
+            item.back.classList.add('wm-ref-pgback');
+            chip.appendChild(item.back);
+            pages.appendChild(chip);
+
+            if (k) {
+                item.li.classList.add('wm-ref-merged');
+                item.li.setAttribute('aria-hidden', 'true');
+            }
+        });
+
+        li.classList.add('wm-ref-enhanced', 'wm-ref-grouped');
+        li.setAttribute('data-wm-range', firstNo + '\u2013' + (firstNo + run.length - 1));
+        li.appendChild(card);
+    }
+
+    // Opening #cite_note-… of a merged row (an in-text number clicked, or a link
+    // to it): light up the page chip that stands for it.
+    function markTargetedPage() {
+        var id = decodeURIComponent((location.hash || '').slice(1));
+        var chip;
+
+        document.querySelectorAll('.wm-ref-pg.wm-ref-hit').forEach(function (el) {
+            el.classList.remove('wm-ref-hit');
+        });
+
+        if (!id) {
+            return;
+        }
+
+        chip = document.querySelector('.wm-ref-pg[data-wm-note="' + id.replace(/["\\]/g, '\\$&') + '"]');
+
+        if (chip) {
+            chip.classList.add('wm-ref-hit');
+            chip.scrollIntoView({ block: 'center' });
+        }
     }
 
     // Bibliography-style lists ("Sources", "Further reading", "Bibliography",
@@ -4381,6 +4569,8 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         addReadingTime(minutes);
         addHeadingCopyLinks(root);
         enhanceReferences(root);
+        window.addEventListener('hashchange', markTargetedPage);
+        markTargetedPage();
         enhanceBibliographies(root);
         quietCitations(root);
         marginHoverCards(root);
