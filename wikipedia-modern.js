@@ -1093,15 +1093,19 @@ ol.references > li:hover .wm-ref-more,
     .wm-ref-pp { grid-row: 3; grid-column: 1 / -1; }
 }
 
-/* Margin figures slide down below an open hover card (a transform: the text never reflows) */
-.wm-margin-fig {
-    transition: transform 0.18s ease;
+/* Margin figures under an open hover card fade back and ignore the pointer; they return
+   instantly (no transition on the way out) */
+.wm-margin-covered {
+    opacity: 0.35;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
 }
 @media (prefers-reduced-motion: reduce) {
-    .wm-margin-fig {
+    .wm-margin-covered {
         transition: none;
     }
 }
+
 /* Hover cards in the right margin (placed by marginHoverCards): both the citation card
    (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to
    their link by a thin leader line, so they never cover text */
@@ -3922,8 +3926,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         'figure[typeof~="mw:File/Thumb"]', 'figure[typeof~="mw:File/Frame"]',
         '.thumb.tright', '.tmulti.tright', '.floatright'
     ].join(',');
-    var SHIFT_GAP = 12;
-    var RESTORE_DELAY_MS = 160;
+    var RESTORE_DELAY_MS = 40;
     var restoreTimer = 0;
     var cardIsLive = function () { return false; };
     var CARD_SELECTOR = '.rt-tooltip, .mwe-popups';
@@ -4010,14 +4013,8 @@ html.skin-theme-clientpref-night .wm-rt-leader {
     }
 
     // Margin figures (infobox, sidebar, pictures, sister-project box) that the open card
-    // would sit on slide down, with a transform so the text never reflows, to just under it;
-    // one pushed into the next also pushes that one, and so on down the margin.
-    function currentShift(el) {
-        var t = getComputedStyle(el).transform;
-
-        return t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0;
-    }
-
+    // lies over fade back while it's open, and can't be clicked through it. Nothing moves:
+    // they return, in place and at full strength, the moment the card goes.
     function marginFigures(left) {
         var all = Array.prototype.slice.call(document.querySelectorAll(MARGIN_OBSTACLES));
 
@@ -4025,61 +4022,37 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             return !el.closest(CARD_SELECTOR) && !all.some(function (other) {
                 return other !== el && other.contains(el);
             });
-        }).map(function (el) {
+        }).filter(function (el) {
             var r = el.getBoundingClientRect();
-            var shift = currentShift(el);
 
-            return { el: el, shift: shift, top: r.top - shift, bottom: r.bottom - shift, left: r.left, right: r.right, w: r.width, h: r.height };
-        }).filter(function (o) {
-            return o.w > 0 && o.h > 0 && o.left > left - 24;
-        }).sort(function (a, b) {
-            return a.top - b.top;
+            return r.width > 0 && r.height > 0 && r.left > left - 24;
         });
     }
 
-    function setShift(el, px) {
-        var want = px ? 'translateY(' + Math.round(px) + 'px)' : '';
-
-        el.classList.add('wm-margin-fig');
-
-        if (el.style.transform !== want) {
-            el.style.transform = want;
-        }
-    }
-
-    function shiftFigures(cardTop, cardH, left, width) {
-        var cardBottom = cardTop + cardH;
-        var cursor = null;
-
+    function dimFigures(cardTop, cardH, left, width) {
         window.clearTimeout(restoreTimer);
 
-        marginFigures(left).forEach(function (o) {
-            var across = o.right > left && o.left < left + width;
-            var shift = 0;
+        marginFigures(left).forEach(function (el) {
+            var r = el.getBoundingClientRect();
+            var covered = r.right > left && r.left < left + width &&
+                r.bottom > cardTop && r.top < cardTop + cardH;
 
-            if (across && o.bottom > cardTop - SHIFT_GAP && o.top < cardBottom + SHIFT_GAP) {
-                shift = cardBottom + SHIFT_GAP - o.top;
-            } else if (across && cursor !== null && o.top < cursor) {
-                shift = cursor - o.top;
+            if (el.classList.contains('wm-margin-covered') !== covered) {
+                el.classList.toggle('wm-margin-covered', covered);
             }
-
-            if (shift > 0) {
-                cursor = o.top + shift + o.h + SHIFT_GAP;
-            }
-
-            setShift(o.el, shift);
         });
     }
 
     function restoreFigures() {
         window.clearTimeout(restoreTimer);
+        // a beat, so moving straight from one link to the next doesn't blink
         restoreTimer = window.setTimeout(function () {
             if (cardIsLive()) {
                 return;
             }
 
-            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-fig'), function (el) {
-                setShift(el, 0);
+            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-covered'), function (el) {
+                el.classList.remove('wm-margin-covered');
             });
         }, RESTORE_DELAY_MS);
     }
@@ -4166,7 +4139,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             setStyle(card, 'top', parseFloat(card.style.top) + (top - box.top) + 'px');
         }
 
-        shiftFigures(top, h, left, width);
+        dimFigures(top, h, left, width);
 
         // Leader: down from the link into the gap under its line, along the gap to the gutter
         // beside the text, down or up the gutter to the card's height, into the card
