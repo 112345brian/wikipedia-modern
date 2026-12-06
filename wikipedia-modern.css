@@ -90,7 +90,7 @@ html.skin-theme-clientpref-night .vector-sticky-header {
 .mw-page-title-main,
 .mw-first-heading,
 h1#firstHeading {
-    font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif !important;
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
     font-weight: 700 !important;
     font-size: 2.2rem !important;
     letter-spacing: -0.025em !important;
@@ -99,7 +99,7 @@ h1#firstHeading {
 
 /* Section headings */
 .mw-body-content h2 {
-    font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif !important;
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
     font-size: 1.5rem !important;
     font-weight: 600 !important;
     letter-spacing: -0.015em !important;
@@ -281,7 +281,7 @@ sup.reference {
     font-size: 0.75em !important;
     line-height: 0 !important;
     font-weight: 400 !important;
-    opacity: 0.55 !important;
+    opacity: 0.8 !important;
     transition: opacity 0.15s ease !important;
 }
 
@@ -323,9 +323,26 @@ html.skin-theme-clientpref-night .infobox {
 .infobox caption,
 .infobox-above,
 .infobox-title {
-    font-family: 'Source Serif 4', 'Source Serif Pro', Georgia, serif !important;
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
     font-weight: 600 !important;
     font-size: 1.1rem !important;
+}
+
+/* Below ~1000px the 280px float leaves ~38 characters per line beside it.
+   Drop the float so the text keeps its measure; the infobox becomes a
+   full-measure block (never wider than the column, never clipped). */
+@media (max-width: 1000px) {
+    .mw-parser-output .infobox,
+    .mw-parser-output .infobox_v2,
+    .mw-parser-output .infobox_v3,
+    .mw-parser-output .sidebar {
+        float: none !important;
+        clear: both !important;
+        width: 100% !important;
+        max-width: 35rem !important;
+        box-sizing: border-box !important;
+        margin: 0 0 1.5rem 0 !important;
+    }
 }
 
 /* Round images inside infobox */
@@ -452,7 +469,6 @@ html.skin-theme-clientpref-night .wikitable th {
     flex: 0 0 auto !important;
     font-size: 0.75rem !important;
     min-width: 1.25rem !important;
-    opacity: 0.72 !important;
 }
 
 .vector-toc .vector-toc-level-1 .vector-toc-link {
@@ -560,7 +576,7 @@ figure[typeof~="mw:File/Thumb"]>figcaption,
     font-size: 0.78em !important;
     line-height: 1.45 !important;
     padding: 8px 10px !important;
-    opacity: 0.72 !important;
+    opacity: 0.85 !important;
 }
 
 html.skin-theme-clientpref-night .thumbinner,
