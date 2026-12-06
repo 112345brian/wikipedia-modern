@@ -216,7 +216,7 @@
             '#wm-reading-time {',
             '    color: var(--color-subtle, #54595d);',
             '    font: 500 0.875rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;',
-            '    margin: -0.35rem 0 1rem;',
+            '    margin: 0.15rem 0 1rem;',
             '}',
             /* ── Section copy-link buttons ─────────────────────────────────────── */
             '.wm-heading-with-copy {',
@@ -531,9 +531,11 @@
     }
 
     function addReadingTime(root) {
-        var heading = document.querySelector('#firstHeading');
+        // Sit under the title block, with the "From Wikipedia…" metadata line, rather
+        // than right under the <h1> where it crowds the title and languages control.
+        var anchor = document.querySelector('#siteSub') || document.querySelector('#firstHeading');
 
-        if (!heading || document.getElementById('wm-reading-time')) {
+        if (!anchor || document.getElementById('wm-reading-time')) {
             return;
         }
 
@@ -550,7 +552,7 @@
 
         readingTime.id = 'wm-reading-time';
         readingTime.textContent = minutes + ' min read';
-        heading.insertAdjacentElement('afterend', readingTime);
+        anchor.insertAdjacentElement('afterend', readingTime);
     }
 
     function getHeadingId(heading) {
