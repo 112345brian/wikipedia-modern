@@ -142,7 +142,11 @@
 
 /* Section copy-link buttons */
 .wm-heading-with-copy {
+    cursor: pointer;
     position: relative;
+}
+.wm-heading-with-copy .mw-editsection {
+    cursor: auto;
 }
 .wm-copy-heading-link {
     background: transparent;
@@ -154,14 +158,16 @@
     margin-left: 0.4rem;
     min-height: 24px;
     min-width: 24px;
-    opacity: 0.35;
+    opacity: 0;
     padding: 0.15rem 0.3rem;
     transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
     vertical-align: middle;
 }
+/* Hidden at rest; the heading itself is the target, the hint shows on hover/focus */
 .wm-heading-with-copy:hover .wm-copy-heading-link,
+.wm-heading-with-copy:focus-within .wm-copy-heading-link,
 .wm-copy-heading-link:focus-visible {
-    opacity: 1;
+    opacity: 0.8;
 }
 @media (hover: none) {
     .wm-copy-heading-link {
@@ -614,29 +620,36 @@ html.skin-theme-clientpref-night #wm-keys {
     }
 
     function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-            return navigator.clipboard.writeText(text);
+        function legacy() {
+            return new Promise(function (resolve, reject) {
+                var textarea = document.createElement('textarea');
+
+                textarea.value = text;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+
+                try {
+                    if (document.execCommand('copy')) {
+                        resolve();
+                    } else {
+                        reject(new Error('copy refused'));
+                    }
+                } catch (error) {
+                    reject(error);
+                } finally {
+                    textarea.remove();
+                }
+            });
         }
 
-        return new Promise(function (resolve, reject) {
-            var textarea = document.createElement('textarea');
+        if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard.writeText(text).catch(legacy);
+        }
 
-            textarea.value = text;
-            textarea.setAttribute('readonly', '');
-            textarea.style.position = 'fixed';
-            textarea.style.left = '-9999px';
-            document.body.appendChild(textarea);
-            textarea.select();
-
-            try {
-                document.execCommand('copy');
-                resolve();
-            } catch (error) {
-                reject(error);
-            } finally {
-                textarea.remove();
-            }
-        });
+        return legacy();
     }
 
     function getHeadingLabel(heading) {
@@ -668,18 +681,40 @@ html.skin-theme-clientpref-night #wm-keys {
 
             button.setAttribute('aria-label', label ? 'Copy link to section: ' + label : 'Copy section link');
             button.title = 'Copy section link';
-            button.addEventListener('click', function (event) {
-                var url = window.location.origin + window.location.pathname + '#' + encodeURIComponent(id);
 
-                event.preventDefault();
-                event.stopPropagation();
+            var copyLink = function () {
+                var url = window.location.origin + window.location.pathname + '#' + encodeURIComponent(id);
 
                 copyText(url).then(function () {
                     button.textContent = 'Copied';
                     window.setTimeout(function () {
                         button.textContent = '#';
                     }, 1100);
+                }, function () {
+                    /* copy refused (no clipboard permission): leave the hint as it was */
                 });
+            };
+
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                copyLink();
+            });
+
+            // Clicking the heading itself copies too, unless the click was on a link or
+            // button, was a modified click, or finished selecting text.
+            heading.addEventListener('click', function (event) {
+                var selection = window.getSelection && window.getSelection();
+
+                if (event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+                    (event.target.closest && event.target.closest('a, button')) ||
+                    (selection && !selection.isCollapsed)) {
+                    return;
+                }
+
+                copyLink();
             });
 
             heading.appendChild(button);
