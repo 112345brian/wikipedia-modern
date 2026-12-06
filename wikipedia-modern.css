@@ -702,6 +702,77 @@ html.skin-theme-clientpref-night #catlinks {
     line-height: 1.55 !important;
 }
 
+/* References are data, not prose: one entry per row with a hairline between,
+   the number in the margin, and the ^ / a b c back-links parked at the right.
+   (wikipedia-modern.js turns CS1 citations into title / author · publication ·
+   year cards on top of this; everything else just gets this quieter layout.) */
+.reflist,
+.mw-references-wrap {
+    column-width: auto !important;
+    column-count: 1 !important;
+    -moz-column-width: auto !important;
+    -webkit-column-width: auto !important;
+}
+
+ol.references {
+    margin-top: 0.4rem !important;
+}
+
+ol.references > li {
+    position: relative;
+    margin: 0 !important;
+    padding: 0.5rem 4.6rem 0.5rem 0.25rem;
+    border-top: 1px solid var(--border-color-subtle, #eaecf0);
+    font-weight: 400;
+    color: var(--color-base, #202122);
+}
+
+ol.references > li:first-child {
+    border-top-color: transparent;
+}
+
+ol.references > li::marker {
+    color: var(--color-subtle, #54595d);
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+}
+
+ol.references > li:target {
+    background: var(--background-color-progressive-subtle, rgba(0, 127, 255, 0.1));
+    border-radius: 4px;
+}
+
+ol.references .mw-cite-backlink {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.25rem;
+    max-width: 4.2rem;
+    text-align: right;
+    font-size: 0.88em;
+    line-height: 1.5;
+    color: var(--color-subtle, #54595d);
+}
+
+ol.references .mw-cite-backlink a {
+    text-decoration: none;
+}
+
+ol.references .mw-cite-backlink sup {
+    vertical-align: baseline;
+    font-size: inherit;
+    top: 0;
+}
+
+/* Citation text that isn't turned into a card: quieter than the article body */
+ol.references .reference-text {
+    color: var(--color-subtle, #54595d);
+    overflow-wrap: anywhere;
+}
+
+ol.references .reference-text a {
+    overflow-wrap: anywhere;
+}
+
 
 /* ==========================================================================
    10. AMBOX / MAINTENANCE NOTICES
