@@ -56,12 +56,45 @@
         return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     }
 
+    function storageGet(key) {
+        try {
+            return window.localStorage.getItem(key);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function storageSet(key, value) {
+        try {
+            window.localStorage.setItem(key, value);
+        } catch (e) {
+            /* storage blocked or full — preference simply isn't persisted */
+        }
+    }
+
+    // Returns a validated "<n>rem" string; falls back to the default when the
+    // stored value is missing, malformed, or outside MIN/MAX_TOC_PX.
     function tocWidthStored() {
-        return localStorage.getItem(STORAGE_TOC_W) || (DEFAULT_TOC_REM + 'rem');
+        var fallback = DEFAULT_TOC_REM + 'rem';
+        var raw = storageGet(STORAGE_TOC_W);
+        var match = raw && /^\s*(\d+(?:\.\d+)?)rem\s*$/.exec(raw);
+
+        if (!match) {
+            return fallback;
+        }
+
+        var rem = parseFloat(match[1]);
+        var px = rem * getRem();
+
+        if (!isFinite(px) || px < MIN_TOC_PX || px > MAX_TOC_PX) {
+            return fallback;
+        }
+
+        return rem + 'rem';
     }
 
     function tocIsCollapsed() {
-        return localStorage.getItem(STORAGE_TOC_COL) === '1';
+        return storageGet(STORAGE_TOC_COL) === '1';
     }
 
     function applyTocWidth(remStr) {
@@ -70,7 +103,7 @@
 
     function applyTocCollapsed(collapsed, arrowEl) {
         document.documentElement.classList.toggle('wm-toc-collapsed', collapsed);
-        localStorage.setItem(STORAGE_TOC_COL, collapsed ? '1' : '0');
+        storageSet(STORAGE_TOC_COL, collapsed ? '1' : '0');
 
         var arrow = arrowEl || document.getElementById('wm-toc-arrow');
         var header = document.querySelector('#vector-toc .vector-pinnable-header');
@@ -182,6 +215,9 @@
             '        grid-template-columns: 0 minmax(0, 1fr) !important;',
             '    }',
             /* TOC column: fixed, out of flow — never steals width from the body */
+            '    html.wm-roomy-vector-toc .vector-sitenotice-container {',
+            '        grid-column: 1 / -1 !important;',
+            '    }',
             '    html.wm-roomy-vector-toc .vector-column-start {',
             '        background: var(--background-color-base, #fff);',
             '        bottom: 0;',
@@ -203,6 +239,7 @@
             '    }',
             /* Content: margin-left makes room for the fixed TOC, but body text is unconstrained */
             '    html.wm-roomy-vector-toc .mw-content-container {',
+            '        grid-column: 2 !important;',
             '        margin-left: calc(var(--wm-toc-width, 14rem) + 1.5rem) !important;',
             '        min-width: 0 !important;',
             '    }',
@@ -230,12 +267,15 @@
             '    html.wm-roomy-vector-toc .vector-toc-contents {',
             '        max-width: 100% !important;',
             '    }',
+            '    html.wm-roomy-vector-toc {',
+            '        --wm-toc-collapsed-width: 10rem;',
+            '    }',
             /* ── Collapsed: TOC shrinks to header-only, margin-left follows ── */
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-column-start {',
-            '        width: 10rem !important;',
+            '        width: var(--wm-toc-collapsed-width) !important;',
             '    }',
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .mw-content-container {',
-            '        margin-left: calc(10rem + 1.5rem) !important;',
+            '        margin-left: calc(var(--wm-toc-collapsed-width) + 1.5rem) !important;',
             '    }',
             '    html.wm-roomy-vector-toc.wm-toc-collapsed .vector-toc-contents {',
             '        display: none !important;',
@@ -331,7 +371,8 @@
             '    #wm-reading-progress,',
             '    #wm-back-to-top,',
             '    .wm-copy-heading-link,',
-            '    #wm-toc-toggle {',
+            '    #wm-toc-arrow,',
+            '    #wm-toc-resizer::after {',
             '        transition: none;',
             '    }',
             '}'
@@ -564,11 +605,15 @@
 
         document.documentElement.classList.toggle('wm-roomy-vector-toc', useRoomyToc);
 
-        if (!elements.toc || !target || target.contains(elements.toc)) {
-            return;
+        if (elements.toc && target && !target.contains(elements.toc)) {
+            target.appendChild(elements.toc);
         }
 
-        target.appendChild(elements.toc);
+        // Wire up toggle/resizer whenever the roomy layout is (or becomes) active,
+        // including after a resize from a narrow viewport. Idempotent.
+        if (useRoomyToc && elements.toc) {
+            initTocEnhancements();
+        }
     }
 
     function keepVectorTocRoomy() {
@@ -671,38 +716,66 @@
         handle.setAttribute('aria-hidden', 'true');
         document.body.appendChild(handle);
 
-        handle.addEventListener('mousedown', function (e) {
+        handle.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 || !e.isPrimary) {
+                return;
+            }
+
             e.preventDefault();
 
+            var pointerId = e.pointerId;
             var startX = e.clientX;
             var colStart = document.querySelector('.vector-column-start');
             var startPx = colStart
                 ? colStart.getBoundingClientRect().width
                 : DEFAULT_TOC_REM * getRem();
 
+            try {
+                handle.setPointerCapture(pointerId);
+            } catch (err) {
+                /* capture unsupported — events still arrive while over the handle */
+            }
+
             document.documentElement.classList.add('wm-toc-resizing');
 
-            function onMove(e) {
-                var delta = e.clientX - startX;
+            function onMove(ev) {
+                if (ev.pointerId !== pointerId) {
+                    return;
+                }
+
+                var delta = ev.clientX - startX;
                 var newPx = Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, startPx + delta));
                 var newRem = (newPx / getRem()).toFixed(2) + 'rem';
                 applyTocWidth(newRem);
                 positionTocElements();
             }
 
-            function onUp() {
-                document.documentElement.classList.remove('wm-toc-resizing');
-                var val = getComputedStyle(document.documentElement)
-                    .getPropertyValue('--wm-toc-width').trim();
-                if (val) {
-                    localStorage.setItem(STORAGE_TOC_W, val);
+            function onEnd(ev) {
+                if (ev.pointerId !== pointerId) {
+                    return;
                 }
-                document.removeEventListener('mousemove', onMove);
-                document.removeEventListener('mouseup', onUp);
+
+                // Detach first so a storage failure can never leave the drag stuck.
+                handle.removeEventListener('pointermove', onMove);
+                handle.removeEventListener('pointerup', onEnd);
+                handle.removeEventListener('pointercancel', onEnd);
+                document.documentElement.classList.remove('wm-toc-resizing');
+
+                try {
+                    handle.releasePointerCapture(pointerId);
+                } catch (err) {
+                    /* already released */
+                }
+
+                var val = document.documentElement.style.getPropertyValue('--wm-toc-width').trim();
+                if (val) {
+                    storageSet(STORAGE_TOC_W, val);
+                }
             }
 
-            document.addEventListener('mousemove', onMove);
-            document.addEventListener('mouseup', onUp);
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onEnd);
+            handle.addEventListener('pointercancel', onEnd);
         });
     }
 
@@ -722,20 +795,29 @@
 
     /* ── Wire up TOC enhancements after roomy layout is active ──────────────── */
 
+    var tocResizeListenerAdded = false;
+
     function initTocEnhancements() {
         if (!document.documentElement.classList.contains('wm-roomy-vector-toc')) {
             return;
         }
 
-        applyTocWidth(tocWidthStored());
+        // Don't clobber a width the user is mid-drag on, or one already applied.
+        if (!document.documentElement.style.getPropertyValue('--wm-toc-width')) {
+            applyTocWidth(tocWidthStored());
+        }
         createTocHeaderToggle();
         createTocResizeHandle();
+
+        if (!tocResizeListenerAdded) {
+            tocResizeListenerAdded = true;
+            window.addEventListener('resize', positionTocElements);
+        }
 
         // Position using real DOM measurements — defer until after grid reflows
         window.requestAnimationFrame(function () {
             positionTocElements();
         });
-        window.addEventListener('resize', positionTocElements);
     }
 
     function init() {
@@ -753,7 +835,6 @@
         addHeadingCopyLinks(root);
         addKeyboardShortcuts();
         keepVectorTocRoomy();
-        initTocEnhancements();
         improveTocTracking();
     }
 
