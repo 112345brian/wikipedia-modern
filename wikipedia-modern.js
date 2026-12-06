@@ -379,28 +379,41 @@ html.skin-theme-clientpref-night #wm-keys {
     html.wm-roomy-vector-toc.wm-outline-pinned #wm-outline {
         display: none;
     }
-    /* Every section stays visible, quietly; the one being read stands out */
+    /* Every section stays visible, quietly (grey, full opacity: 4.5:1+ on the page);
+       the one being read is the accent colour and bold, its ancestors plain dark. */
     html.wm-roomy-vector-toc .vector-toc .vector-toc-link {
-        opacity: 0.5;
-        transition: opacity 120ms ease;
+        color: var(--color-subtle, #54595d) !important;
+        transition: color 120ms ease;
+    }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-link {
+        color: #b6bbc2 !important;
     }
     html.wm-roomy-vector-toc .vector-toc .vector-toc-link:hover,
     html.wm-roomy-vector-toc .vector-toc .vector-toc-link:focus-visible {
-        opacity: 1;
+        color: var(--color-base, #202122) !important;
     }
-    html.wm-roomy-vector-toc .vector-toc .vector-toc-level-1-active > .vector-toc-link {
-        opacity: 0.8;
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-link:hover,
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-link:focus-visible {
+        color: #f2f3f5 !important;
     }
+    html.wm-roomy-vector-toc .vector-toc .vector-toc-level-1-active > .vector-toc-link,
     html.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active > .vector-toc-link {
-        color: var(--color-progressive, #36c);
-        font-weight: 600;
-        opacity: 1;
-        /* no curved left bracket: the bold, full-strength title is the marker */
+        color: var(--color-base, #202122) !important;
+        /* no curved left bracket: the bold title is the marker */
         border-radius: 0;
         box-shadow: none;
     }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-level-1-active > .vector-toc-link,
     html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active > .vector-toc-link {
-        color: #7ba4ff;
+        color: #f2f3f5 !important;
+    }
+    /* The current item is the active one with no active item beneath it */
+    html.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active:not(:has(.vector-toc-list-item-active)) > .vector-toc-link {
+        color: var(--color-progressive, #36c) !important;
+        font-weight: 600;
+    }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active:not(:has(.vector-toc-list-item-active)) > .vector-toc-link {
+        color: #7ba4ff !important;
     }
     /* Back matter in the titled panel: its own short list under a heading */
     html.wm-roomy-vector-toc .vector-toc .wm-toc-group {
@@ -576,6 +589,12 @@ html.skin-theme-clientpref-night #wm-keys {
         transition: left 120ms ease, width 120ms ease;
         width: 3px;
     }
+    /* Hit area: at least 24px tall even where the proportional tick is shorter */
+    .wm-tick::after {
+        content: "";
+        inset: min(0px, calc((100% - 24px) / 2)) 0;
+        position: absolute;
+    }
     .wm-tick:hover::before,
     .wm-tick.is-current::before {
         left: 10px;
@@ -583,17 +602,19 @@ html.skin-theme-clientpref-night #wm-keys {
     }
     /* Section titles beside the ticks: all of them, quietly; the current one stands out */
     .wm-tick-label {
-        color: var(--color-base, #202122);
+        color: var(--color-subtle, #54595d);
         cursor: pointer;
         display: none;
         font: 500 0.8125rem/1.25 ${FONT_STACK};
         left: 40px;
         max-width: var(--wm-label-w, 12rem);
-        opacity: 0.45;
         overflow-wrap: anywhere;
         position: absolute;
-        transition: opacity 120ms ease;
+        transition: color 120ms ease;
         width: max-content;
+    }
+    html.skin-theme-clientpref-night .wm-tick-label {
+        color: #b6bbc2;
     }
     /* A title may wrap, but only as far as its own section's height allows (--wm-lines) */
     html.wm-labels-on .wm-tick-label {
@@ -615,13 +636,27 @@ html.skin-theme-clientpref-night #wm-keys {
     html.wm-labels-on .wm-tick-group {
         width: calc(34px + var(--wm-label-w, 0px));
     }
+    /* The hovered or current title opens out to its full length, above its neighbours */
+    html.wm-labels-on .wm-tick-label:hover,
+    html.wm-labels-on .wm-tick-label.is-current:not(.is-meta) {
+        -webkit-line-clamp: unset;
+        background: var(--background-color-base, #fff);
+        overflow: visible;
+        z-index: 1;
+    }
+    html.skin-theme-clientpref-night.wm-labels-on .wm-tick-label:hover,
+    html.skin-theme-clientpref-night.wm-labels-on .wm-tick-label.is-current:not(.is-meta) {
+        background: #121212;
+    }
     .wm-tick-label:hover {
-        opacity: 1;
+        color: var(--color-base, #202122);
+    }
+    html.skin-theme-clientpref-night .wm-tick-label:hover {
+        color: #f2f3f5;
     }
     .wm-tick-label.is-current {
         color: var(--color-progressive, #36c);
         font-weight: 600;
-        opacity: 1;
     }
     html.skin-theme-clientpref-night .wm-tick-label.is-current {
         color: #7ba4ff;
@@ -1626,7 +1661,8 @@ ol.references > li:hover .wm-ref-more,
         var label = sections[currentIndex].label;
 
         outline.handle.setAttribute('aria-label', 'Article outline. Now reading: ' + label);
-        outline.handle.title = 'Outline (t) · ' + label;
+        outline.handle.title = 'Outline (t) · ' + label +
+            (pinFits() && !outlinePinned ? ' · click to pin the outline beside the text' : '');
     }
 
     function goToSection(index, options) {
@@ -2179,6 +2215,39 @@ ol.references > li:hover .wm-ref-more,
         }
     }
 
+    // The current entry must never hide inside a collapsed parent: open the
+    // active item's ancestors (the reader can still collapse them afterwards).
+    function expandActiveTocAncestors() {
+        var toc = document.getElementById('vector-toc');
+        var active = toc && toc.querySelectorAll('.vector-toc-list-item-active');
+
+        if (!active || !active.length) {
+            return;
+        }
+
+        var leaf = active[active.length - 1];
+        var li = leaf.parentElement && leaf.parentElement.closest('li.vector-toc-list-item');
+
+        while (li) {
+            if (!li.classList.contains('vector-toc-list-item-expanded')) {
+                li.classList.add('vector-toc-list-item-expanded');
+
+                var toggle = li.querySelector(':scope > .vector-toc-toggle');
+
+                if (toggle) {
+                    toggle.setAttribute('aria-expanded', 'true');
+                }
+            }
+
+            li = li.parentElement && li.parentElement.closest('li.vector-toc-list-item');
+        }
+
+        // Our own writes are not evidence that MediaWiki tracks the scroll
+        if (tocObserver) {
+            tocObserver.takeRecords();
+        }
+    }
+
     function centerActiveTocItem() {
         var activeLink = document.querySelector('.vector-toc-list-item-active > .vector-toc-link');
 
@@ -2246,6 +2315,8 @@ ol.references > li:hover .wm-ref-more,
 
             top.classList.add('vector-toc-level-1-active');
         }
+
+        expandActiveTocAncestors();
 
         // Our own writes are not evidence that MediaWiki tracks the scroll
         if (tocObserver) {
@@ -2364,6 +2435,8 @@ ol.references > li:hover .wm-ref-more,
 
             scheduled = true;
             window.requestAnimationFrame(function () {
+                expandActiveTocAncestors();
+
                 if (outlineVisible()) {
                     centerActiveTocItem();
                 }
@@ -2530,6 +2603,7 @@ ol.references > li:hover .wm-ref-more,
         button.textContent = outlinePinned ? '‹' : '›';
         button.title = outlinePinned ? 'Unpin the outline (collapse to the rail)' : 'Pin the outline beside the text';
         button.setAttribute('aria-label', button.title);
+        updateHandleLabel();
     }
 
     function setPinned(pin) {
