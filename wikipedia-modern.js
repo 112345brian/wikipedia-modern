@@ -361,7 +361,12 @@
             '        opacity: 1;',
             '    }',
             /* On hover/drag: thicker, blue, full opacity */
+            '    #wm-toc-resizer:focus-visible {',
+            '        outline: 2px solid var(--color-progressive, #36c);',
+            '        outline-offset: -2px;',
+            '    }',
             '    #wm-toc-resizer:hover::after,',
+            '    #wm-toc-resizer:focus-visible::after,',
             '    html.wm-toc-resizing #wm-toc-resizer::after {',
             '        background: var(--color-progressive, #36c);',
             '        left: 4px;',
@@ -739,8 +744,53 @@
 
         var handle = document.createElement('div');
         handle.id = 'wm-toc-resizer';
-        handle.setAttribute('aria-hidden', 'true');
+        handle.setAttribute('role', 'separator');
+        handle.setAttribute('aria-orientation', 'vertical');
+        handle.setAttribute('aria-label', 'Resize table of contents');
+        handle.setAttribute('aria-valuemin', String(MIN_TOC_PX));
+        handle.setAttribute('aria-valuemax', String(MAX_TOC_PX));
+        handle.setAttribute('aria-valuenow', String(Math.round(DEFAULT_TOC_REM * getRem())));
+        handle.setAttribute('tabindex', '0');
         document.body.appendChild(handle);
+
+        function currentPx() {
+            var colStart = document.querySelector('.vector-column-start');
+
+            return colStart ? colStart.getBoundingClientRect().width : DEFAULT_TOC_REM * getRem();
+        }
+
+        function setWidthPx(px, persist) {
+            var clamped = Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, px));
+
+            applyTocWidth((clamped / getRem()).toFixed(2) + 'rem');
+            positionTocElements();
+
+            if (persist) {
+                storageSet(STORAGE_TOC_W, document.documentElement.style.getPropertyValue('--wm-toc-width').trim());
+            }
+        }
+
+        handle.addEventListener('keydown', function (e) {
+            var step = e.shiftKey ? 48 : 16;
+
+            if (e.key === 'ArrowLeft') {
+                setWidthPx(currentPx() - step, true);
+            } else if (e.key === 'ArrowRight') {
+                setWidthPx(currentPx() + step, true);
+            } else if (e.key === 'Home') {
+                setWidthPx(DEFAULT_TOC_REM * getRem(), true);
+            } else if (e.key === 'End') {
+                setWidthPx(MAX_TOC_PX, true);
+            } else {
+                return;
+            }
+
+            e.preventDefault();
+        });
+
+        handle.addEventListener('dblclick', function () {
+            setWidthPx(DEFAULT_TOC_REM * getRem(), true);
+        });
 
         handle.addEventListener('pointerdown', function (e) {
             if (e.button !== 0 || !e.isPrimary) {
@@ -751,10 +801,7 @@
 
             var pointerId = e.pointerId;
             var startX = e.clientX;
-            var colStart = document.querySelector('.vector-column-start');
-            var startPx = colStart
-                ? colStart.getBoundingClientRect().width
-                : DEFAULT_TOC_REM * getRem();
+            var startPx = currentPx();
 
             try {
                 handle.setPointerCapture(pointerId);
@@ -769,11 +816,7 @@
                     return;
                 }
 
-                var delta = ev.clientX - startX;
-                var newPx = Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, startPx + delta));
-                var newRem = (newPx / getRem()).toFixed(2) + 'rem';
-                applyTocWidth(newRem);
-                positionTocElements();
+                setWidthPx(startPx + (ev.clientX - startX), false);
             }
 
             function onEnd(ev) {
@@ -815,6 +858,8 @@
         if (!colStart || !resizer || collapsed) {
             return;
         }
+
+        resizer.setAttribute('aria-valuenow', String(Math.round(colStart.getBoundingClientRect().width)));
 
         resizer.style.left = Math.max(0, colStart.getBoundingClientRect().right - 3) + 'px';
     }
