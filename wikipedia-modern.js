@@ -157,11 +157,9 @@
     }
 
     function injectStyles() {
-        if (document.getElementById(STYLE_ID)) {
-            return;
-        }
-
-        var style = document.createElement('style');
+        // Reuse an existing element (from an earlier paste of this script) and
+        // overwrite its CSS, so an updated script's styles always win.
+        var style = document.getElementById(STYLE_ID) || document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = [
             /* ── Reading progress bar ──────────────────────────────────────────── */
@@ -450,7 +448,9 @@
             '}'
         ].join('\n');
 
-        document.head.appendChild(style);
+        if (!style.parentNode) {
+            document.head.appendChild(style);
+        }
     }
 
     function createReadingProgress() {
@@ -954,7 +954,14 @@
     function init() {
         var root = getArticleRoot();
 
-        if (document.documentElement.dataset[ROOT_FLAG] || !root) {
+        if (!root) {
+            return;
+        }
+
+        if (document.documentElement.dataset[ROOT_FLAG]) {
+            // Already initialised by an earlier run: don't duplicate listeners
+            // or elements, but do refresh the injected CSS.
+            injectStyles();
             return;
         }
 
