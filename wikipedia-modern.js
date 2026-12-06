@@ -365,6 +365,17 @@ html.skin-theme-clientpref-night #wm-keys {
     html.wm-roomy-vector-toc.wm-outline-pinned .vector-column-start {
         display: block !important;
     }
+    /* A sidebar, never a floating card (pinned or opened): flush left, full height, one hairline */
+    html.wm-roomy-vector-toc .vector-column-start,
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-column-start {
+        border-width: 0 1px 0 0;
+        border-radius: 0;
+        bottom: 0;
+        box-shadow: none;
+        left: 0;
+        max-height: none;
+        top: 3.5rem;
+    }
     html.wm-roomy-vector-toc.wm-outline-pinned #wm-outline {
         display: none;
     }
