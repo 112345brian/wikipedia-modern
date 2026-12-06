@@ -726,6 +726,15 @@ html.skin-theme-clientpref-night #wm-keys {
 }
 
 /* References as structured entries (cards built by enhanceReferences) */
+ol.references > li.wm-ref-enhanced {
+    padding-right: 0.25rem;
+}
+
+/* the back-links sit top right, so only the title line keeps clear of them */
+.wm-ref-title {
+    padding-right: 4.4rem;
+}
+
 ol.references > li.wm-ref-enhanced > .reference-text {
     display: none;
 }
@@ -766,19 +775,32 @@ span.wm-ref-title {
 }
 
 .wm-ref-meta {
-    display: block;
-    margin-top: 0.1rem;
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) 2.4rem 6.2rem;
+    column-gap: 0.7rem;
+    margin-top: 0.15rem;
     color: var(--color-subtle, #54595d);
 }
 
-.wm-ref-pages {
+.wm-ref-meta > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.wm-ref-meta > span + span::before {
-    content: "·";
-    margin: 0 0.45em;
-    opacity: 0.7;
+.wm-ref-au {
+    color: var(--color-base, #202122);
+}
+
+.wm-ref-yr,
+.wm-ref-pp {
+    font-variant-numeric: tabular-nums;
+}
+
+
+.wm-ref-empty {
+    opacity: 0.35;
 }
 
 .wm-ref-foot {
@@ -835,6 +857,21 @@ ol.references > li:hover .wm-ref-more,
 }
 
 @media (max-width: 640px) {
+    .wm-ref-meta {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 0.1rem;
+    }
+
+    .wm-ref-pub,
+    .wm-ref-pp {
+        grid-column: 1 / -1;
+    }
+
+    .wm-ref-au { grid-row: 1; }
+    .wm-ref-yr { grid-row: 1; grid-column: 2; }
+    .wm-ref-pub { grid-row: 2; }
+    .wm-ref-pp { grid-row: 3; }
+
     .wm-ref-more {
         position: static;
         margin-left: auto;
@@ -2786,7 +2823,6 @@ ol.references > li:hover .wm-ref-more,
         var url;
         var card;
         var head;
-        var meta = [];
         var container;
         var year;
         var detail;
@@ -2840,32 +2876,28 @@ ol.references > li:hover .wm-ref-more,
             card.appendChild(lock);
         }
 
-        [refAuthors(data), container, year].forEach(function (part) {
-            if (part) {
-                meta.push(part);
-            }
+        // Fixed columns, always all four, so entries line up and can be skimmed.
+        var pages = data['rft.pages'] ? data['rft.pages'][0] : (data['rft.spage'] ? data['rft.spage'][0] + (data['rft.epage'] ? '–' + data['rft.epage'][0] : '') : '');
+        var cells = [
+            ['au', refAuthors(data)],
+            ['pub', container],
+            ['yr', year],
+            ['pp', pages ? (/[–-]/.test(pages) ? 'pp.\u00a0' : 'p.\u00a0') + pages : '']
+        ];
+
+        detail = document.createElement('span');
+        detail.className = 'wm-ref-meta';
+
+        cells.forEach(function (cell) {
+            var item = document.createElement('span');
+
+            item.className = 'wm-ref-' + cell[0] + (cell[1] ? '' : ' wm-ref-empty');
+            item.textContent = cell[1] || '–';
+            item.title = cell[1];
+            detail.appendChild(item);
         });
 
-        if (data['rft.pages'] || data['rft.spage']) {
-            var pages = data['rft.pages'] ? data['rft.pages'][0] : data['rft.spage'][0] + (data['rft.epage'] ? '–' + data['rft.epage'][0] : '');
-
-            meta.push({ pages: (/[–-]/.test(pages) ? 'pp.\u00a0' : 'p.\u00a0') + pages });
-        }
-
-        if (meta.length) {
-            detail = document.createElement('span');
-            detail.className = 'wm-ref-meta';
-
-            meta.forEach(function (part) {
-                var item = document.createElement('span');
-
-                item.textContent = part.pages || part;
-                item.className = part.pages ? 'wm-ref-pages' : '';
-                detail.appendChild(item);
-            });
-
-            card.appendChild(detail);
-        }
+        card.appendChild(detail);
 
         foot = document.createElement('span');
         foot.className = 'wm-ref-foot';
