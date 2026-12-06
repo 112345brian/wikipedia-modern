@@ -118,6 +118,14 @@ h1#firstHeading {
     font-weight: 600 !important;
 }
 
+/* H4 steps down from H3 in size, case and colour, not just by a point or two */
+.mw-body-content h4 {
+    color: var(--color-subtle, #54595d) !important;
+    font-size: 0.8125rem !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+}
+
 /* Monospace */
 .mw-body-content code,
 .mw-body-content pre,
@@ -328,10 +336,10 @@ html.skin-theme-clientpref-night .infobox {
     font-size: 1.1rem !important;
 }
 
-/* Below ~1000px the 280px float leaves ~38 characters per line beside it.
+/* Below 1200px (the right-margin layout) the 280px float leaves ~38 characters per line beside it.
    Drop the float so the text keeps its measure; the infobox becomes a
    full-measure block (never wider than the column, never clipped). */
-@media (max-width: 1000px) {
+@media (max-width: 1199px) {
     .mw-parser-output .infobox,
     .mw-parser-output .infobox_v2,
     .mw-parser-output .infobox_v3,
@@ -343,6 +351,36 @@ html.skin-theme-clientpref-night .infobox {
         box-sizing: border-box !important;
         margin: 0 0 1.5rem 0 !important;
     }
+    /* Floated figures squeeze the text to ~38 characters at these widths: stack them
+       under the paragraph, at a modest size */
+    .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output .thumb.tright,
+    .mw-parser-output .tmulti.tright,
+    .mw-parser-output .floatright {
+        clear: both !important;
+        float: none !important;
+        margin: 0.5rem 0 1.5rem 0 !important;
+        max-width: min(100%, 24rem) !important;
+    }
+}
+
+/* Template-coloured borders (red double frames, tinted row dividers) follow the
+   page's own border colours, in day and night */
+.mw-parser-output .infobox,
+.mw-parser-output .infobox_v2,
+.mw-parser-output .infobox_v3,
+.mw-parser-output .sidebar {
+    border-color: var(--border-color-base, #a2a9b1) !important;
+    border-style: solid !important;
+    border-width: 1px !important;
+}
+
+.mw-parser-output .infobox *,
+.mw-parser-output .infobox_v2 *,
+.mw-parser-output .infobox_v3 *,
+.mw-parser-output .sidebar * {
+    border-color: var(--border-color-subtle, #eaecf0) !important;
 }
 
 /* Round images inside infobox */
@@ -793,6 +831,12 @@ html.skin-theme-clientpref-night .ambox {
    11. SPACING & POLISH
    ========================================================================== */
 
+/* The H2 rule lives on the heading wrapper: size it to the text measure so it
+   doesn't run on into the empty gutter (the wrapper also holds the pencil / # buttons) */
+.mw-body-content .mw-heading2 {
+    max-width: 35rem !important;
+}
+
 /* Headings — more breathing room */
 .mw-body-content h2 {
     margin-top: 2rem !important;
@@ -917,16 +961,16 @@ html.skin-theme-clientpref-night ::-webkit-scrollbar-thumb {
     border-radius: 4px;
     display: inline-block;
     font-size: 0 !important;
-    height: 1.25rem;
+    height: 1.5rem;
     position: relative;
     vertical-align: middle;
-    width: 1.25rem;
+    width: 1.5rem;
 }
 
 .mw-editsection a::before {
     background-color: var(--color-subtle, #54595d);
     content: "";
-    inset: 0.15rem;
+    inset: 0.275rem;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.77 8l1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.77 8l1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") center / contain no-repeat;
     position: absolute;
@@ -987,4 +1031,53 @@ sup.Inline-Template span[title] {
     display: block;
     inset: 0;
     position: absolute;
+}
+
+
+/* ==========================================================================
+   Static bookmark dot: the "new feature" pulse on the watchlist/bookmark tab
+   ========================================================================== */
+
+li#ca-bookmark.mw-pulsating-dot,
+li#ca-bookmark.mw-pulsating-dot *,
+li#ca-bookmark.mw-pulsating-dot::before,
+li#ca-bookmark.mw-pulsating-dot::after,
+li#ca-bookmark.mw-pulsating-dot *::before,
+li#ca-bookmark.mw-pulsating-dot *::after {
+    animation: none !important;
+}
+
+
+/* ==========================================================================
+   Narrow windows: Vector's floating Contents button sits in the right
+   margin instead of over the start of headings, and the dropdown gets a scrim.
+   ========================================================================== */
+
+@media (max-width: 849px) {
+    #vector-page-titlebar-toc.vector-dropdown {
+        left: auto !important;
+        right: 0 !important;
+    }
+    #vector-page-titlebar-toc .vector-dropdown-label {
+        border-radius: 8px 0 0 8px !important;
+        min-width: 1.5rem !important;
+        padding-left: 0.125rem !important;
+        padding-right: 0.125rem !important;
+        width: 1.5rem !important;
+    }
+    #vector-page-titlebar-toc .vector-dropdown-content {
+        left: auto !important;
+        max-height: calc(100vh - 4rem) !important;
+        max-width: calc(100vw - 1rem) !important;
+        overflow-y: auto !important;
+        right: 0 !important;
+        width: 18rem !important;
+    }
+    #vector-page-titlebar-toc:has(.vector-dropdown-checkbox:checked)::before {
+        background: rgba(0, 0, 0, 0.35);
+        content: "";
+        inset: -100vh -100vw;
+        position: fixed;
+        z-index: -1;
+    }
 }

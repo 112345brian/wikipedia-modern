@@ -12,7 +12,7 @@ Wikipedia readers, primarily the author, who read long articles on desktop in Ve
 
 ## Product Purpose
 
-A personal userstyle and userscript pair that restyles Wikipedia's Vector 2022 skin and adds a few reading aids: a reading progress bar, a back-to-top button, an estimated reading time, copy-link buttons on section headings, and a fixed, resizable, collapsible table of contents. Success is that long articles read more comfortably and the page feels calmer than stock Vector 2022, without breaking Wikipedia's own behavior.
+A personal userstyle and userscript pair that restyles Wikipedia's Vector 2022 skin and adds a few reading aids: an estimated reading time, copy-link buttons on section headings, a flat Contents sidebar pinned beside the text (with a tick rail when collapsed, and a resizable width), figures and infoboxes that hang in the right margin on wide windows, structured reference entries, and quieter chrome (a hover pencil for section edit links, a small `?` badge in place of inline maintenance tags such as "citation needed", and fundraising banners hidden). Success is that long articles read more comfortably and the page feels calmer than stock Vector 2022, without breaking Wikipedia's own behavior.
 
 ## Positioning
 
@@ -50,4 +50,4 @@ None. It is a personal project and the name is descriptive. The existing system 
 
 ## Accessibility & Inclusion
 
-No product-specific standard was stated. Treat WCAG AA contrast, keyboard operability and reduced-motion respect as the baseline for the added controls (progress bar, back-to-top, TOC resizer and collapse, copy-link buttons).
+No product-specific standard was stated. Treat WCAG AA contrast, keyboard operability and reduced-motion respect as the baseline for the added controls (Contents resizer, pin and rail, copy-link buttons, edit pencil).
