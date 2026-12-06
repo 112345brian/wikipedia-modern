@@ -1093,6 +1093,15 @@ ol.references > li:hover .wm-ref-more,
     .wm-ref-pp { grid-row: 3; grid-column: 1 / -1; }
 }
 
+/* Margin figures slide down below an open hover card (a transform: the text never reflows) */
+.wm-margin-fig {
+    transition: transform 0.18s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    .wm-margin-fig {
+        transition: none;
+    }
+}
 /* Hover cards in the right margin (placed by marginHoverCards): both the citation card
    (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to
    their link by a thin leader line, so they never cover text */
@@ -1115,6 +1124,12 @@ html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
 .mwe-popups.wm-card-margin .mwe-popups-container {
     max-height: calc(100vh - 24px);
     overflow-y: auto;
+}
+.rt-tooltip.wm-card-margin .rt-scroll {
+    overflow-x: hidden;
+}
+.rt-tooltip.wm-card-margin .rt-content {
+    overflow-wrap: anywhere;
 }
 /* Page preview: no pointer notch, the whole extract (no clipping, no fade) and image beside it */
 .mwe-popups.wm-card-margin,
@@ -3902,10 +3917,15 @@ html.skin-theme-clientpref-night .wm-rt-leader {
 
     var MARGIN_CARD_MIN_WIDTH = 1200;
     var MARGIN_OBSTACLES = [
-        '.infobox', '.infobox_v2', '.infobox_v3', '.sidebar',
+        '.infobox', '.infobox_v2', '.infobox_v3', '.sidebar', '.sistersitebox', '.sister-box',
+        '.side-box-right',
         'figure[typeof~="mw:File/Thumb"]', 'figure[typeof~="mw:File/Frame"]',
         '.thumb.tright', '.tmulti.tright', '.floatright'
     ].join(',');
+    var SHIFT_GAP = 12;
+    var RESTORE_DELAY_MS = 160;
+    var restoreTimer = 0;
+    var cardIsLive = function () { return false; };
     var CARD_SELECTOR = '.rt-tooltip, .mwe-popups';
     var SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -3989,36 +4009,79 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         return Math.max(center + lineHeight / 2, rect.bottom + 2);
     }
 
-    // The top (viewport coordinates) nearest to `ideal` where a card of height `h` sits
-    // inside the viewport and clear of every obstacle; null when there's no such place.
-    function clearTop(ideal, h, left, right, obstacles) {
-        var gap = 12;
-        var min = 8;
-        var max = window.innerHeight - 8 - h;
-        var blockers = obstacles.filter(function (r) {
-            return r.right > left && r.left < right;
-        });
-        var candidates = [ideal];
+    // Margin figures (infobox, sidebar, pictures, sister-project box) that the open card
+    // would sit on slide down, with a transform so the text never reflows, to just under it;
+    // one pushed into the next also pushes that one, and so on down the margin.
+    function currentShift(el) {
+        var t = getComputedStyle(el).transform;
 
-        if (max < min) {
-            return null;
-        }
+        return t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0;
+    }
 
-        blockers.forEach(function (r) {
-            candidates.push(r.bottom + gap, r.top - gap - h);
-        });
+    function marginFigures(left) {
+        var all = Array.prototype.slice.call(document.querySelectorAll(MARGIN_OBSTACLES));
 
-        candidates = candidates.map(function (t) {
-            return Math.min(Math.max(t, min), max);
-        }).filter(function (t) {
-            return blockers.every(function (r) {
-                return t + h + gap / 2 <= r.top || t >= r.bottom + gap / 2;
+        return all.filter(function (el) {
+            return !el.closest(CARD_SELECTOR) && !all.some(function (other) {
+                return other !== el && other.contains(el);
             });
-        }).sort(function (a, b) {
-            return Math.abs(a - ideal) - Math.abs(b - ideal);
-        });
+        }).map(function (el) {
+            var r = el.getBoundingClientRect();
+            var shift = currentShift(el);
 
-        return candidates.length ? candidates[0] : null;
+            return { el: el, shift: shift, top: r.top - shift, bottom: r.bottom - shift, left: r.left, right: r.right, w: r.width, h: r.height };
+        }).filter(function (o) {
+            return o.w > 0 && o.h > 0 && o.left > left - 24;
+        }).sort(function (a, b) {
+            return a.top - b.top;
+        });
+    }
+
+    function setShift(el, px) {
+        var want = px ? 'translateY(' + Math.round(px) + 'px)' : '';
+
+        el.classList.add('wm-margin-fig');
+
+        if (el.style.transform !== want) {
+            el.style.transform = want;
+        }
+    }
+
+    function shiftFigures(cardTop, cardH, left, width) {
+        var cardBottom = cardTop + cardH;
+        var cursor = null;
+
+        window.clearTimeout(restoreTimer);
+
+        marginFigures(left).forEach(function (o) {
+            var across = o.right > left && o.left < left + width;
+            var shift = 0;
+
+            if (across && o.bottom > cardTop - SHIFT_GAP && o.top < cardBottom + SHIFT_GAP) {
+                shift = cardBottom + SHIFT_GAP - o.top;
+            } else if (across && cursor !== null && o.top < cursor) {
+                shift = cursor - o.top;
+            }
+
+            if (shift > 0) {
+                cursor = o.top + shift + o.h + SHIFT_GAP;
+            }
+
+            setShift(o.el, shift);
+        });
+    }
+
+    function restoreFigures() {
+        window.clearTimeout(restoreTimer);
+        restoreTimer = window.setTimeout(function () {
+            if (cardIsLive()) {
+                return;
+            }
+
+            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-fig'), function (el) {
+                setShift(el, 0);
+            });
+        }, RESTORE_DELAY_MS);
     }
 
     function resetMarginCard(card) {
@@ -4037,6 +4100,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         }
 
         card._wmKey = '';
+        restoreFigures();
     }
 
     function setStyle(card, prop, value) {
@@ -4055,7 +4119,6 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         // A citation card lines up with the figures; a page preview takes all the margin
         var width = citation ? (figVar || 17) * rem : Math.min(vw - 24 - left, 40 * rem);
         var rect;
-        var obstacles;
         var h;
         var top;
         var gapY;
@@ -4079,17 +4142,6 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             return resetMarginCard(card);
         }
 
-        obstacles = Array.prototype.slice.call(document.querySelectorAll(MARGIN_OBSTACLES))
-            .filter(function (el) {
-                return !el.closest(CARD_SELECTOR);
-            })
-            .map(function (el) {
-                return el.getBoundingClientRect();
-            })
-            .filter(function (r) {
-                return r.width > 0 && r.height > 0 && r.left > left - 24;
-            });
-
         if (!card.classList.contains('wm-card-margin')) {
             card.classList.add('wm-card-margin');
         }
@@ -4098,13 +4150,8 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         h = card.offsetHeight;
 
         gapY = lineGapY(anchor, rect);
-        top = clearTop(gapY - 22, h, left, left + width, obstacles);
-
-        if (top === null) {
-            // No clear spot beside a margin infobox that fills the viewport: rather than cover
-            // the text, the card rests over the infobox for as long as it's open
-            top = Math.min(Math.max(gapY - 22, 8), Math.max(8, window.innerHeight - 8 - h));
-        }
+        // The card stays level with its link; margin figures under it make way instead
+        top = Math.min(Math.max(gapY - 22, 8), Math.max(8, window.innerHeight - 8 - h));
 
         setStyle(card, 'left', left + window.pageXOffset + 'px');
         setStyle(card, 'top', top + window.pageYOffset + 'px');
@@ -4118,6 +4165,8 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             setStyle(card, 'left', parseFloat(card.style.left) + (left - box.left) + 'px');
             setStyle(card, 'top', parseFloat(card.style.top) + (top - box.top) + 'px');
         }
+
+        shiftFigures(top, h, left, width);
 
         // Leader: down from the link into the gap under its line, along the gap to the gutter
         // beside the text, down or up the gutter to the card's height, into the card
@@ -4164,8 +4213,18 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         function handle(card) {
             if (!card.classList.contains('wm-card-dismissed') && !isFading(card)) {
                 placeMarginCard(card, root);
+            } else {
+                restoreFigures();
             }
         }
+
+        // Figures stay out of the way for as long as any margin card is up
+        cardIsLive = function () {
+            return watched.some(function (card) {
+                return card.classList.contains('wm-card-margin') && !isFading(card) &&
+                    !card.classList.contains('wm-card-dismissed');
+            });
+        };
 
         function track(card) {
             var obs;
