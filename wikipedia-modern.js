@@ -3349,44 +3349,264 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         return line;
     }
 
-    // Hand-typed book citations ("Author. Title (1996). p. 43. ISBN 0-415-91442-6.")
-    // carry no CS1 markup at all. When the text has exactly that shape, read the
-    // fields from it; anything else stays raw.
-    function parsePlainRef(text) {
-        var italics = text.querySelectorAll(':scope > i, :scope > a > i');
-        var isbnLink = text.querySelector('a[href*="Special:BookSources"]');
-        var plain = (text.textContent || '').replace(/[\s\u00a0]+/g, ' ').trim();
-        var title;
-        var m;
-        var names;
-        var data = {};
+    // Hand-typed citations (no CS1 markup, so no COinS): "Author. 2007. <i>Title</i>.
+    // Publisher. p. 4. ISBN …", "Author (date). "Title"</a>. <i>Paper</i>.", an
+    // archived link plus a name, "Name, <i>Title</i>, Publisher, 1981." This reads
+    // the same fields out of the text. It only answers when the part before the
+    // title looks like names and something citation-like follows; prose, quotations
+    // and notes return null and keep their own text.
+    var REF_MONTHS = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+    var REF_DATE_RE = new RegExp('\\b(?:\\d{1,2}\\s+)?' + REF_MONTHS + '\\.?(?:\\s+\\d{1,2},?)?\\s+\\d{4}\\b', 'g');
+    var REF_CITIES = /^(New York|London|Oxford|Cambridge|Boston|Chicago|Moscow|Paris|Berlin|Toronto|Stanford|Princeton|Washington|Basingstoke|Abingdon)$/;
+    var REF_PARTICLES = /^(van|von|de|der|den|da|di|du|la|le|del|della|bin|ibn|al|el|ter|ten|zu|y|st\.)$/i;
 
-        if (italics.length !== 1 || !isbnLink || text.querySelector('ul, ol, dl, table, blockquote, cite')) {
+    function refCleanTitle(s) {
+        return s.replace(/^[\s"“'‘]+/, '').replace(/[\s"”'’.,;:]+$/, '').replace(/\s+/g, ' ');
+    }
+
+    function refSurnames(head) {
+        var h = head.replace(REF_DATE_RE, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\(?\b(?:1[5-9]|20)\d\d[a-z]?\b\)?/g, ' ').replace(/^[\s.,;:()"“\[\]]+|[\s.,;:()"“\[\]]+$/g, '').replace(/\s+/g, ' ');
+        var parts;
+        var ok = true;
+
+        if (!h) {
+            return [];
+        }
+
+        if (h.length > 90 || /[\d"“”]/.test(h)) {
             return null;
         }
 
-        title = italics[0].textContent.trim();
-        m = /^([^.]{2,80}?(?:\. [A-Z][^.]{1,40}?)?)\. (.+?) \((\d{4})[a-z]?\)\.(?: (pp?)\. ([\d\w\u2013\-, ]{1,24}?)\.)? ISBN [\dXx\- ]+\.?$/.exec(plain);
-
-        if (!m || m[2] !== title) {
-            return null;
-        }
-
-        // "Fredric Jameson" -> "Jameson"; "A and B" / "A & B" -> both
-        names = m[1].split(/\s*(?:,|;|&| and )\s*/).map(function (name) {
-            return name.split(' ').pop();
+        parts = h.split(/\s*(?:;|,?\s+and\s+|\s+&\s+)\s*/).map(function (p) {
+            return p.replace(/^[\s,.]+|[\s,]+$/g, '');
         }).filter(Boolean);
 
-        data['rft.btitle'] = [title];
-        data['rft.aulast'] = names.slice(0, 1);
-        data['rft.au'] = names.slice(1);
-        data['rft.date'] = [m[3]];
+        parts.forEach(function (p) {
+            p.split(/[\s,]+/).forEach(function (token) {
+                if (token && !/^[\p{Lu}]/u.test(token) && !REF_PARTICLES.test(token)) {
+                    ok = false;
+                }
+            });
+        });
 
-        if (m[5]) {
-            data['rft.pages'] = [m[5].trim()];
+        if (!ok || !parts.length || parts.length > 8) {
+            return null;
         }
 
-        return { data: data, cite: text, isbn: isbnLink, link: italics[0].closest('a.external') };
+        return parts.map(function (p) {
+            var name = p.indexOf(',') > 0 ? p.split(',')[0] : p.replace(/(?:,?\s+(?:Jr|Sr|II|III)\.?)$/, '').split(' ').pop();
+
+            return name.trim();
+        }).filter(Boolean);
+    }
+
+    function parsePlainRef(text) {
+        var plain = (text.textContent || '').replace(/[\s ]+/g, ' ').trim();
+        var isbnLink = text.querySelector('a[href*="Special:BookSources"]');
+        var ext = [];
+        var italics = [];
+        var link = null;
+        var node = null;
+        var kind;
+        var title;
+        var url = '';
+        var start;
+        var end;
+        var head;
+        var tail;
+        var names;
+        var data = {};
+        var year;
+        var pages;
+        var container = '';
+        var publisher = '';
+        var volume = '';
+        var m;
+        var q;
+        var qi;
+
+        if (plain.length > 420 || text.querySelector('ul, ol, dl, table, blockquote, cite, span.Z3988')) {
+            return null;
+        }
+
+        Array.prototype.forEach.call(text.querySelectorAll('a.external'), function (a) {
+            var label = a.textContent.trim();
+
+            if (!/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) &&
+                    !REF_ID_LINKS.some(function (rule) { return rule[0].test(refHost(a.href)); })) {
+                ext.push(a);
+            }
+        });
+        Array.prototype.forEach.call(text.querySelectorAll('i'), function (el) {
+            if (!el.closest('a') && !(el.parentNode && el.parentNode.closest && el.parentNode.closest('i'))) {
+                italics.push(el);
+            }
+        });
+
+        // the title: a quoted string, an external link, or the first italic run - whichever comes first
+        link = ext[0] || null;
+        node = link;
+
+        if (link && link.closest('i')) {
+            node = link.closest('i');
+        }
+
+        if (italics.length && (!node || (node.compareDocumentPosition(italics[0]) & 4) === 0 && node !== italics[0])) {
+            node = italics[0];
+            link = null;
+        }
+
+        if (!node) {
+            return null;
+        }
+
+        if (node.tagName === 'I') {
+            title = refCleanTitle(node.textContent);
+            kind = 'book';
+            link = ext.filter(function (a) { return node.contains(a); })[0] || link;
+        } else {
+            title = refCleanTitle(node.textContent);
+            kind = 'article';
+        }
+
+        if (!title || title.length > 200) {
+            return null;
+        }
+
+        start = plain.indexOf(title);
+        end = start + title.length;
+
+        // an unlinked quoted title that starts before the italic run ("Name, "Title." <i>Paper</i> …")
+        if (kind === 'book' && !(link && node.contains(link))) {
+            q = /(^|[.,:)\]]\s+|^\s*)["“]([^"”]{3,200}?)[.,]?["”]/.exec(plain);
+            qi = q ? q.index + q[1].length : -1;
+
+            if (q && qi < start) {
+                title = refCleanTitle(q[2]);
+                start = qi;
+                end = qi + q[0].length - q[1].length;
+                kind = 'article';
+                link = null;
+                container = refCleanTitle(node.textContent);
+            }
+        }
+
+        if (start < 0) {
+            return null;
+        }
+
+        head = plain.slice(0, start);
+        tail = plain.slice(end);
+
+        // <i>Title</i>: "a long quotation ..." is prose quoting a book, not a citation
+        if (/^\s*[:,]?\s*["“]/.test(tail) && kind === 'book') {
+            return null;
+        }
+
+        names = refSurnames(head);
+
+        // "Title Archived date at the Wayback Machine by Author, 1999."
+        if ((!names || !names.length) && (m = /Wayback Machine by ([^,.]+?)(?:,\s*(\d{4}))?\.?$/.exec(tail))) {
+            names = refSurnames(m[1]);
+            head += ' ' + (m[2] || '');
+        }
+
+        if (names === null) {
+            return null;
+        }
+
+        year = (head.replace(/\[[^\]]*\]/g, ' ').match(/\b(?:1[5-9]|20)\d\d\b/) || [])[0];
+
+        tail = tail.replace(/\bRetrieved\b.*$/, '').replace(/\bArchived\b.*$/, '');
+
+        if (!year) {
+            year = (tail.replace(/\[[^\]]*\]/g, ' ').match(/\b(?:1[5-9]|20)\d\d\b/) || [])[0];
+        }
+
+        m = /\bpp?\.\s*(\d+(?:\s*[–-]\s*\d+)?)/.exec(tail);
+        pages = m ? m[1].replace(/\s+/g, '') : '';
+
+        // journal: <i>Paper</i> 12.4 (2011): 391–411.
+        if (kind === 'article') {
+            var after = tail;
+
+            if (container) {
+                after = plain.slice(plain.indexOf(container, Math.max(0, end - 1)) + container.length).replace(/\bRetrieved\b.*$/, '');
+            } else {
+                var cn = italics.filter(function (el) { return el !== node && !node.contains(el); })[0];
+
+                if (cn) {
+                    container = refCleanTitle(cn.textContent);
+                    after = plain.slice(plain.indexOf(container, end) + container.length).replace(/\bRetrieved\b.*$/, '');
+                }
+            }
+
+            m = /^\s*(\d+(?:[.(]\d+\)?)?)\s*(?:\(\d{4}\))?\s*:\s*(\d+\s*[–-]\s*\d+)/.exec(after);
+
+            if (m) {
+                volume = m[1];
+                pages = pages || m[2].replace(/\s+/g, '');
+            }
+        }
+
+        // publisher / site: the first plain chunk of what is left once identifiers, dates and asides are gone
+        var left = tail.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(REF_DATE_RE, ' ').replace(/ISBN\s*[\dXx\- ]+/g, ' ').replace(/\bdoi\s*:\s*\S+/gi, ' ')
+            .replace(/\bpp?\.\s*[\d–\-, ]+/g, ' ').replace(/\b(?:1[5-9]|20)\d\d\b/g, ' ').replace(/\bIn\b[^.]*\./, ' ');
+
+        ext.forEach(function (a) {
+            left = left.replace(a.textContent.trim(), ' ');
+        });
+
+        if (!container || kind === 'book') {
+            left.split(/\s*[.;]\s+|\s*[.;]$|,\s+|:\s+(?=[A-Z])/).some(function (chunk) {
+                chunk = chunk.replace(/^[\s,.:"“”]+|[\s,.:"“”]+$/g, '');
+
+                if (chunk.length < 2 || chunk.length > 60 || REF_CITIES.test(chunk) || /^(\d|ed\b|vol|ISBN|and\b|by\b)/i.test(chunk) || !/[A-Za-z]/.test(chunk)) {
+                    return false;
+                }
+
+                if (kind === 'article') {
+                    container = chunk;
+                } else {
+                    publisher = chunk;
+                }
+
+                return true;
+            });
+        }
+
+        // "Cambridge: Cambridge University Press" came through the colon rule; anything with a stray colon is not a name
+        if (!names.length && !year && !publisher && !container && !isbnLink && !pages && !/^[\s.,;]*$/.test(tail)) {
+            return null;
+        }
+
+        if (kind === 'book' && !year && !publisher && !isbnLink && !pages && !/^[\s.,;]*$/.test(tail)) {
+            return null;
+        }
+
+        if (kind === 'article') {
+            data['rft.atitle'] = [title];
+            data['rft.jtitle'] = container ? [container] : [];
+            data['rft.volume'] = volume ? [volume] : [];
+        } else {
+            data['rft.btitle'] = [title];
+            data['rft.pub'] = publisher ? [publisher] : [];
+        }
+
+        data['rft.aulast'] = names.slice(0, 1);
+        data['rft.au'] = names.slice(1);
+        data['rft.date'] = year ? [year] : [];
+        data['rft.pages'] = pages ? [pages] : [];
+
+        Object.keys(data).forEach(function (k) {
+            if (!data[k].length) {
+                delete data[k];
+            }
+        });
+
+        url = link ? link.href : (ext[0] ? ext[0].href : '');
+
+        return { data: data, cite: text, isbn: isbnLink, url: url };
     }
 
     function buildRefCard(li, text) {
@@ -3430,7 +3650,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             title = title.replace(/\s*\)+$/, '');
         }
 
-        url = plain ? (plain.link ? plain.link.href : '') : refUrl(data, cite);
+        url = plain ? plain.url : refUrl(data, cite);
         container = data['rft.atitle'] ? coinsFirst(data, ['rft.jtitle', 'rft.btitle']) : coinsFirst(data, ['rft.jtitle', 'rft.pub']);
 
         if (container === title) {
@@ -3671,7 +3891,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
                 j++;
             }
 
-            if (run.length > 1) {
+            if (run.length) {
                 buildShortCiteGroup(ol, items, i, run);
             }
 
@@ -3720,7 +3940,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         });
 
         li.classList.add('wm-ref-enhanced', 'wm-ref-grouped');
-        li.setAttribute('data-wm-range', firstNo + '\u2013' + (firstNo + run.length - 1));
+        li.setAttribute('data-wm-range', run.length > 1 ? firstNo + '\u2013' + (firstNo + run.length - 1) : String(firstNo));
         li.appendChild(card);
     }
 
