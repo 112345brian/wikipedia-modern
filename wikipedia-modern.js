@@ -355,6 +355,12 @@ html.skin-theme-clientpref-night #wm-keys {
         animation: wm-outline-in 120ms ease-out;
         display: block !important;
     }
+    /* Pinned: the text column slides over just far enough to leave room for the panel */
+    html.wm-roomy-vector-toc.wm-outline-pinned .mw-content-container,
+    html.wm-roomy-vector-toc.wm-outline-pinned .mw-footer-container {
+        margin-left: max(calc((100% - min(48rem, 100% - 14.5rem)) / 2), calc(var(--wm-toc-width, 14rem) + 2rem)) !important;
+        width: min(48rem, calc(100% - var(--wm-toc-width, 14rem) - 5.5rem)) !important;
+    }
     /* Pinned: the panel stays up beside the text and the tick rail steps aside */
     html.wm-roomy-vector-toc.wm-outline-pinned .vector-column-start {
         display: block !important;
@@ -378,6 +384,9 @@ html.skin-theme-clientpref-night #wm-keys {
         color: var(--color-progressive, #36c);
         font-weight: 600;
         opacity: 1;
+        /* no curved left bracket: the bold, full-strength title is the marker */
+        border-radius: 0;
+        box-shadow: none;
     }
     html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active > .vector-toc-link {
         color: #7ba4ff;
@@ -636,16 +645,13 @@ html.skin-theme-clientpref-night #wm-keys {
     }
     #wm-outline-tip {
         background: var(--background-color-base, #fff);
-        border: 1px solid var(--border-color-subtle, #eaecf0);
-        border-radius: 4px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
         color: var(--color-base, #202122);
         display: none;
         font: 500 0.8125rem/1.3 ${FONT_STACK};
         left: 44px;
         max-width: 20rem;
         overflow: hidden;
-        padding: 0.3rem 0.55rem;
+        padding: 0 0.4rem;
         pointer-events: none;
         position: fixed;
         text-overflow: ellipsis;
@@ -653,8 +659,7 @@ html.skin-theme-clientpref-night #wm-keys {
         z-index: 11;
     }
     html.skin-theme-clientpref-night #wm-outline-tip {
-        background: #1a1a1a;
-        border-color: #343434;
+        background: #121212;
     }
 
     /* Resizer: lives on the open panel's right edge */
@@ -2326,11 +2331,10 @@ html.skin-theme-clientpref-night #wm-keys {
         return (isFinite(rem) ? rem : DEFAULT_TOC_REM) * getRem();
     }
 
-    // Left edge of the text column, i.e. how much gutter there is for a pinned panel
+    // How wide a pinned panel may be: the window minus the least text column worth
+    // reading (30rem) and the panel's margins. The text column makes room for it.
     function gutterPx() {
-        var content = document.querySelector('.mw-content-container');
-
-        return content ? content.getBoundingClientRect().left - 8 - OVERLAY_GAP_PX : 0;
+        return getViewportWidth() - 30 * getRem() - 8 - 2 * getRem();
     }
 
     function pinFits() {
