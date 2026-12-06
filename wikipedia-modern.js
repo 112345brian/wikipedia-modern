@@ -907,6 +907,165 @@ ol.references > li:hover .wm-ref-more,
     }
 }
 
+/* Second line for foreign-language sources: translated title and language */
+.wm-ref-trans {
+    display: block;
+    margin-top: 0.05rem;
+    font-style: italic;
+    color: var(--color-subtle, #54595d);
+    overflow-wrap: anywhere;
+}
+
+/* Bibliography-style lists (Sources, Further reading, Bibliography ...): the
+   same cards as References, without numbers or back-links */
+.mw-body-content ul.wm-bib-list,
+.mw-body-content ol.wm-bib-list {
+    margin: 0.4rem 0 1rem !important;
+    padding: 0 !important;
+    list-style: none !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif;
+    font-size: 0.82em;
+    line-height: 1.55;
+}
+
+.mw-body-content .wm-bib-list > li.wm-bib-item {
+    position: relative;
+    margin: 0 !important;
+    padding: 0.5rem 0.25rem !important;
+    text-indent: 0 !important;
+    list-style: none !important;
+    border-top: 1px solid var(--border-color-subtle, #eaecf0);
+    color: var(--color-base, #202122);
+    overflow-wrap: anywhere;
+    scroll-margin-top: 4.5rem;
+}
+
+.mw-body-content .wm-bib-list > li.wm-bib-item:first-child {
+    border-top-color: transparent;
+}
+
+.mw-body-content .wm-bib-list > li.wm-bib-item::marker {
+    content: none;
+}
+
+/* {{sfn}} targets: the id sits on the <cite> inside the clipped source */
+.wm-bib-item:target,
+.wm-bib-item:has(:target) {
+    background: var(--background-color-progressive-subtle, rgba(0, 127, 255, 0.1));
+    border-radius: 4px;
+}
+
+/* a multi-column wrapper would squeeze the cards */
+.wm-bib-holder {
+    column-count: 1 !important;
+    column-width: auto !important;
+}
+
+.wm-bib-enhanced > .wm-bib-src {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.wm-bib-enhanced > .wm-bib-src cite {
+    scroll-margin-top: 4.5rem;
+}
+
+.wm-bib-enhanced.wm-ref-open > .wm-bib-src {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    margin-top: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    border-left: 2px solid var(--border-color-base, #a2a9b1);
+    font-size: 0.92em;
+    color: var(--color-subtle, #54595d);
+}
+
+.wm-bib-enhanced .wm-ref-title {
+    padding-right: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+@media (min-width: 641px) {
+    .wm-bib-enhanced .wm-ref-meta {
+        grid-template-columns: 11rem minmax(0, 1fr) 2.4rem 6.2rem;
+    }
+}
+
+.wm-bib-enhanced:hover .wm-ref-more {
+    opacity: 1;
+}
+
+/* External links: title, domain, archive chip, quiet description */
+.wm-ext-card .wm-ref-title {
+    padding-right: 0;
+}
+
+.wm-ext-card a.external,
+.wm-ext-desc a.external {
+    background-image: none !important;
+    padding-right: 0 !important;
+}
+
+/* one small arrow on the title only */
+.wm-ext-card a.wm-ref-title::after {
+    content: "\\2197";
+    margin-left: 0.25em;
+    font-size: 0.8em;
+    text-decoration: none;
+    display: inline-block;
+    opacity: 0.55;
+}
+
+.wm-ext-desc {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--color-subtle, #54595d);
+    overflow-wrap: anywhere;
+}
+
+.wm-ext-desc.wm-ext-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.wm-ext-more {
+    margin: 0.1rem 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--color-progressive, #36c);
+    cursor: pointer;
+    min-height: 24px;
+}
+
+.wm-ext-more:hover {
+    text-decoration: underline;
+}
+
+/* sister-project note (Commons etc.): quiet, never over the list text */
+.mw-parser-output .sistersitebox,
+.mw-parser-output .sister-box,
+.mw-parser-output .side-box-right {
+    border-color: var(--border-color-subtle, #eaecf0);
+    border-radius: 6px;
+}
+
 @media (max-width: 640px) {
     .wm-ref-meta {
         grid-template-columns: minmax(0, 1fr) auto;
@@ -3056,6 +3215,37 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         }
     }
 
+    // "Title [Translated title] (in German)" -> a one-line span, or null.
+    function refTranslation(cite, title) {
+        var foreign = /cs1-prop-foreign-lang-source/.test(cite.className);
+        var full = (cite.textContent || '').replace(/\s+/g, ' ');
+        var at = full.indexOf(title);
+        var rest = at < 0 ? full : full.slice(at + title.length);
+        var trans = foreign ? (/^[\s"”’']*\[([^\]]{3,})\]/.exec(rest) || [])[1] : '';
+        var lang = foreign ? (/\(in ([A-Z][^()]{1,60})\)/.exec(rest) || [])[1] : '';
+        var parts = [];
+        var line;
+
+        if (trans) {
+            parts.push(trans.trim());
+        }
+
+        if (lang) {
+            parts.push(lang);
+        }
+
+        if (!parts.length) {
+            return null;
+        }
+
+        line = document.createElement('span');
+        line.className = 'wm-ref-trans';
+        line.textContent = parts.join(' \u00b7 ');
+        line.title = trans ? 'Translated title' + (lang ? ', language: ' + lang : '') : 'Language: ' + lang;
+
+        return line;
+    }
+
     function buildRefCard(li, text) {
         var cites = text.querySelectorAll('cite.citation');
         var cite = cites.length === 1 ? cites[0] : null;
@@ -3103,12 +3293,24 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         head.className = 'wm-ref-title';
         head.textContent = title;
 
+        if (title.length > 80) {
+            head.title = title;
+        }
+
         if (url) {
             head.href = url;
             head.rel = 'nofollow';
         }
 
         card.appendChild(head);
+
+        // Foreign-language sources: keep the translated title and the language as
+        // a quiet second line instead of dropping them with the rest of the cite.
+        var second = refTranslation(cite, title);
+
+        if (second) {
+            card.appendChild(second);
+        }
 
         if (cite.querySelector('.id-lock-subscription, .id-lock-registration')) {
             var lock = document.createElement('span');
@@ -3191,6 +3393,18 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             foot.appendChild(link);
         });
 
+        var isbn = cite.querySelector('a[href*="Special:BookSources"]');
+
+        if (isbn) {
+            var isbnChip = document.createElement('a');
+
+            isbnChip.className = 'wm-ref-chip';
+            isbnChip.href = isbn.href;
+            isbnChip.textContent = 'ISBN';
+            isbnChip.title = 'ISBN ' + isbn.textContent.trim();
+            foot.appendChild(isbnChip);
+        }
+
         var toggle = document.createElement('button');
 
         toggle.type = 'button';
@@ -3231,6 +3445,399 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             li.classList.add('wm-ref-enhanced');
             li.appendChild(card);
         });
+    }
+
+    // Bibliography-style lists ("Sources", "Further reading", "Bibliography",
+    // "Works cited", citations under "Notes" / "External links" ...) -----------
+    // Same cards as the numbered references, minus numbers and back-links. An
+    // item only becomes a card when it is exactly one CS1 citation; prose,
+    // annotated or nested items keep their own markup and just get the quiet
+    // list styling. The original nodes stay in the DOM (clipped, one click away
+    // via "Full citation") because {{sfn}} links point at the id on the <cite>.
+    var BIB_SKIP_RE = /^(see_also|related_(articles|pages))$/i;
+    var BIB_LIST_RE = /^(bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|general_references|bibliography_and_sources)$/i;
+    var BIB_SKIP_CLOSEST = 'table, .side-box, .sistersitebox, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap';
+    var BIB_BATCH = 30;
+
+    function headingLevel(block) {
+        var m = /mw-heading(\d)/.exec(block.className) || /^H(\d)$/.exec(block.tagName);
+
+        return m ? Number(m[1]) : 0;
+    }
+
+    // Plain-list <li> whose only content is one citation (plus punctuation and
+    // template plumbing). Anything else is prose and stays as it is.
+    function isCitationOnlyItem(li) {
+        var cites = 0;
+        var i;
+        var node;
+
+        if (li.querySelector('ul, ol, dl, table, blockquote') || li.querySelectorAll('cite.citation').length !== 1) {
+            return false;
+        }
+
+        for (i = 0; i < li.childNodes.length; i++) {
+            node = li.childNodes[i];
+
+            if (node.nodeType === 3) {
+                if (/[^\s.,;:\u00a0]/.test(node.nodeValue)) {
+                    return false;
+                }
+            } else if (node.nodeType === 1) {
+                if (node.matches('cite.citation')) {
+                    cites++;
+                } else if (!node.matches('span.Z3988, link, style')) {
+                    return false;
+                }
+            }
+        }
+
+        return cites === 1;
+    }
+
+    function enhanceBibItem(li) {
+        var card;
+        var src;
+
+        if (li.classList.contains('wm-bib-enhanced') || !isCitationOnlyItem(li)) {
+            return false;
+        }
+
+        try {
+            card = buildRefCard(li, li);
+        } catch (e) {
+            card = null;
+        }
+
+        if (!card) {
+            return false;
+        }
+
+        src = document.createElement('span');
+        src.className = 'wm-bib-src';
+
+        while (li.firstChild) {
+            src.appendChild(li.firstChild);
+        }
+
+        li.appendChild(src);
+        li.appendChild(card);
+        li.classList.add('wm-bib-enhanced');
+
+        return true;
+    }
+
+    // External links: "link title, then loose extras" -> title, domain, one
+    // archive chip and a quiet description line. The title <a> itself is moved
+    // into the card, so its href, target, rel and focus behaviour are untouched.
+    var EXT_ID_RE = /^(external_links|external_resources|external_sources|web_links|weblinks)$/i;
+    var ARCHIVE_HOST_RE = /(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|archive\.md|webcitation\.org|perma\.cc|archive-it\.org)$/;
+
+    function hostOf(href) {
+        return refHost(href);
+    }
+
+    function leadingExternalLink(li) {
+        var i;
+        var node;
+
+        for (i = 0; i < li.childNodes.length; i++) {
+            node = li.childNodes[i];
+
+            if (node.nodeType === 3 && !/\S/.test(node.nodeValue)) {
+                continue;
+            }
+
+            if (node.nodeType === 1 && node.matches('link, style')) {
+                continue;
+            }
+
+            return node.nodeType === 1 && node.matches('a.external') && /\S/.test(node.textContent) ? node : null;
+        }
+
+        return null;
+    }
+
+    function isExtItem(li) {
+        return !li.querySelector('ul, ol, dl, table, blockquote, cite.citation') && !!leadingExternalLink(li);
+    }
+
+    function trimEdge(box, atStart) {
+        var node;
+        var next;
+        var text;
+
+        for (;;) {
+            node = atStart ? box.firstChild : box.lastChild;
+
+            if (!node || node.nodeType !== 3) {
+                return;
+            }
+
+            text = node.nodeValue;
+            next = atStart ? text.replace(/^[\s (\[–—\-:;,.|]+/, '') : text.replace(/[\s )\]–—\-:;,.|]+$/, '');
+
+            if (next) {
+                node.nodeValue = next;
+                return;
+            }
+
+            box.removeChild(node);
+        }
+    }
+
+    function enhanceExtItem(li) {
+        var title = leadingExternalLink(li);
+        var titleHost;
+        var archive = null;
+        var date = '';
+        var original = null;
+        var desc;
+        var card;
+        var meta;
+        var chip;
+        var host;
+        var nodes;
+        var links;
+
+        if (li.classList.contains('wm-ext-enhanced') || !isExtItem(li)) {
+            return false;
+        }
+
+        titleHost = hostOf(title.href);
+        links = Array.prototype.slice.call(li.querySelectorAll('a')).filter(function (a) {
+            return a !== title;
+        });
+
+        links.forEach(function (a) {
+            var label = a.textContent.trim();
+            var after = a.nextSibling;
+            var m;
+            var next;
+
+            if (!archive && /^archived?$/i.test(label) && ARCHIVE_HOST_RE.test(hostOf(a.href)) && !ARCHIVE_HOST_RE.test(titleHost)) {
+                archive = a;
+
+                // "Archived <date> at the Wayback Machine": fold date and service into the chip
+                if (after) {
+                    m = /^\s*(.+?)\s+at the\s*$/.exec(after.textContent);
+                    next = after.nextSibling;
+
+                    if (m && next && next.nodeType === 1 && next.tagName === 'A' && !next.classList.contains('external')) {
+                        date = m[1];
+                        after.parentNode.removeChild(after);
+                        next.parentNode.removeChild(next);
+                    }
+                }
+            } else if (!original && ARCHIVE_HOST_RE.test(titleHost) && /^(archive|original)$/i.test(label) && !ARCHIVE_HOST_RE.test(hostOf(a.href))) {
+                original = a;
+            }
+        });
+
+        if (archive) {
+            archive.parentNode.removeChild(archive);
+        }
+
+        if (original) {
+            original.parentNode.removeChild(original);
+        }
+
+        // whatever is left (besides the title and markers) is the description
+        desc = document.createElement('span');
+        desc.className = 'wm-ext-desc';
+        nodes = Array.prototype.slice.call(li.childNodes);
+
+        nodes.forEach(function (node) {
+            if (node === title || (node.nodeType === 1 && node.matches('link, style'))) {
+                return;
+            }
+
+            if (node.nodeType === 1 && node.matches('small')) {
+                while (node.firstChild) {
+                    desc.appendChild(node.firstChild);
+                }
+                node.parentNode.removeChild(node);
+                return;
+            }
+
+            desc.appendChild(node);
+        });
+
+        desc.normalize();
+        trimEdge(desc, true);
+        trimEdge(desc, false);
+
+        if ((desc.textContent.match(/\)/g) || []).length > (desc.textContent.match(/\(/g) || []).length) {
+            desc.lastChild && desc.lastChild.nodeType === 3 && (desc.lastChild.nodeValue = desc.lastChild.nodeValue.replace(/\)\s*$/, ''));
+        }
+
+        card = document.createElement('span');
+        card.className = 'wm-ref-card wm-ext-card';
+        title.classList.add('wm-ref-title');
+        card.appendChild(title);
+
+        meta = document.createElement('span');
+        meta.className = 'wm-ref-foot';
+        host = hostOf(original ? original.href : title.href);
+
+        if (host) {
+            var domain = document.createElement('span');
+
+            domain.className = 'wm-ref-domain';
+            domain.textContent = host;
+            meta.appendChild(domain);
+        }
+
+        [[archive, 'archived' + (date ? ' ' + date : ''), 'Archived copy'], [original, 'original', 'Original page']].forEach(function (entry) {
+            if (!entry[0]) {
+                return;
+            }
+
+            chip = document.createElement('a');
+            chip.className = 'wm-ref-chip';
+            chip.href = entry[0].href;
+            chip.rel = entry[0].rel || 'nofollow';
+
+            if (entry[0].target) {
+                chip.target = entry[0].target;
+            }
+
+            chip.textContent = entry[1];
+            chip.title = entry[2];
+            meta.appendChild(chip);
+        });
+
+        card.appendChild(meta);
+
+        if (desc.textContent.trim()) {
+            card.appendChild(desc);
+
+            if (desc.textContent.length > 130) {
+                var more = document.createElement('button');
+
+                desc.classList.add('wm-ext-clamp');
+                more.type = 'button';
+                more.className = 'wm-ext-more';
+                more.textContent = 'More';
+                more.setAttribute('aria-expanded', 'false');
+                more.addEventListener('click', function () {
+                    var open = desc.classList.toggle('wm-ext-clamp') === false;
+
+                    more.textContent = open ? 'Less' : 'More';
+                    more.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                card.appendChild(more);
+            }
+        }
+
+        li.insertBefore(card, li.firstChild);
+        li.classList.add('wm-ext-enhanced');
+
+        return true;
+    }
+
+    function whenIdle(fn) {
+        if (window.requestIdleCallback) {
+            window.requestIdleCallback(fn, { timeout: 2000 });
+        } else {
+            window.setTimeout(fn, 60);
+        }
+    }
+
+    function enhanceBibliographies(root) {
+        var lists = [];
+        var seen = new Set();
+
+        root.querySelectorAll('.mw-heading, h2, h3, h4').forEach(function (block) {
+            var head = block.matches('.mw-heading') ? block.querySelector('h1, h2, h3, h4, h5, h6') : block;
+            var id = head && head.id;
+            var level = headingLevel(block);
+            var strict;
+            var sib;
+
+            if (!head || !id || !level || block.parentNode.closest('.mw-heading')) {
+                return;
+            }
+
+            if (!isBackMatterId(id) || BIB_SKIP_RE.test(normalizeSectionId(id))) {
+                return;
+            }
+
+            strict = BIB_LIST_RE.test(normalizeSectionId(id));
+
+            for (sib = block.nextElementSibling; sib; sib = sib.nextElementSibling) {
+                if (sib.matches('.mw-heading, h1, h2, h3, h4, h5, h6') && headingLevel(sib) <= level) {
+                    break;
+                }
+
+                (sib.matches('ul, ol') ? [sib] : Array.prototype.slice.call(sib.querySelectorAll('ul, ol'))).forEach(function (list) {
+                    if (!seen.has(list) && !list.closest(BIB_SKIP_CLOSEST) && !list.matches('.references')) {
+                        seen.add(list);
+                        lists.push({ list: list, strict: strict, ext: EXT_ID_RE.test(normalizeSectionId(id)) });
+                    }
+                });
+            }
+        });
+
+        // Lists are claimed up front (cheap); cards are built a few at a time when
+        // the browser is idle, so very citation-heavy articles stay responsive.
+        var queue = [];
+
+        lists.forEach(function (entry) {
+            var items = Array.prototype.filter.call(entry.list.children, function (el) {
+                return el.tagName === 'LI';
+            });
+            var cited = items.some(function (li) {
+                return isCitationOnlyItem(li) || (entry.ext && isExtItem(li));
+            });
+
+            if (!cited && !entry.strict) {
+                return;
+            }
+
+            entry.list.classList.add('wm-bib-list');
+
+            var holder = entry.list.closest('.div-col, .refbegin');
+
+            if (holder) {
+                holder.classList.add('wm-bib-holder');
+            }
+
+            items.forEach(function (li) {
+                li.classList.add('wm-bib-item');
+                queue.push({ li: li, ext: entry.ext });
+            });
+        });
+
+        function step() {
+            var n = 0;
+            var job;
+
+            while (queue.length && n < BIB_BATCH) {
+                try {
+                    job = queue.shift();
+
+                    if (!enhanceBibItem(job.li) && job.ext) {
+                        enhanceExtItem(job.li);
+                    }
+                } catch (e) {
+                    // an odd item stays as plain text
+                }
+                n++;
+            }
+
+            if (queue.length) {
+                whenIdle(step);
+            }
+        }
+
+        if (queue.length) {
+            // the first screenful straight away, the rest when idle
+            step();
+            if (queue.length) {
+                whenIdle(step);
+            }
+        }
     }
 
     // In-text citation markers: "[80][77][81]" is visual static, so drop the
@@ -3738,6 +4345,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         addReadingTime(minutes);
         addHeadingCopyLinks(root);
         enhanceReferences(root);
+        enhanceBibliographies(root);
         quietCitations(root);
         marginHoverCards(root);
         enhanceInlineTags(root);
