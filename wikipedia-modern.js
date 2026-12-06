@@ -150,19 +150,26 @@
             '    display: inline-flex;',
             '    font: 600 0.8125rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;',
             '    gap: 0.35rem;',
+            '    justify-content: center;',
+            '    min-height: 44px;',
+            '    min-width: 44px;',
             '    opacity: 0;',
-            '    padding: 0.55rem 0.75rem;',
+            '    padding: 0.55rem 0.9rem;',
             '    pointer-events: none;',
             '    position: fixed;',
             '    right: 1rem;',
             '    transform: translateY(0.5rem);',
-            '    transition: opacity 160ms ease, transform 160ms ease, background-color 160ms ease;',
+            '    transition: opacity 160ms ease, transform 160ms ease, background-color 160ms ease, visibility 0s linear 160ms;',
+            /* visibility:hidden removes the hidden button from the tab order and a11y tree */
+            '    visibility: hidden;',
             '    z-index: 1000;',
             '}',
             '#wm-back-to-top.is-visible {',
             '    opacity: 1;',
             '    pointer-events: auto;',
             '    transform: translateY(0);',
+            '    transition-delay: 0s;',
+            '    visibility: visible;',
             '}',
             '#wm-back-to-top:hover {',
             '    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));',
@@ -440,7 +447,10 @@
         button.textContent = 'Top';
         button.setAttribute('aria-label', 'Back to top');
         button.addEventListener('click', function () {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            var reduceMotion = window.matchMedia &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
         });
 
         document.body.appendChild(button);
