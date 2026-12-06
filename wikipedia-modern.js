@@ -23,6 +23,7 @@
     // Outline panel width (the only persisted preference)
     var STORAGE_TOC_W = 'wm-toc-w';
     var STORAGE_TOC_PIN = 'wm-toc-pin';
+    var STORAGE_MARGINALIA = 'wm-marginalia';
     var DEFAULT_TOC_REM = 14;
     var MIN_TOC_PX = 140;
     var MAX_TOC_PX = 440;
@@ -1186,6 +1187,54 @@ ol.references .wm-ref-pg .wm-ref-pgback a {
     }
 }
 
+/* Marginalia mode: instead of fading, the margin figures move down out of the open card's
+   way (a transform, so nothing reflows) and settle back when it closes */
+.wm-margin-shifted {
+    transform: translateY(var(--wm-shift, 0px));
+    transition: transform 0.18s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    .wm-margin-shifted {
+        transition: none;
+    }
+}
+
+/* The marginalia switch, in the page tabs beside the watch star */
+#wm-marginalia-toggle {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: inset 0 -2px 0 transparent;
+    color: var(--color-progressive, #36c);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 14px;
+    padding: 12px 0.75rem;
+    white-space: nowrap;
+}
+#wm-marginalia-toggle:hover {
+    color: var(--color-progressive--hover, #447ff5);
+}
+#wm-marginalia-toggle:focus-visible {
+    outline: 2px solid var(--color-progressive, #36c);
+    outline-offset: -2px;
+}
+/* on: the look of the selected tab (plain text, bar underneath) */
+#wm-marginalia-toggle[aria-pressed="true"] {
+    box-shadow: inset 0 -2px 0 currentColor;
+    color: var(--color-base, #202122);
+}
+.wm-marginalia-item {
+    display: inline-block;
+    vertical-align: top;
+}
+@media (max-width: 1039px) {
+    .wm-marginalia-item {
+        display: none;
+    }
+}
+
 /* Hover cards in the right margin (placed by marginHoverCards): both the citation card
    (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to
    their link by a thin leader line, so they never cover text */
@@ -1400,6 +1449,53 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             readingTime.style.display = 'block';
             heading.insertAdjacentElement('afterend', readingTime);
         }
+    }
+
+    /* ── Marginalia mode ────────────────────────────────────────────────────── */
+
+    function setMarginalia(on) {
+        var button = document.getElementById('wm-marginalia-toggle');
+
+        document.documentElement.classList.toggle('wm-marginalia', on);
+        storageSet(STORAGE_MARGINALIA, on ? '1' : '0');
+
+        if (button) {
+            button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+
+        if (!on) {
+            // put every figure back where the article left it
+            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-shifted'), function (el) {
+                el._wmShift = 0;
+                el.style.setProperty('--wm-shift', '0px');
+                el.classList.remove('wm-margin-shifted');
+            });
+        }
+    }
+
+    function addMarginaliaToggle() {
+        var watch = document.querySelector('#p-views .mw-watchlink, #ca-watch, #ca-unwatch');
+        var list = watch ? watch.parentElement : document.querySelector('#p-views .vector-menu-content-list');
+        var item;
+        var button;
+
+        if (!list || document.getElementById('wm-marginalia-toggle')) {
+            return;
+        }
+
+        item = document.createElement('li');
+        item.className = 'wm-marginalia-item mw-list-item';
+        button = document.createElement('button');
+        button.id = 'wm-marginalia-toggle';
+        button.type = 'button';
+        button.textContent = 'Marginalia';
+        button.title = 'Show each citation you point at in the right margin, moving pictures out of its way';
+        item.appendChild(button);
+        list.insertBefore(item, watch ? watch.nextSibling : null);
+        button.addEventListener('click', function () {
+            setMarginalia(!isMarginalia());
+        });
+        setMarginalia(storageGet(STORAGE_MARGINALIA) === '1');
     }
 
     /* ── Section copy-link buttons ──────────────────────────────────────────── */
@@ -4886,8 +4982,60 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         });
     }
 
+    function isMarginalia() {
+        return document.documentElement.classList.contains('wm-marginalia');
+    }
+
+    // Marginalia mode: figures the card would cover move down, in order, until none touches
+    // it or another. Positions come from the figures' resting place (less any shift now
+    // applied), so the result doesn't depend on where they happen to be mid-transition.
+    function makeRoom(cardTop, cardH, left, width) {
+        var gap = getRem();
+        var cardEnd = cardTop + cardH + gap;
+        var figs = marginFigures(left).map(function (el) {
+            var r = el.getBoundingClientRect();
+            var now = el._wmShift || 0;
+
+            return { el: el, top: r.top - now, h: r.height, right: r.right, left: r.left };
+        }).filter(function (f) {
+            return f.right > left && f.left < left + width;
+        }).sort(function (a, b) {
+            return a.top - b.top;
+        });
+        var floor = -Infinity;
+
+        figs.forEach(function (f) {
+            var hits = f.top < cardEnd && f.top + f.h > cardTop - gap;
+            var shift = 0;
+
+            if (hits) {
+                shift = cardEnd - f.top;
+            } else if (f.top < floor) {
+                shift = floor - f.top;
+            }
+
+            if (shift > 0) {
+                floor = f.top + shift + f.h + gap;
+            }
+
+            shift = Math.round(shift);
+            f.el._wmShift = shift;
+
+            if (shift) {
+                setStyle(f.el, '--wm-shift', shift + 'px');
+                f.el.classList.add('wm-margin-shifted');
+            } else {
+                setStyle(f.el, '--wm-shift', '0px');
+            }
+        });
+    }
+
     function dimFigures(cardTop, cardH, left, width) {
         window.clearTimeout(restoreTimer);
+
+        if (isMarginalia()) {
+            return makeRoom(cardTop, cardH, left, width);
+        }
 
         marginFigures(left).forEach(function (el) {
             var r = el.getBoundingClientRect();
@@ -4910,6 +5058,12 @@ html.skin-theme-clientpref-night .wm-rt-leader {
 
             Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-covered'), function (el) {
                 el.classList.remove('wm-margin-covered');
+            });
+
+            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-shifted'), function (el) {
+                el._wmShift = 0;
+                el.style.setProperty('--wm-shift', '0px');
+                el.classList.remove('wm-margin-shifted');
             });
         }, RESTORE_DELAY_MS);
     }
@@ -5331,6 +5485,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         var minutes = getReadingMinutes(root);
 
         addReadingTime(minutes);
+        addMarginaliaToggle();
         addHeadingCopyLinks(root);
         enhanceReferences(root);
         window.addEventListener('hashchange', markTargetedPage);
