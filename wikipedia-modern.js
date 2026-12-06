@@ -3809,19 +3809,18 @@ html.skin-theme-clientpref-night .wm-rt-leader {
 
     // DOI records as the source of truth ---------------------------------------
     // A citation with a DOI gets its title, authors, journal / publisher, year,
-    // volume / issue and pages from Crossref once the card is near the screen. The
-    // card is drawn from the page's own markup first and upgraded when the record
-    // arrives; any failure leaves it as it was. Only the DOI itself is sent (no
-    // key, no mailto, no cookies), results are cached 30 days in localStorage
-    // (wm-doi-cache) and in memory, at most four requests run at once, and the
-    // JSON is untrusted: everything goes in through textContent.
-    // Wikipedia's Content-Security-Policy refuses fetch() to api.crossref.org (and
-    // doi.org), so in a userscript manager the request goes through
-    // GM_xmlhttpRequest (needs "@grant GM_xmlhttpRequest" and
-    // "@connect api.crossref.org" in the script's header); without it, one refused
-    // fetch switches the lookups off for the page and the cards stay as they are.
+    // volume / issue and pages from the record Wikipedia's own citation service
+    // (Citoid, /api/rest_v1/data/citation/mediawiki/<doi>) returns - same origin,
+    // so the page's Content-Security-Policy allows it, no userscript manager
+    // needed. The card is drawn from the page's own markup first and upgraded
+    // when the record arrives, once it is near the screen. Any failure leaves it as
+    // it was. Only the DOI is sent (no cookies), results are cached 30 days in
+    // localStorage (wm-doi-cache; failures one day) and in memory, at most four
+    // requests run at once, and the JSON is untrusted: everything goes in through
+    // textContent.
     var DOI_CACHE_KEY = 'wm-doi-cache';
     var DOI_TTL_MS = 30 * 24 * 3600 * 1000;
+    var DOI_FAIL_TTL_MS = 24 * 3600 * 1000;
     var DOI_MAX_ACTIVE = 4;
     var DOI_RE = /^10\.\d{4,9}\/\S+$/;
     var doiStore = null;
@@ -3857,12 +3856,13 @@ html.skin-theme-clientpref-night .wm-rt-leader {
     }
 
     function doiRemember(doi, rec) {
-        doiLoad()[doi] = { t: Date.now(), v: rec };
+        // a failure is remembered for a day only: stamp it as already (TTL - 1 day) old
+        doiLoad()[doi] = { t: Date.now() - (rec ? 0 : DOI_TTL_MS - DOI_FAIL_TTL_MS), v: rec };
         storageSet(DOI_CACHE_KEY, JSON.stringify(doiStore));
     }
 
     function plainText(value) {
-        // Crossref titles can carry <i>, MathML ... : keep only the text
+        // Record titles can carry <i>, MathML ... : keep only the text
         var s = typeof value === 'string' ? value : '';
 
         if (s.indexOf('<') >= 0 || s.indexOf('&') >= 0) {
@@ -3879,86 +3879,45 @@ html.skin-theme-clientpref-night .wm-rt-leader {
     }
 
     function doiRecord(json) {
-        var m = json && json.message;
+        var m = Array.isArray(json) ? json[0] : null;
         var people;
+        var type;
         var year;
         var rec;
-        var type;
 
-        if (!m || typeof m !== 'object') {
+        if (!m || typeof m !== 'object' || typeof m.itemType !== 'string') {
             return null;
         }
 
-        function first(v) {
-            return Array.isArray(v) ? plainText(v[0]) : plainText(v);
+        function list(v) {
+            return Array.isArray(v) ? v : [];
         }
 
-        people = (Array.isArray(m.author) && m.author.length ? m.author : (Array.isArray(m.editor) ? m.editor : [])).map(function (p) {
-            return doiName(plainText(p && (p.family || p.name)));
+        // creators are [first, last] pairs (a single-element pair is an institution)
+        people = (list(m.author).length ? list(m.author) : list(m.editor)).map(function (p) {
+            return Array.isArray(p) ? doiName(plainText(p[1] || p[0])) : '';
         }).filter(Boolean);
 
-        [m.issued, m['published-print'], m['published-online'], m.created].some(function (d) {
-            var y = d && d['date-parts'] && d['date-parts'][0] && d['date-parts'][0][0];
+        year = typeof m.date === 'string' ? (/\b(\d{4})\b/.exec(m.date) || [])[1] : '';
+        type = m.itemType;
 
-            if (typeof y === 'number' && y > 1000 && y < 3000) {
-                year = String(y);
-            }
-
-            return !!year;
-        });
-
-        type = typeof m.type === 'string' ? m.type : '';
         rec = {
-            title: first(m.title),
+            title: plainText(m.title),
             au: people.slice(0, 4),
-            cont: first(m['container-title']),
+            cont: plainText(m.publicationTitle || m.bookTitle || m.proceedingsTitle || m.encyclopediaTitle || m.websiteTitle),
             pub: plainText(m.publisher),
             vol: plainText(m.volume),
             iss: plainText(m.issue),
-            yr: year || '',
-            pg: typeof m.page === 'string' ? plainText(m.page).replace(/\s*-\s*/g, '–') : '',
-            art: /^(journal-article|proceedings-article|book-chapter|reference-entry)$/.test(type)
+            yr: year && Number(year) > 1000 && Number(year) < 3000 ? year : '',
+            pg: typeof m.pages === 'string' ? plainText(m.pages).replace(/\s*-\s*/g, '\u2013') : '',
+            art: /^(journalArticle|conferencePaper|bookSection|encyclopediaArticle|magazineArticle|newspaperArticle)$/.test(type)
         };
 
         return rec.title || rec.au.length || rec.cont || rec.pub ? rec : null;
     }
 
     function doiFetch(doi, done) {
-        var url = 'https://api.crossref.org/works/' + doi.split('/').map(encodeURIComponent).join('/');
-        var gm = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest :
-            (typeof GM !== 'undefined' && GM && typeof GM.xmlHttpRequest === 'function' ? GM.xmlHttpRequest : null);
-
-        function parse(status, body) {
-            var rec = null;
-
-            if (status === 404) {
-                done(null, true);
-                return;
-            }
-
-            if (status === 429 || status >= 500) {
-                done(null, false, true);
-                return;
-            }
-
-            try {
-                rec = status === 200 ? doiRecord(JSON.parse(body)) : null;
-            } catch (e) {
-                rec = null;
-            }
-
-            done(rec, false);
-        }
-
-        if (gm) {
-            gm({
-                method: 'GET', url: url, timeout: 12000, anonymous: true, headers: { Accept: 'application/json' },
-                onload: function (r) { parse(r.status, r.responseText); },
-                onerror: function () { done(null, false); },
-                ontimeout: function () { done(null, false); }
-            });
-            return;
-        }
+        var url = '/api/rest_v1/data/citation/mediawiki/' + encodeURIComponent(doi);
 
         if (typeof fetch !== 'function') {
             doiOff = true;
@@ -3966,10 +3925,23 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             return;
         }
 
-        fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' } }).then(function (r) {
-            return r.text().then(function (body) { parse(r.status, body); });
-        }, function () {
-            // refused by the page's policy, or offline: stop asking on this page
+        fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' } }).then(function (r) {
+            if (r.status === 429 || (r.status >= 500 && r.status !== 520)) {
+                done(null, false, true);
+                return null;
+            }
+
+            // 404 / 520: no record; remember that for a day
+            if (r.status !== 200) {
+                done(null, true);
+                return null;
+            }
+
+            return r.json().then(function (json) {
+                done(doiRecord(json), true);
+            });
+        }).catch(function () {
+            // offline or blocked: stop asking on this page
             doiOff = true;
             done(null, false);
         });
@@ -4025,6 +3997,13 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         var before = card.textContent;
         var names = rec.au;
         var container = rec.art ? (rec.cont || rec.pub) : (rec.pub || rec.cont);
+        var pubCell = card.querySelector(':scope > .wm-ref-meta > .wm-ref-pub');
+
+        // A chapter's DOI can resolve to the whole book: the record is then the page's container, not the cited item
+        if (pubCell && rec.title && (doiSameTitle(pubCell.textContent, rec.title) || doiSameTitle(rec.title, pubCell.textContent))) {
+            card.setAttribute('data-wm-doi-state', 'same');
+            return;
+        }
 
         // The record wins unless it is the same title with other casing, or the page's title with
         // its subtitle cut off
@@ -4064,7 +4043,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             return;
         }
 
-        // Crossref's public pool throttles bursts: start requests a little apart
+        // The citation service may throttle bursts: start requests a little apart
         if (wait > 0) {
             window.setTimeout(doiPump, wait);
             return;
