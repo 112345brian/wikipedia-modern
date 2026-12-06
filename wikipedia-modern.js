@@ -185,7 +185,9 @@
             '    cursor: pointer;',
             '    font: 600 0.8em/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;',
             '    margin-left: 0.4rem;',
-            '    opacity: 0;',
+            '    min-height: 24px;',
+            '    min-width: 24px;',
+            '    opacity: 0.35;',
             '    padding: 0.15rem 0.3rem;',
             '    transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;',
             '    vertical-align: middle;',
@@ -193,6 +195,18 @@
             '.wm-heading-with-copy:hover .wm-copy-heading-link,',
             '.wm-copy-heading-link:focus-visible {',
             '    opacity: 1;',
+            '}',
+            /* No hover on touch: keep the control fully visible with a 44px target */
+            '@media (hover: none) {',
+            '    .wm-copy-heading-link {',
+            '        opacity: 1;',
+            '    }',
+            '}',
+            '@media (pointer: coarse) {',
+            '    .wm-copy-heading-link {',
+            '        min-height: 44px;',
+            '        min-width: 44px;',
+            '    }',
             '}',
             '.wm-copy-heading-link:hover {',
             '    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));',
@@ -513,6 +527,16 @@
         });
     }
 
+    function getHeadingLabel(heading) {
+        var clone = heading.cloneNode(true);
+
+        Array.prototype.forEach.call(clone.querySelectorAll('.mw-editsection, .wm-copy-heading-link'), function (node) {
+            node.remove();
+        });
+
+        return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
     function addHeadingCopyLinks(root) {
         var headings = root.querySelectorAll('h2, h3, h4, h5, h6');
 
@@ -528,7 +552,9 @@
             button.type = 'button';
             button.className = 'wm-copy-heading-link';
             button.textContent = '#';
-            button.setAttribute('aria-label', 'Copy section link');
+            var label = getHeadingLabel(heading);
+
+            button.setAttribute('aria-label', label ? 'Copy link to section: ' + label : 'Copy section link');
             button.title = 'Copy section link';
             button.addEventListener('click', function (event) {
                 var url = window.location.origin + window.location.pathname + '#' + encodeURIComponent(id);
