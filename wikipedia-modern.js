@@ -1046,21 +1046,42 @@ html.skin-theme-clientpref-night #wm-keys {
     // Level-2 headings define the sections; section 0 is everything above the first.
     // "After the article": the sections editors put behind the prose. From the first
     // of them on, everything is back matter (it is a trailing run, never a middle one).
-    var BACK_MATTER_RE = /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|external_links|sources|works_cited|cited_works|explanatory_notes|general_references|publications|related_(articles|pages))$/i;
+    // Strong names are always back matter and start it. Weak names (the subject's own
+    // works, and generic ones like "Links") only count when they sit right next to it
+    // or make up the very end of the article, so a "Resources" section in the middle of
+    // an article doesn't turn the rest of it into back matter.
+    var BACK_MATTER_STRONG_RE = /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|external_links|external_resources|external_sources|web_links|weblinks|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|explanatory_notes|general_references|reference_list|endnotes|notes_and_references|references_and_notes|footnotes_and_references|notes_and_sources|sources_and_notes|bibliography_and_sources|related_(articles|pages))$/i;
+    var BACK_MATTER_WEAK_RE = /^(works|publications|discography|filmography|further_information|links|resources)$/i;
 
-    function isBackMatterId(id) {
-        return BACK_MATTER_RE.test(String(id || '').replace(/[\s-]+/g, '_'));
+    function normalizeSectionId(id) {
+        return String(id || '').replace(/[\s-]+/g, '_');
     }
 
-    // Index of the first back-matter entry in a list of ids, or -1
+    function isStrongBackMatterId(id) {
+        return BACK_MATTER_STRONG_RE.test(normalizeSectionId(id));
+    }
+
+    function isBackMatterId(id) {
+        return isStrongBackMatterId(id) || BACK_MATTER_WEAK_RE.test(normalizeSectionId(id));
+    }
+
+    // Index of the first back-matter entry in a list of ids, or -1. From the first
+    // strong name on, everything is back matter; weak names just before it join it.
     function backMatterStart(ids) {
+        var start = ids.length;
+
         for (var i = 0; i < ids.length; i++) {
-            if (ids[i] && isBackMatterId(ids[i])) {
-                return i;
+            if (ids[i] && isStrongBackMatterId(ids[i])) {
+                start = i;
+                break;
             }
         }
 
-        return -1;
+        while (start > 0 && ids[start - 1] && isBackMatterId(ids[start - 1])) {
+            start--;
+        }
+
+        return start < ids.length ? start : -1;
     }
 
     function collectSections(root) {
