@@ -1054,7 +1054,36 @@ html.skin-theme-clientpref-night ::-webkit-scrollbar-thumb {
 [id*="fundraising" i],
 #mw-dismissablenotice-anonplace,
 .mw-dismissable-notice,
-.mw-fr-banner {
+.mw-fr-banner,
+[id^="cn-" i],
+[class^="cn-"],
+[class*=" cn-"],
+#frb-inline,
+.frb[role="region"],
+[aria-label="fundraising banner" i],
+[class*="frb-inline"],
+[class*="frbanner" i],
+[id*="frbanner" i],
+[id*="donat" i]:not(.mw-parser-output *):not(#mw-content-text):not(body):not(html),
+[class*="fundraising" i]:not(.mw-parser-output *):not(body):not(html),
+[class*="fundraiser" i]:not(.mw-parser-output *):not(body):not(html),
+[data-banner],
+[data-campaign],
+[data-banner-name],
+iframe[src*="donate.wikimedia" i],
+iframe[src*="fundraising" i],
+iframe[src*="centralnotice" i],
+iframe[src*="banner" i]:not([src*="wikimedia.org/static"]),
+:is(div, section, aside):has(> a[href*="donate.wikimedia.org"]):not(.mw-parser-output *):not(.mw-body):not(.mw-body-content):not(#content):not(body) {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+/* Set by the userscript on any injected donation card it finds by its text. */
+[data-wm-banner] {
     display: none !important;
 }
 
