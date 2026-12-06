@@ -853,9 +853,7 @@ a.wm-ref-title:focus-visible {
 
 .wm-ref-meta > span {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .wm-ref-au {
@@ -3351,10 +3349,51 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         return line;
     }
 
+    // Hand-typed book citations ("Author. Title (1996). p. 43. ISBN 0-415-91442-6.")
+    // carry no CS1 markup at all. When the text has exactly that shape, read the
+    // fields from it; anything else stays raw.
+    function parsePlainRef(text) {
+        var italics = text.querySelectorAll(':scope > i, :scope > a > i');
+        var isbnLink = text.querySelector('a[href*="Special:BookSources"]');
+        var plain = (text.textContent || '').replace(/[\s\u00a0]+/g, ' ').trim();
+        var title;
+        var m;
+        var names;
+        var data = {};
+
+        if (italics.length !== 1 || !isbnLink || text.querySelector('ul, ol, dl, table, blockquote, cite')) {
+            return null;
+        }
+
+        title = italics[0].textContent.trim();
+        m = /^([^.]{2,80}?(?:\. [A-Z][^.]{1,40}?)?)\. (.+?) \((\d{4})[a-z]?\)\.(?: (pp?)\. ([\d\w\u2013\-, ]{1,24}?)\.)? ISBN [\dXx\- ]+\.?$/.exec(plain);
+
+        if (!m || m[2] !== title) {
+            return null;
+        }
+
+        // "Fredric Jameson" -> "Jameson"; "A and B" / "A & B" -> both
+        names = m[1].split(/\s*(?:,|;|&| and )\s*/).map(function (name) {
+            return name.split(' ').pop();
+        }).filter(Boolean);
+
+        data['rft.btitle'] = [title];
+        data['rft.aulast'] = names.slice(0, 1);
+        data['rft.au'] = names.slice(1);
+        data['rft.date'] = [m[3]];
+
+        if (m[5]) {
+            data['rft.pages'] = [m[5].trim()];
+        }
+
+        return { data: data, cite: text, isbn: isbnLink, link: italics[0].closest('a.external') };
+    }
+
     function buildRefCard(li, text) {
         var cites = text.querySelectorAll('cite.citation');
         var cite = cites.length === 1 ? cites[0] : null;
         var coins = text.querySelectorAll('span.Z3988');
+        var plain = null;
         var data;
         var title;
         var url;
@@ -3367,21 +3406,40 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         var host;
         var seen = {};
 
-        if (!cite || coins.length !== 1) {
-            return null;
+        if (!cite && !coins.length) {
+            plain = parsePlainRef(text);
         }
 
-        data = parseCoins(coins[0]);
+        if (plain) {
+            cite = plain.cite;
+            data = plain.data;
+        } else if (!cite || coins.length !== 1) {
+            return null;
+        } else {
+            data = parseCoins(coins[0]);
+        }
+
         title = coinsFirst(data, ['rft.atitle', 'rft.btitle', 'rft.title']);
 
         if (!title) {
             return null;
         }
 
-        url = refUrl(data, cite);
+        // A stray closing bracket the editor typed ("...Assembly)") isn't part of the title
+        if (/\)$/.test(title) && title.indexOf('(') < 0) {
+            title = title.replace(/\s*\)+$/, '');
+        }
+
+        url = plain ? (plain.link ? plain.link.href : '') : refUrl(data, cite);
         container = data['rft.atitle'] ? coinsFirst(data, ['rft.jtitle', 'rft.btitle']) : coinsFirst(data, ['rft.jtitle', 'rft.pub']);
 
         if (container === title) {
+            container = '';
+        }
+
+        // A website name that is just the domain: the footer already says it once
+        if (container && /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(container) &&
+                container.replace(/^www\./i, '').toLowerCase() === refHost(url).toLowerCase()) {
             container = '';
         }
 
@@ -3498,7 +3556,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             foot.appendChild(link);
         });
 
-        var isbn = cite.querySelector('a[href*="Special:BookSources"]');
+        var isbn = plain ? plain.isbn : cite.querySelector('a[href*="Special:BookSources"]');
 
         if (isbn) {
             var isbnChip = document.createElement('a');
@@ -3584,6 +3642,11 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         rest = text.textContent.replace(link.textContent, '').replace(/\u00a0/g, ' ');
         m = /^[\s,]*(pp?)\.\s*(\S[^]{0,38}?)\s*\.?\s*$/.exec(rest);
 
+        // "Gill 1998." with no page: still the same source, chip says so
+        if (!m && /^[\s,.]*$/.test(rest)) {
+            return { li: li, href: link.getAttribute('href'), link: link, label: 'no page', back: back, pageless: true };
+        }
+
         if (!m) {
             return null;
         }
@@ -3637,7 +3700,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             var label = document.createElement('a');
             var first = item.back.querySelector('a');
 
-            chip.className = 'wm-ref-pg';
+            chip.className = 'wm-ref-pg' + (item.pageless ? ' wm-ref-nopage' : '');
             chip.setAttribute('data-wm-note', item.li.id);
             label.className = 'wm-ref-pgl';
             label.href = first ? first.getAttribute('href') : '#';
