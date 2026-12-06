@@ -1005,6 +1005,65 @@ ol.references > li:hover .wm-ref-more,
     opacity: 1;
 }
 
+/* External links: title, domain, archive chip, quiet description */
+.wm-ext-card .wm-ref-title {
+    padding-right: 0;
+}
+
+.wm-ext-card a.external,
+.wm-ext-desc a.external {
+    background-image: none !important;
+    padding-right: 0 !important;
+}
+
+/* one small arrow on the title only */
+.wm-ext-card a.wm-ref-title::after {
+    content: "\\2197";
+    margin-left: 0.25em;
+    font-size: 0.8em;
+    text-decoration: none;
+    display: inline-block;
+    opacity: 0.55;
+}
+
+.wm-ext-desc {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--color-subtle, #54595d);
+    overflow-wrap: anywhere;
+}
+
+.wm-ext-desc.wm-ext-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.wm-ext-more {
+    margin: 0.1rem 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--color-progressive, #36c);
+    cursor: pointer;
+    min-height: 24px;
+}
+
+.wm-ext-more:hover {
+    text-decoration: underline;
+}
+
+/* sister-project note (Commons etc.): quiet, never over the list text */
+.mw-parser-output .sistersitebox,
+.mw-parser-output .sister-box,
+.mw-parser-output .side-box-right {
+    border-color: var(--border-color-subtle, #eaecf0);
+    border-radius: 6px;
+}
+
 @media (max-width: 640px) {
     .wm-ref-meta {
         grid-template-columns: minmax(0, 1fr) auto;
@@ -3238,7 +3297,7 @@ ol.references > li:hover .wm-ref-more,
     // via "Full citation") because {{sfn}} links point at the id on the <cite>.
     var BIB_SKIP_RE = /^(see_also|related_(articles|pages))$/i;
     var BIB_LIST_RE = /^(bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|general_references|bibliography_and_sources)$/i;
-    var BIB_SKIP_CLOSEST = 'table, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap';
+    var BIB_SKIP_CLOSEST = 'table, .side-box, .sistersitebox, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap';
     var BIB_BATCH = 30;
 
     function headingLevel(block) {
@@ -3309,6 +3368,215 @@ ol.references > li:hover .wm-ref-more,
         return true;
     }
 
+    // External links: "link title, then loose extras" -> title, domain, one
+    // archive chip and a quiet description line. The title <a> itself is moved
+    // into the card, so its href, target, rel and focus behaviour are untouched.
+    var EXT_ID_RE = /^(external_links|external_resources|external_sources|web_links|weblinks)$/i;
+    var ARCHIVE_HOST_RE = /(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|archive\.md|webcitation\.org|perma\.cc|archive-it\.org)$/;
+
+    function hostOf(href) {
+        return refHost(href);
+    }
+
+    function leadingExternalLink(li) {
+        var i;
+        var node;
+
+        for (i = 0; i < li.childNodes.length; i++) {
+            node = li.childNodes[i];
+
+            if (node.nodeType === 3 && !/\S/.test(node.nodeValue)) {
+                continue;
+            }
+
+            if (node.nodeType === 1 && node.matches('link, style')) {
+                continue;
+            }
+
+            return node.nodeType === 1 && node.matches('a.external') && /\S/.test(node.textContent) ? node : null;
+        }
+
+        return null;
+    }
+
+    function isExtItem(li) {
+        return !li.querySelector('ul, ol, dl, table, blockquote, cite.citation') && !!leadingExternalLink(li);
+    }
+
+    function trimEdge(box, atStart) {
+        var node;
+        var next;
+        var text;
+
+        for (;;) {
+            node = atStart ? box.firstChild : box.lastChild;
+
+            if (!node || node.nodeType !== 3) {
+                return;
+            }
+
+            text = node.nodeValue;
+            next = atStart ? text.replace(/^[\s (\[–—\-:;,.|]+/, '') : text.replace(/[\s )\]–—\-:;,.|]+$/, '');
+
+            if (next) {
+                node.nodeValue = next;
+                return;
+            }
+
+            box.removeChild(node);
+        }
+    }
+
+    function enhanceExtItem(li) {
+        var title = leadingExternalLink(li);
+        var titleHost;
+        var archive = null;
+        var date = '';
+        var original = null;
+        var desc;
+        var card;
+        var meta;
+        var chip;
+        var host;
+        var nodes;
+        var links;
+
+        if (li.classList.contains('wm-ext-enhanced') || !isExtItem(li)) {
+            return false;
+        }
+
+        titleHost = hostOf(title.href);
+        links = Array.prototype.slice.call(li.querySelectorAll('a')).filter(function (a) {
+            return a !== title;
+        });
+
+        links.forEach(function (a) {
+            var label = a.textContent.trim();
+            var after = a.nextSibling;
+            var m;
+            var next;
+
+            if (!archive && /^archived?$/i.test(label) && ARCHIVE_HOST_RE.test(hostOf(a.href)) && !ARCHIVE_HOST_RE.test(titleHost)) {
+                archive = a;
+
+                // "Archived <date> at the Wayback Machine": fold date and service into the chip
+                if (after) {
+                    m = /^\s*(.+?)\s+at the\s*$/.exec(after.textContent);
+                    next = after.nextSibling;
+
+                    if (m && next && next.nodeType === 1 && next.tagName === 'A' && !next.classList.contains('external')) {
+                        date = m[1];
+                        after.parentNode.removeChild(after);
+                        next.parentNode.removeChild(next);
+                    }
+                }
+            } else if (!original && ARCHIVE_HOST_RE.test(titleHost) && /^(archive|original)$/i.test(label) && !ARCHIVE_HOST_RE.test(hostOf(a.href))) {
+                original = a;
+            }
+        });
+
+        if (archive) {
+            archive.parentNode.removeChild(archive);
+        }
+
+        if (original) {
+            original.parentNode.removeChild(original);
+        }
+
+        // whatever is left (besides the title and markers) is the description
+        desc = document.createElement('span');
+        desc.className = 'wm-ext-desc';
+        nodes = Array.prototype.slice.call(li.childNodes);
+
+        nodes.forEach(function (node) {
+            if (node === title || (node.nodeType === 1 && node.matches('link, style'))) {
+                return;
+            }
+
+            if (node.nodeType === 1 && node.matches('small')) {
+                while (node.firstChild) {
+                    desc.appendChild(node.firstChild);
+                }
+                node.parentNode.removeChild(node);
+                return;
+            }
+
+            desc.appendChild(node);
+        });
+
+        desc.normalize();
+        trimEdge(desc, true);
+        trimEdge(desc, false);
+
+        if ((desc.textContent.match(/\)/g) || []).length > (desc.textContent.match(/\(/g) || []).length) {
+            desc.lastChild && desc.lastChild.nodeType === 3 && (desc.lastChild.nodeValue = desc.lastChild.nodeValue.replace(/\)\s*$/, ''));
+        }
+
+        card = document.createElement('span');
+        card.className = 'wm-ref-card wm-ext-card';
+        title.classList.add('wm-ref-title');
+        card.appendChild(title);
+
+        meta = document.createElement('span');
+        meta.className = 'wm-ref-foot';
+        host = hostOf(original ? original.href : title.href);
+
+        if (host) {
+            var domain = document.createElement('span');
+
+            domain.className = 'wm-ref-domain';
+            domain.textContent = host;
+            meta.appendChild(domain);
+        }
+
+        [[archive, 'archived' + (date ? ' ' + date : ''), 'Archived copy'], [original, 'original', 'Original page']].forEach(function (entry) {
+            if (!entry[0]) {
+                return;
+            }
+
+            chip = document.createElement('a');
+            chip.className = 'wm-ref-chip';
+            chip.href = entry[0].href;
+            chip.rel = entry[0].rel || 'nofollow';
+
+            if (entry[0].target) {
+                chip.target = entry[0].target;
+            }
+
+            chip.textContent = entry[1];
+            chip.title = entry[2];
+            meta.appendChild(chip);
+        });
+
+        card.appendChild(meta);
+
+        if (desc.textContent.trim()) {
+            card.appendChild(desc);
+
+            if (desc.textContent.length > 130) {
+                var more = document.createElement('button');
+
+                desc.classList.add('wm-ext-clamp');
+                more.type = 'button';
+                more.className = 'wm-ext-more';
+                more.textContent = 'More';
+                more.setAttribute('aria-expanded', 'false');
+                more.addEventListener('click', function () {
+                    var open = desc.classList.toggle('wm-ext-clamp') === false;
+
+                    more.textContent = open ? 'Less' : 'More';
+                    more.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                card.appendChild(more);
+            }
+        }
+
+        li.insertBefore(card, li.firstChild);
+        li.classList.add('wm-ext-enhanced');
+
+        return true;
+    }
+
     function whenIdle(fn) {
         if (window.requestIdleCallback) {
             window.requestIdleCallback(fn, { timeout: 2000 });
@@ -3346,7 +3614,7 @@ ol.references > li:hover .wm-ref-more,
                 (sib.matches('ul, ol') ? [sib] : Array.prototype.slice.call(sib.querySelectorAll('ul, ol'))).forEach(function (list) {
                     if (!seen.has(list) && !list.closest(BIB_SKIP_CLOSEST) && !list.matches('.references')) {
                         seen.add(list);
-                        lists.push({ list: list, strict: strict });
+                        lists.push({ list: list, strict: strict, ext: EXT_ID_RE.test(normalizeSectionId(id)) });
                     }
                 });
             }
@@ -3361,7 +3629,7 @@ ol.references > li:hover .wm-ref-more,
                 return el.tagName === 'LI';
             });
             var cited = items.some(function (li) {
-                return isCitationOnlyItem(li);
+                return isCitationOnlyItem(li) || (entry.ext && isExtItem(li));
             });
 
             if (!cited && !entry.strict) {
@@ -3378,16 +3646,21 @@ ol.references > li:hover .wm-ref-more,
 
             items.forEach(function (li) {
                 li.classList.add('wm-bib-item');
-                queue.push(li);
+                queue.push({ li: li, ext: entry.ext });
             });
         });
 
         function step() {
             var n = 0;
+            var job;
 
             while (queue.length && n < BIB_BATCH) {
                 try {
-                    enhanceBibItem(queue.shift());
+                    job = queue.shift();
+
+                    if (!enhanceBibItem(job.li) && job.ext) {
+                        enhanceExtItem(job.li);
+                    }
                 } catch (e) {
                     // an odd item stays as plain text
                 }

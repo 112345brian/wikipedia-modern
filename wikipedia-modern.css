@@ -355,7 +355,10 @@ html.skin-theme-clientpref-night .infobox {
     .mw-parser-output .infobox,
     .mw-parser-output .infobox_v2,
     .mw-parser-output .infobox_v3,
-    .mw-parser-output .sidebar {
+    .mw-parser-output .sidebar,
+    .mw-parser-output .sistersitebox,
+    .mw-parser-output .sister-box,
+    .mw-parser-output .side-box-right {
         float: none !important;
         clear: both !important;
         width: 100% !important;
@@ -619,6 +622,9 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
     .mw-parser-output .infobox_v2,
     .mw-parser-output .infobox_v3,
     .mw-parser-output .sidebar,
+    .mw-parser-output .sistersitebox,
+    .mw-parser-output .sister-box,
+    .mw-parser-output .side-box-right,
     .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
     .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
     .mw-parser-output .thumb.tright,
