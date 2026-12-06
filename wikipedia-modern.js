@@ -614,19 +614,25 @@ html.skin-theme-clientpref-night #wm-keys {
     .wm-tick.is-meta::before {
         opacity: 0.6;
     }
-    html.wm-labels-on #wm-outline-tip {
+    /* Titles that don't fit in the rail stay as ticks (their title shows on hover) */
+    .wm-tick-label.wm-dropped,
+    .wm-sub-hidden {
         display: none !important;
     }
-    .wm-tick-label:hover {
-        opacity: 1;
+    /* A subsection of the section being read: set in a little, and smaller */
+    .wm-tick-label.wm-sub {
+        font-size: 0.75rem;
+        left: 50px;
+        max-width: calc(var(--wm-label-w, 12rem) - 10px);
     }
-    .wm-tick-label.is-current {
-        color: var(--color-progressive, #36c);
-        font-weight: 600;
-        opacity: 1;
+    .wm-tick.wm-sub::before {
+        left: 17px;
+        width: 2px;
     }
-    html.skin-theme-clientpref-night .wm-tick-label.is-current {
-        color: #7ba4ff;
+    .wm-tick.wm-sub:hover::before,
+    .wm-tick.wm-sub.is-current::before {
+        left: 15px;
+        width: 5px;
     }
     #wm-outline-tip {
         background: var(--background-color-base, #fff);
@@ -1093,10 +1099,12 @@ html.skin-theme-clientpref-night #wm-keys {
             wrap: null,
             y0: 0,
             y1: 0,
-            tick: null
+            tick: null,
+            subs: []
         }];
+        var last = null;
 
-        Array.prototype.forEach.call(root.querySelectorAll('h2'), function (heading) {
+        Array.prototype.forEach.call(root.querySelectorAll('h2, h3'), function (heading) {
             var id = getHeadingId(heading);
             var label = getHeadingLabel(heading);
 
@@ -1104,7 +1112,7 @@ html.skin-theme-clientpref-night #wm-keys {
                 return;
             }
 
-            list.push({
+            var entry = {
                 id: id,
                 label: label,
                 el: heading,
@@ -1112,7 +1120,16 @@ html.skin-theme-clientpref-night #wm-keys {
                 y0: 0,
                 y1: 0,
                 tick: null
-            });
+            };
+
+            if (heading.tagName === 'H2') {
+                entry.subs = [];
+                list.push(entry);
+                last = entry;
+            } else if (last) {
+                // A subsection: shown on the rail only while its section is the one being read
+                last.subs.push(entry);
+            }
         });
 
         return list;
@@ -1139,6 +1156,14 @@ html.skin-theme-clientpref-night #wm-keys {
         sections.forEach(function (section, index) {
             section.y1 = index + 1 < sections.length ? sections[index + 1].y0 : total;
         });
+        sections.forEach(function (section) {
+            section.subs.forEach(function (sub) {
+                sub.y0 = Math.min(section.y1, Math.max(section.y0, absTop(sub.wrap || sub.el)));
+            });
+            section.subs.forEach(function (sub, k) {
+                sub.y1 = k + 1 < section.subs.length ? section.subs[k + 1].y0 : section.y1;
+            });
+        });
 
         outline.total = total;
         placeLabels();
@@ -1151,6 +1176,13 @@ html.skin-theme-clientpref-night #wm-keys {
     // would swallow the rail if it were sized the same way, so it is its own small
     // block at the bottom, under a plain line: one equal slot per entry (taller if
     // its title wraps).
+    //
+    // In the article block every entry gets at least what its title needs, and the
+    // rest of the height is shared out by length, so a long list of short sections
+    // is still readable. When even that doesn't fit, titles are kept for the section
+    // being read, its neighbours, then the longest ones; the others stay as ticks
+    // (their titles show on hover). The section being read also opens out into its
+    // subsections.
     function layoutRailSlots() {
         if (!sections.length || !outline.ticks || !outline.total) {
             return;
@@ -1158,6 +1190,8 @@ html.skin-theme-clientpref-night #wm-keys {
 
         var STEP = 18;
         var DIVIDER_GAP = 12;
+        var root = document.documentElement;
+        var labelsOn = root.classList.contains('wm-labels-on');
         var height = outline.ticks.clientHeight;
         var hasMeta = outline.metaFrom > 0 && !!outline.groupEl;
         var articleCount = hasMeta ? outline.metaFrom : sections.length;
@@ -1183,72 +1217,133 @@ html.skin-theme-clientpref-night #wm-keys {
         var lineH = (firstLabel && parseFloat(getComputedStyle(firstLabel).lineHeight)) || 16;
         var articleH = Math.max(STEP * 3, height - metaBlock);
         var articleEnd = hasMeta ? sections[outline.metaFrom].y0 : outline.total;
-        var span = Math.max(1, articleEnd);
-        var labels = [];
+        var nodes = [];
 
-        for (var i = 0; i < articleCount; i++) {
-            var section = sections[i];
-            var y1 = i + 1 < articleCount ? sections[i + 1].y0 : articleEnd;
-            var top = Math.min(1, section.y0 / span) * articleH;
-            var h = Math.max(0, Math.min(1, y1 / span) * articleH - top);
-
-            if (section.tick) {
-                section.tick.style.top = top + 'px';
-                section.tick.style.height = h + 'px';
+        function setSubHidden(sub, hidden) {
+            if (sub.tick) {
+                sub.tick.classList.toggle('wm-sub-hidden', hidden);
             }
 
-            // Lines that fit in the section's own height, never fewer than one
-            if (section.labelEl) {
-                section.labelEl.style.setProperty('--wm-lines', String(Math.max(1, Math.floor(h / lineH))));
+            if (sub.labelEl) {
+                sub.labelEl.classList.toggle('wm-sub-hidden', hidden);
             }
-
-            labels.push({ el: section.labelEl, top: top, h: labelHeight(section) });
         }
 
-        // Titles pushed apart so none overlap (a wrapped one pushes the next down),
-        // and kept inside the article block
-        labels.forEach(function (item, k) {
-            if (k > 0 && item.top < labels[k - 1].top + labels[k - 1].h) {
-                item.top = labels[k - 1].top + labels[k - 1].h;
-            }
+        sections.forEach(function (section) {
+            section.expanded = false;
+            section.subs.forEach(function (sub) {
+                setSubHidden(sub, true);
+            });
         });
 
-        for (var j = labels.length - 1; j >= 0; j--) {
-            var limit = j === labels.length - 1 ? articleH - labels[j].h : labels[j + 1].top - labels[j].h;
+        // What gets a tick: each article section, the one being read as its pieces
+        for (var i = 0; i < articleCount; i++) {
+            var section = sections[i];
+            var secEnd = i + 1 < articleCount ? sections[i + 1].y0 : articleEnd;
 
-            if (labels[j].top > limit) {
-                labels[j].top = limit;
+            section.expanded = i === currentIndex && section.subs.length > 0;
+
+            if (section.expanded) {
+                nodes.push({ section: i, sub: null, y0: section.y0, y1: Math.max(section.y0, section.subs[0].y0), tick: section.tick, label: section.labelEl });
+
+                section.subs.forEach(function (sub) {
+                    setSubHidden(sub, false);
+                    nodes.push({ section: i, sub: sub, y0: sub.y0, y1: sub.y1, tick: sub.tick, label: sub.labelEl });
+                });
+            } else {
+                nodes.push({ section: i, sub: null, y0: section.y0, y1: secEnd, tick: section.tick, label: section.labelEl });
             }
         }
 
-        labels.forEach(function (item) {
-            if (item.el) {
-                item.el.style.top = Math.max(0, Math.round(item.top)) + 'px';
+        var n = nodes.length;
+        var tickMin = Math.max(1, Math.min(5, Math.floor(articleH / n)));
+        var minH = Math.ceil(lineH) + 2;
+        var remaining = articleH - n * tickMin;
+
+        nodes.forEach(function (node) {
+            node.len = Math.max(0, node.y1 - node.y0);
+            node.labeled = false;
+        });
+
+        if (labelsOn) {
+            var distance = function (node) {
+                var d = Math.abs(node.section - currentIndex);
+
+                return d === 0 ? 0 : (d === 1 ? 1 : 2);
+            };
+
+            nodes.slice().sort(function (a, b) {
+                return distance(a) - distance(b) || b.len - a.len;
+            }).forEach(function (node) {
+                if (minH - tickMin <= remaining) {
+                    node.labeled = true;
+                    remaining -= minH - tickMin;
+                }
+            });
+        }
+
+        var base = 0;
+        var sumLen = 0;
+
+        nodes.forEach(function (node) {
+            base += node.labeled ? minH : tickMin;
+            sumLen += node.len;
+        });
+
+        var leftover = Math.max(0, articleH - base);
+        var y = 0;
+
+        nodes.forEach(function (node) {
+            var h = (node.labeled ? minH : tickMin) + (sumLen > 0 ? leftover * node.len / sumLen : leftover / n);
+
+            node.top = y;
+            node.h = h;
+            y += h;
+
+            if (node.tick) {
+                node.tick.style.top = Math.round(node.top * 10) / 10 + 'px';
+                node.tick.style.height = Math.round(h * 10) / 10 + 'px';
+                node.tick.__node = node;
+            }
+
+            if (node.label) {
+                node.label.__node = node;
+                node.label.classList.toggle('wm-dropped', !node.labeled);
+                node.label.style.top = Math.round(node.top) + 'px';
+                // Lines that fit in the node's own height, never fewer than one
+                node.label.style.setProperty('--wm-lines', String(Math.max(1, Math.floor(h / lineH))));
             }
         });
 
         if (hasMeta) {
-            var y = articleH + DIVIDER_GAP;
+            var my = articleH + DIVIDER_GAP;
 
-            outline.groupEl.style.top = Math.round(y) + 'px';
-            y += DIVIDER_GAP;
+            outline.groupEl.style.top = Math.round(my) + 'px';
+            my += DIVIDER_GAP;
 
             for (var k2 = outline.metaFrom; k2 < sections.length; k2++) {
                 var meta = sections[k2];
                 var mh = labelHeight(meta);
+                var mnode = { section: k2, sub: null, y0: meta.y0, y1: meta.y1, tick: meta.tick, label: meta.labelEl, labeled: true, top: my, h: mh };
 
                 if (meta.tick) {
-                    meta.tick.style.top = Math.round(y) + 'px';
+                    meta.tick.style.top = Math.round(my) + 'px';
                     meta.tick.style.height = mh + 'px';
+                    meta.tick.__node = mnode;
                 }
 
                 if (meta.labelEl) {
-                    meta.labelEl.style.top = Math.round(y) + 'px';
+                    meta.labelEl.style.top = Math.round(my) + 'px';
+                    meta.labelEl.classList.remove('wm-dropped');
+                    meta.labelEl.__node = mnode;
                 }
 
-                y += mh + 2;
+                nodes.push(mnode);
+                my += mh + 2;
             }
         }
+
+        outline.nodes = nodes;
     }
 
     // Titles sit beside their ticks. They only show
@@ -1299,31 +1394,49 @@ html.skin-theme-clientpref-night #wm-keys {
             index = sections.length - 1;
         }
 
-        sections.forEach(function (section, i) {
-            if (!section.tick) {
-                return;
-            }
+        var changed = index !== currentIndex;
 
-            var span = section.y1 - section.y0;
-            var p = span > 0 ? Math.min(1, Math.max(0, (line - section.y0) / span)) : (line >= section.y0 ? 1 : 0);
-            var pct = Math.round(p * 1000) / 10 + '%';
-
-            if (force || section.tick.__wmP !== pct) {
-                section.tick.__wmP = pct;
-                section.tick.style.setProperty('--p', pct);
-            }
-
-            section.tick.classList.toggle('is-current', i === index);
-
-            if (section.labelEl) {
-                section.labelEl.classList.toggle('is-current', i === index);
-            }
-        });
-
-        if (index !== currentIndex || force) {
+        if (changed || force) {
             currentIndex = index;
             updateHandleLabel();
         }
+
+        // The section being read opens out into its subsections (and the rest shrink to fit)
+        if (changed && outline.nodes) {
+            layoutRailSlots();
+        }
+
+        var current = sections[index];
+        var curSub = -1;
+
+        current.subs.forEach(function (sub, k) {
+            if (sub.y0 <= probe) {
+                curSub = k;
+            }
+        });
+
+        (outline.nodes || []).forEach(function (node) {
+            if (!node.tick) {
+                return;
+            }
+
+            var span = node.y1 - node.y0;
+            var p = span > 0 ? Math.min(1, Math.max(0, (line - node.y0) / span)) : (line >= node.y0 ? 1 : 0);
+            var pct = Math.round(p * 1000) / 10 + '%';
+            var isCurrent = node.section === index &&
+                (node.sub ? current.subs[curSub] === node.sub : (!current.expanded || curSub < 0));
+
+            if (force || node.tick.__wmP !== pct) {
+                node.tick.__wmP = pct;
+                node.tick.style.setProperty('--p', pct);
+            }
+
+            node.tick.classList.toggle('is-current', isCurrent);
+
+            if (node.label) {
+                node.label.classList.toggle('is-current', isCurrent);
+            }
+        });
     }
 
     function updateHandleLabel() {
@@ -1365,6 +1478,24 @@ html.skin-theme-clientpref-night #wm-keys {
         }
     }
 
+    function goToSub(sub, options) {
+        window.scrollTo({ top: Math.max(0, sub.y0 - SCROLL_OFFSET_PX), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+
+        try {
+            history.replaceState(null, '', '#' + encodeURIComponent(sub.id));
+        } catch (e) {
+            /* history unavailable — the jump itself still works */
+        }
+
+        if (options && options.focus && sub.el && sub.el.focus) {
+            if (!sub.el.hasAttribute('tabindex')) {
+                sub.el.setAttribute('tabindex', '-1');
+            }
+
+            sub.el.focus({ preventScroll: true });
+        }
+    }
+
     function stepSection(direction) {
         if (!sections.length) {
             return;
@@ -1387,16 +1518,31 @@ html.skin-theme-clientpref-night #wm-keys {
 
     /* ── Outline: the rail ──────────────────────────────────────────────────── */
 
-    function showTip(index) {
-        var section = sections[index];
+    function nodeOfSection(index) {
+        var found = null;
 
-        if (!outline.tip || !section || !section.tick) {
+        (outline.nodes || []).forEach(function (node) {
+            if (!found && node.section === index && !node.sub) {
+                found = node;
+            }
+        });
+
+        return found;
+    }
+
+    // The hover title for a tick. Not needed where its title is already printed beside it.
+    function showTip(node) {
+        if (!outline.tip || !node || !node.tick) {
             return;
         }
 
-        var rect = section.tick.getBoundingClientRect();
+        if (document.documentElement.classList.contains('wm-labels-on') && node.labeled) {
+            return;
+        }
 
-        outline.tip.textContent = section.label;
+        var rect = node.tick.getBoundingClientRect();
+
+        outline.tip.textContent = node.sub ? node.sub.label : sections[node.section].label;
         outline.tip.style.display = 'block';
         outline.tip.style.top = Math.max(56, Math.min(window.innerHeight - 40, rect.top + Math.min(rect.height, 24) / 2 - 14)) + 'px';
     }
@@ -1469,6 +1615,21 @@ html.skin-theme-clientpref-night #wm-keys {
             label.classList.toggle('is-meta', !!section.meta);
             ticks.appendChild(label);
 
+            if (!section.meta) {
+                section.subs.forEach(function (sub) {
+                    var subTick = document.createElement('div');
+                    var subLabel = document.createElement('div');
+
+                    subTick.className = 'wm-tick wm-sub wm-sub-hidden';
+                    subLabel.className = 'wm-tick-label wm-sub wm-sub-hidden';
+                    subLabel.textContent = sub.label;
+                    sub.tick = subTick;
+                    sub.labelEl = subLabel;
+                    ticks.appendChild(subTick);
+                    ticks.appendChild(subLabel);
+                });
+            }
+
             if (index === outline.metaFrom) {
                 var group = document.createElement('div');
 
@@ -1488,10 +1649,10 @@ html.skin-theme-clientpref-night #wm-keys {
         outline.ticks = ticks;
         outline.tip = tip;
 
-        function tickIndex(event) {
-            var tick = event.target.closest ? event.target.closest('.wm-tick, .wm-tick-label') : null;
+        function tickNode(event) {
+            var el = event.target.closest ? event.target.closest('.wm-tick, .wm-tick-label') : null;
 
-            return tick ? parseInt(tick.dataset.index, 10) : -1;
+            return (el && el.__node) || null;
         }
 
         // Moving onto the back-matter block expands it into the full outline
@@ -1516,12 +1677,12 @@ html.skin-theme-clientpref-night #wm-keys {
         }
 
         ticks.addEventListener('mouseover', function (event) {
-            var index = tickIndex(event);
-            var onMeta = (index >= 0 && !!sections[index].meta) ||
+            var node = tickNode(event);
+            var onMeta = (!!node && !!sections[node.section].meta) ||
                 (!!event.target.closest && !!event.target.closest('.wm-tick-group'));
 
-            if (index >= 0) {
-                showTip(index);
+            if (node) {
+                showTip(node);
             }
 
             setOverMeta(onMeta);
@@ -1531,15 +1692,21 @@ html.skin-theme-clientpref-night #wm-keys {
             setOverMeta(false);
         });
         ticks.addEventListener('click', function (event) {
-            var index = tickIndex(event);
+            var node = tickNode(event);
 
-            if (index >= 0) {
-                goToSection(index);
+            if (!node) {
+                return;
+            }
+
+            if (node.sub) {
+                goToSub(node.sub);
+            } else {
+                goToSection(node.section);
             }
         });
 
         handle.addEventListener('focus', function () {
-            showTip(currentIndex);
+            showTip(nodeOfSection(currentIndex));
         });
         handle.addEventListener('blur', hideTip);
         // Where the outline fits beside the text, the button pins it; otherwise it
