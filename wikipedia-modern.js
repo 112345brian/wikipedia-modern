@@ -259,6 +259,11 @@
             '    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027));',
             '    color: var(--color-progressive, #36c);',
             '}',
+            /* ── Quieter active TOC item: left rule instead of a solid fill ───────── */
+            'html .vector-toc .vector-toc-list-item-active > .vector-toc-link {',
+            '    background-color: transparent !important;',
+            '    box-shadow: inset 2px 0 0 var(--color-progressive, #36c);',
+            '}',
             /* ── Dark-mode overrides for fixed UI ──────────────────────────────── */
             'html.skin-theme-clientpref-night #wm-back-to-top {',
             '    background: #1a1a1a;',
