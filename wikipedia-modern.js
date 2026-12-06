@@ -732,7 +732,7 @@ ol.references > li.wm-ref-enhanced {
 
 /* the back-links sit top right, so only the title line keeps clear of them */
 .wm-ref-title {
-    padding-right: 4.4rem;
+    padding-right: 6rem;
 }
 
 ol.references > li.wm-ref-enhanced > .reference-text {
@@ -757,10 +757,21 @@ ol.references > li.wm-ref-enhanced.wm-ref-open > .reference-text {
     font-weight: 560;
     line-height: 1.35;
     overflow-wrap: anywhere;
+    color: var(--color-emphasized, var(--color-base, #202122));
 }
 
-span.wm-ref-title {
-    color: var(--color-emphasized, var(--color-base, #202122));
+/* one title colour; a quiet underline marks the ones that link out */
+a.wm-ref-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: var(--border-color-base, #a2a9b1);
+}
+
+a.wm-ref-title:hover,
+a.wm-ref-title:focus-visible {
+    color: var(--color-progressive, #36c);
+    text-decoration-color: currentColor;
 }
 
 .wm-ref-flag {
@@ -799,9 +810,12 @@ span.wm-ref-title {
 }
 
 
-.wm-ref-empty {
-    opacity: 0.35;
-}
+/* no placeholder cells: a missing author lets the publication take its column */
+.wm-ref-au { grid-column: 1; }
+.wm-ref-pub { grid-column: 2; }
+.wm-ref-yr { grid-column: 3; }
+.wm-ref-pp { grid-column: 4; }
+.wm-ref-meta.wm-no-au > .wm-ref-pub { grid-column: 1 / 3; }
 
 .wm-ref-foot {
     display: flex;
@@ -809,7 +823,7 @@ span.wm-ref-title {
     align-items: baseline;
     gap: 0.1rem 0.6rem;
     margin-top: 0.15rem;
-    font-size: 0.88em;
+    font-size: 0.8125rem;
     color: var(--color-subtle, #54595d);
 }
 
@@ -862,16 +876,6 @@ ol.references > li:hover .wm-ref-more,
         row-gap: 0.1rem;
     }
 
-    .wm-ref-pub,
-    .wm-ref-pp {
-        grid-column: 1 / -1;
-    }
-
-    .wm-ref-au { grid-row: 1; }
-    .wm-ref-yr { grid-row: 1; grid-column: 2; }
-    .wm-ref-pub { grid-row: 2; }
-    .wm-ref-pp { grid-row: 3; }
-
     .wm-ref-more {
         position: static;
         margin-left: auto;
@@ -886,6 +890,11 @@ ol.references > li:hover .wm-ref-more,
         top: 0.3rem;
         max-width: none;
     }
+
+    .wm-ref-au { grid-row: 1; grid-column: 1; }
+    .wm-ref-yr { grid-row: 1; grid-column: 2; }
+    .wm-ref-pub, .wm-ref-meta.wm-no-au > .wm-ref-pub { grid-row: 2; grid-column: 1 / -1; }
+    .wm-ref-pp { grid-row: 3; grid-column: 1 / -1; }
 }
 `;
 
@@ -2889,15 +2898,26 @@ ol.references > li:hover .wm-ref-more,
         detail.className = 'wm-ref-meta';
 
         cells.forEach(function (cell) {
-            var item = document.createElement('span');
+            var item;
 
-            item.className = 'wm-ref-' + cell[0] + (cell[1] ? '' : ' wm-ref-empty');
-            item.textContent = cell[1] || '–';
+            if (!cell[1]) {
+                return;
+            }
+
+            item = document.createElement('span');
+            item.className = 'wm-ref-' + cell[0];
+            item.textContent = cell[1];
             item.title = cell[1];
             detail.appendChild(item);
         });
 
-        card.appendChild(detail);
+        if (!refAuthors(data)) {
+            detail.classList.add('wm-no-au');
+        }
+
+        if (detail.children.length) {
+            card.appendChild(detail);
+        }
 
         foot = document.createElement('span');
         foot.className = 'wm-ref-foot';
@@ -2980,6 +3000,58 @@ ol.references > li:hover .wm-ref-more,
         });
     }
 
+    // In-text citation markers: "[80][77][81]" is visual static, so drop the
+    // brackets (the link, id and href are untouched); CSS separates runs.
+    function quietCitations(root) {
+        root.querySelectorAll('sup.reference > a').forEach(function (a) {
+            var m = /^\[(.+)\]$/.exec(a.textContent);
+
+            if (m && !a.children.length) {
+                a.textContent = m[1];
+            }
+        });
+    }
+
+    // Inline maintenance tags: label each with its own text, keep it glued to
+    // the word before it, and make it reachable from the keyboard.
+    function tagKind(text) {
+        if (/dubious|disputed|failed|unreliable|original research|neutrality|promotional/i.test(text)) {
+            return 'warn';
+        }
+        if (/page|volume|issue|pages|specify/i.test(text)) {
+            return 'page';
+        }
+        if (/citation|source|verification|attribution|full citation/i.test(text)) {
+            return 'cite';
+        }
+        return 'other';
+    }
+
+    function enhanceInlineTags(root) {
+        root.querySelectorAll('sup.Inline-Template').forEach(function (sup) {
+            var label = (sup.textContent || '').replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim();
+            var prev = sup.previousSibling;
+
+            if (!label || sup.dataset.wmTag) {
+                return;
+            }
+
+            sup.dataset.wmTag = label;
+            sup.dataset.wmKind = tagKind(label);
+            sup.setAttribute('role', 'note');
+
+            if (!sup.querySelector('a[href]')) {
+                sup.tabIndex = 0;
+                sup.setAttribute('aria-label', label);
+            }
+
+            // word joiner: no line break between the word and the badge
+            if (!prev || prev.nodeType !== 3 || !/\u2060$/.test(prev.nodeValue)) {
+                sup.parentNode.insertBefore(document.createTextNode('\u2060'), sup);
+            }
+        });
+    }
+
     function init() {
         var root = getArticleRoot();
 
@@ -3002,6 +3074,8 @@ ol.references > li:hover .wm-ref-more,
         addReadingTime(minutes);
         addHeadingCopyLinks(root);
         enhanceReferences(root);
+        quietCitations(root);
+        enhanceInlineTags(root);
         buildOutline(root);
         addArticleEnd(root, minutes);
         layoutOutline();
