@@ -937,7 +937,7 @@ ol.references > li:hover .wm-ref-more,
    their link by a thin leader line, so they never cover text */
 .wm-card-margin {
     max-width: none;
-    border-radius: 6px;
+    border-radius: 12px;
 }
 .rt-tooltip.wm-card-margin .rt-tail {
     display: none;
@@ -977,18 +977,22 @@ ol.references > li:hover .wm-ref-more,
 .mwe-popups.wm-card-margin .mwe-popups-extract::after {
     display: none;
 }
-/* The picture is rounded: a portrait one stands to the right of the text, a landscape
-   one runs along the top (Popups marks which it is with is-tall / is-not-tall) */
+/* The picture runs to the card's edge (the card's own rounded corners clip it), with no
+   outline of its own: a portrait one stands to the right of the text, a landscape one runs
+   along the top (Popups marks which it is with is-tall / is-not-tall) */
 .mwe-popups.wm-card-margin .mwe-popups-discreet {
-    border-radius: 12px;
-    overflow: hidden;
+    margin: 0;
+    display: block;
 }
 .mwe-popups.wm-card-margin .mwe-popups-thumbnail,
 .mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet .mwe-popups-thumbnail,
 .mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
+    display: block;
     width: 100%;
     height: auto;
-    border-radius: 12px;
+    border-radius: 0;
+    outline: 0;
+    object-fit: cover;
 }
 .mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-container {
     flex-direction: row;
@@ -996,10 +1000,10 @@ ol.references > li:hover .wm-ref-more,
 .mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet {
     order: 1;
     flex: 0 0 11rem;
-    margin: 16px 16px 16px 0;
 }
 .mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-thumbnail {
-    max-height: 15rem;
+    height: 100%;
+    min-height: 12rem;
 }
 .mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-container {
     flex-direction: column;
@@ -1007,14 +1011,9 @@ ol.references > li:hover .wm-ref-more,
 .mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-discreet {
     order: 0;
     flex: none;
-    margin: 16px 16px 0;
 }
 .mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
     max-height: 14rem;
-    object-fit: cover;
-}
-.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-discreet + .mwe-popups-extract {
-    margin-top: 12px;
 }
 .wm-card-margin.rt-fade-in-up,
 .wm-card-margin.rt-fade-in-down,
