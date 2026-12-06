@@ -97,6 +97,46 @@
         return storageGet(STORAGE_TOC_COL) === '1';
     }
 
+    // Reading-line anchor: resizing or collapsing the TOC changes the content
+    // column's width, which reflows the text and would shift whatever the user
+    // is reading. We remember the block at the top of the viewport and, after the
+    // change, scroll by however far it moved so it stays on the same screen line.
+    // Tradeoff: text still reflows (we reclaim the space), but the reading line holds.
+    var ANCHOR_SELECTOR = 'p, li, h2, h3, h4, h5, h6, dd, dt, blockquote';
+
+    function captureReadingAnchor() {
+        var container = document.querySelector('.mw-content-container') || document.body;
+        var rect = container.getBoundingClientRect();
+        var x = Math.min(window.innerWidth - 1, Math.max(0, rect.left + rect.width / 2));
+        var node = document.elementFromPoint(x, 24);
+        var el = node && node.closest ? node.closest(ANCHOR_SELECTOR) : null;
+
+        if (!el || !container.contains(el)) {
+            return null;
+        }
+
+        return { el: el, top: el.getBoundingClientRect().top };
+    }
+
+    function restoreReadingAnchor(anchor) {
+        if (!anchor || !anchor.el.isConnected) {
+            return;
+        }
+
+        var delta = anchor.el.getBoundingClientRect().top - anchor.top;
+
+        if (Math.abs(delta) >= 1) {
+            window.scrollTo({ top: window.scrollY + delta, behavior: 'instant' });
+        }
+    }
+
+    function withReadingAnchor(change) {
+        var anchor = captureReadingAnchor();
+
+        change();
+        restoreReadingAnchor(anchor);
+    }
+
     function applyTocWidth(remStr) {
         document.documentElement.style.setProperty('--wm-toc-width', remStr);
     }
@@ -729,7 +769,9 @@
 
         function toggle() {
             var nowCollapsed = !document.documentElement.classList.contains('wm-toc-collapsed');
-            applyTocCollapsed(nowCollapsed, arrow);
+            withReadingAnchor(function () {
+                applyTocCollapsed(nowCollapsed, arrow);
+            });
             positionTocElements();
         }
 
@@ -772,7 +814,9 @@
         function setWidthPx(px, persist) {
             var clamped = Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, px));
 
-            applyTocWidth((clamped / getRem()).toFixed(2) + 'rem');
+            withReadingAnchor(function () {
+                applyTocWidth((clamped / getRem()).toFixed(2) + 'rem');
+            });
             positionTocElements();
 
             if (persist) {
