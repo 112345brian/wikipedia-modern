@@ -1418,6 +1418,157 @@ html.skin-theme-clientpref-night #wm-keys {
         activeLink.scrollIntoView({ block: 'nearest' });
     }
 
+    // MediaWiki normally marks the TOC entry for the section being read. Where it does
+    // not (no scrollspy, blocked module, saved page), an IntersectionObserver takes over:
+    // it is switched on only after the reader has moved through a section and MediaWiki
+    // has changed nothing, and switched off again if MediaWiki's own marking appears.
+    var FALLBACK_WAIT_MS = 700;
+    var tocObserver = null;
+    var tocFallbackOn = false;
+    var tocForeignChanges = 0;
+    var tocActiveId;
+
+    function tocLinkFor(id) {
+        var links = document.querySelectorAll('#vector-toc a.vector-toc-link');
+
+        for (var i = 0; i < links.length; i++) {
+            var href = links[i].getAttribute('href') || '';
+            var target = href.charAt(0) === '#' ? href.slice(1) : '';
+
+            try {
+                target = decodeURIComponent(target);
+            } catch (e) {
+                /* keep the raw fragment */
+            }
+
+            if (target === id) {
+                return links[i];
+            }
+        }
+
+        return null;
+    }
+
+    function markTocActive(id) {
+        var toc = document.getElementById('vector-toc');
+        // Above the first heading the active entry is the first one, "(Top)"
+        var link = id ? tocLinkFor(id) : (toc && toc.querySelector('a.vector-toc-link'));
+
+        if (!toc) {
+            return;
+        }
+
+        Array.prototype.forEach.call(toc.querySelectorAll('.vector-toc-list-item-active, .vector-toc-level-1-active'), function (li) {
+            li.classList.remove('vector-toc-list-item-active', 'vector-toc-level-1-active');
+        });
+
+        var item = link && link.closest('li');
+
+        if (item) {
+            item.classList.add('vector-toc-list-item-active');
+
+            var top = item;
+
+            while (top.parentElement && top.parentElement.closest && top.parentElement.closest('li.vector-toc-list-item')) {
+                top = top.parentElement.closest('li.vector-toc-list-item');
+            }
+
+            top.classList.add('vector-toc-level-1-active');
+        }
+
+        // Our own writes are not evidence that MediaWiki tracks the scroll
+        if (tocObserver) {
+            tocObserver.takeRecords();
+        }
+
+        if (outlineOpen) {
+            centerActiveTocItem();
+        }
+    }
+
+    function watchSectionsForToc() {
+        if (typeof IntersectionObserver === 'undefined' || !document.getElementById('vector-toc')) {
+            return;
+        }
+
+        var headings = [];
+        var reached = {};
+        var enableTimer = 0;
+
+        Array.prototype.forEach.call(document.querySelectorAll(ARTICLE_SELECTOR + ' h2, ' + ARTICLE_SELECTOR + ' h3, ' + ARTICLE_SELECTOR + ' h4'), function (heading) {
+            var id = getHeadingId(heading);
+
+            if (id && tocLinkFor(id)) {
+                headings.push({ id: id, el: heading });
+            }
+        });
+
+        if (!headings.length) {
+            return;
+        }
+
+        function currentId() {
+            var id = null;
+
+            headings.forEach(function (h) {
+                if (reached[h.id]) {
+                    id = h.id;
+                }
+            });
+
+            return id;
+        }
+
+        function evaluate() {
+            var id = currentId();
+
+            if (id === tocActiveId) {
+                return;
+            }
+
+            tocActiveId = id;
+
+            if (tocFallbackOn) {
+                markTocActive(id);
+                return;
+            }
+
+            if (!enableTimer) {
+                // Count only what MediaWiki does from here on, not its setup at load
+                tocForeignChanges = 0;
+                enableTimer = window.setTimeout(function () {
+                    enableTimer = 0;
+
+                    if (!tocForeignChanges) {
+                        tocFallbackOn = true;
+                        markTocActive(tocActiveId);
+                    }
+                }, FALLBACK_WAIT_MS);
+            }
+        }
+
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                var bounds = entry.rootBounds;
+                var line = bounds ? bounds.bottom : window.innerHeight * 0.3;
+                var id = entry.target.__wmId;
+
+                // The root reaches far above the viewport, so a heading is "intersecting" from the
+                // moment it comes up into the top 30% and stays so after it scrolls away; a jump
+                // across several headings therefore still reports each of them.
+                // Reached = its top is above the lower edge of that band
+                reached[id] = entry.boundingClientRect.top < line;
+            });
+
+            evaluate();
+        }, { rootMargin: '1000000px 0px -70% 0px', threshold: [0, 1] });
+
+        headings.forEach(function (h) {
+            h.el.__wmId = h.id;
+            io.observe(h.el);
+        });
+    }
+
     function improveTocTracking() {
         var toc = document.getElementById('vector-toc');
 
@@ -1426,7 +1577,16 @@ html.skin-theme-clientpref-night #wm-keys {
         }
 
         var scheduled = false;
-        var observer = new MutationObserver(function () {
+
+        tocObserver = new MutationObserver(function () {
+            // Anything reaching here was not written by us (we flush our own records)
+            tocForeignChanges++;
+
+            if (tocFallbackOn) {
+                // MediaWiki is tracking after all: step aside
+                tocFallbackOn = false;
+            }
+
             if (scheduled) {
                 return;
             }
@@ -1441,11 +1601,13 @@ html.skin-theme-clientpref-night #wm-keys {
             });
         });
 
-        observer.observe(toc, {
+        tocObserver.observe(toc, {
             attributes: true,
             attributeFilter: ['class'],
             subtree: true
         });
+
+        watchSectionsForToc();
     }
 
     /* ── Panel drag-to-resize ───────────────────────────────────────────────── */
