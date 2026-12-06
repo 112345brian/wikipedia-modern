@@ -1070,7 +1070,7 @@ ol.references > li:hover .wm-ref-more,
     /* ── Keyboard: t [ ] Home / ? ───────────────────────────────────────────── */
 
     var KEY_HELP = [
-        ['t', 'Open or close the outline'],
+        ['t', 'Open or close the contents'],
         ['[', 'Previous section'],
         [']', 'Next section'],
         ['Home', 'Top of the article'],
@@ -1625,8 +1625,8 @@ ol.references > li:hover .wm-ref-more,
 
         var label = sections[currentIndex].label;
 
-        outline.handle.setAttribute('aria-label', 'Article outline. Now reading: ' + label);
-        outline.handle.title = 'Outline (t) · ' + label;
+        outline.handle.setAttribute('aria-label', 'Contents. Now reading: ' + label);
+        outline.handle.title = 'Contents (t) · ' + label;
     }
 
     function goToSection(index, options) {
@@ -1759,7 +1759,7 @@ ol.references > li:hover .wm-ref-more,
         var tip = document.createElement('div');
 
         nav.id = 'wm-outline';
-        nav.setAttribute('aria-label', 'Article outline');
+        nav.setAttribute('aria-label', 'Contents');
 
         handle.type = 'button';
         handle.className = 'wm-outline-handle';
@@ -2394,7 +2394,7 @@ ol.references > li:hover .wm-ref-more,
         handle.id = 'wm-toc-resizer';
         handle.setAttribute('role', 'separator');
         handle.setAttribute('aria-orientation', 'vertical');
-        handle.setAttribute('aria-label', 'Resize outline');
+        handle.setAttribute('aria-label', 'Resize contents');
         handle.setAttribute('aria-valuemin', String(MIN_TOC_PX));
         handle.setAttribute('aria-valuemax', String(MAX_TOC_PX));
         handle.setAttribute('aria-valuenow', String(Math.round(DEFAULT_TOC_REM * getRem())));
@@ -2528,7 +2528,7 @@ ol.references > li:hover .wm-ref-more,
 
         button.setAttribute('aria-pressed', outlinePinned ? 'true' : 'false');
         button.textContent = outlinePinned ? '‹' : '›';
-        button.title = outlinePinned ? 'Unpin the outline (collapse to the rail)' : 'Pin the outline beside the text';
+        button.title = outlinePinned ? 'Unpin the contents (collapse to the rail)' : 'Pin the contents beside the text';
         button.setAttribute('aria-label', button.title);
     }
 
