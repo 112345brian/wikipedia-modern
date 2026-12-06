@@ -380,6 +380,24 @@ html.skin-theme-clientpref-night #wm-keys {
     html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active > .vector-toc-link {
         color: #7ba4ff;
     }
+    /* Back matter in the titled panel: its own short list under a heading */
+    html.wm-roomy-vector-toc .vector-toc .wm-toc-group {
+        border-top: 1px solid var(--border-color-subtle, #eaecf0);
+        color: var(--color-subtle, #54595d);
+        font: 600 0.625rem/1.2 ${FONT_STACK};
+        letter-spacing: 0.07em;
+        list-style: none;
+        margin: 0.75rem 0.5rem 0.2rem;
+        opacity: 0.75;
+        padding-top: 0.6rem;
+        text-transform: uppercase;
+    }
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .wm-toc-group {
+        border-top-color: #343434;
+    }
+    html.wm-roomy-vector-toc .vector-toc .wm-toc-meta > .vector-toc-link {
+        font-size: 0.8125rem;
+    }
     /* Pin / unpin, in the panel header (only where pinning fits) */
     #wm-toc-pin {
         background: transparent;
@@ -545,6 +563,60 @@ html.skin-theme-clientpref-night #wm-keys {
         left: 10px;
         width: 7px;
     }
+    /* Section titles beside the ticks: all of them, quietly; the current one stands out */
+    .wm-tick-label {
+        color: var(--color-base, #202122);
+        cursor: pointer;
+        display: none;
+        font: 500 0.8125rem/18px ${FONT_STACK};
+        left: 40px;
+        max-width: var(--wm-label-w, 12rem);
+        opacity: 0.45;
+        overflow: hidden;
+        position: absolute;
+        text-overflow: ellipsis;
+        transition: opacity 120ms ease;
+        white-space: nowrap;
+    }
+    html.wm-labels-on .wm-tick-label {
+        display: block;
+    }
+    .wm-tick-group {
+        color: var(--color-subtle, #54595d);
+        display: none;
+        font: 600 0.625rem/18px ${FONT_STACK};
+        left: 40px;
+        letter-spacing: 0.07em;
+        opacity: 0.6;
+        pointer-events: none;
+        position: absolute;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    html.wm-labels-on .wm-tick-group {
+        display: block;
+    }
+    .wm-tick-label.is-meta {
+        font-size: 0.75rem;
+    }
+    /* Back matter is a separate stretch of the rail: its own block with a heading, and quieter ticks */
+    .wm-tick.is-meta::before {
+        opacity: 0.6;
+    }
+    html.wm-labels-on #wm-outline-tip {
+        display: none !important;
+    }
+    .wm-tick-label:hover {
+        opacity: 1;
+    }
+    .wm-tick-label.is-current {
+        color: var(--color-progressive, #36c);
+        font-weight: 600;
+        opacity: 1;
+    }
+    html.skin-theme-clientpref-night .wm-tick-label.is-current {
+        color: #7ba4ff;
+    }
     #wm-outline-tip {
         background: var(--background-color-base, #fff);
         border: 1px solid var(--border-color-subtle, #eaecf0);
@@ -610,6 +682,7 @@ html.skin-theme-clientpref-night #wm-keys {
 
 @media (prefers-reduced-motion: reduce) {
     .wm-copy-heading-link,
+    .wm-tick-label,
     .wm-tick::before,
     #wm-toc-resizer::after {
         transition: none;
@@ -960,6 +1033,26 @@ html.skin-theme-clientpref-night #wm-keys {
     }
 
     // Level-2 headings define the sections; section 0 is everything above the first.
+    // "After the article": the sections editors put behind the prose. From the first
+    // of them on, everything is back matter (it is a trailing run, never a middle one).
+    var BACK_MATTER_RE = /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|external_links|sources|works_cited|cited_works|explanatory_notes|general_references|publications|related_(articles|pages))$/i;
+    var BACK_MATTER_LABEL = 'After the article';
+
+    function isBackMatterId(id) {
+        return BACK_MATTER_RE.test(String(id || '').replace(/[\s-]+/g, '_'));
+    }
+
+    // Index of the first back-matter entry in a list of ids, or -1
+    function backMatterStart(ids) {
+        for (var i = 0; i < ids.length; i++) {
+            if (ids[i] && isBackMatterId(ids[i])) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     function collectSections(root) {
         var title = document.querySelector('#firstHeading');
         var list = [{
@@ -1014,15 +1107,115 @@ html.skin-theme-clientpref-night #wm-keys {
         });
         sections.forEach(function (section, index) {
             section.y1 = index + 1 < sections.length ? sections[index + 1].y0 : total;
-
-            if (section.tick) {
-                section.tick.style.top = (section.y0 / total * 100) + '%';
-                section.tick.style.height = (Math.max(0, section.y1 - section.y0) / total * 100) + '%';
-            }
         });
 
         outline.total = total;
+        layoutRailSlots();
+        placeLabels();
         updateOutline(true);
+    }
+
+    // The rail has two blocks. The article is sized by section length, so you can
+    // see where you are in it. The back matter (References can be most of a page)
+    // would swallow the rail if it were sized the same way, so it is its own small
+    // block at the bottom: a heading and one equal slot per entry.
+    function layoutRailSlots() {
+        if (!sections.length || !outline.ticks || !outline.total) {
+            return;
+        }
+
+        var STEP = 18;
+        var GROUP_HEAD = 22;
+        var GROUP_GAP = 14;
+        var height = outline.ticks.clientHeight;
+        var hasMeta = outline.metaFrom > 0 && !!outline.groupEl;
+        var metaCount = hasMeta ? sections.length - outline.metaFrom : 0;
+        var metaBlock = hasMeta ? GROUP_GAP + GROUP_HEAD + metaCount * STEP : 0;
+        var articleH = Math.max(STEP * 3, height - metaBlock);
+        var articleEnd = hasMeta ? sections[outline.metaFrom].y0 : outline.total;
+        var span = Math.max(1, articleEnd);
+        var articleCount = hasMeta ? outline.metaFrom : sections.length;
+        var labels = [];
+
+        for (var i = 0; i < articleCount; i++) {
+            var section = sections[i];
+            var y1 = i + 1 < articleCount ? sections[i + 1].y0 : articleEnd;
+            var top = Math.min(1, section.y0 / span) * articleH;
+            var h = Math.max(0, Math.min(1, y1 / span) * articleH - top);
+
+            if (section.tick) {
+                section.tick.style.top = top + 'px';
+                section.tick.style.height = h + 'px';
+            }
+
+            labels.push({ el: section.labelEl, top: top });
+        }
+
+        // Titles pushed apart so none overlap, and kept inside the article block
+        labels.forEach(function (item, k) {
+            if (k > 0 && item.top < labels[k - 1].top + STEP) {
+                item.top = labels[k - 1].top + STEP;
+            }
+        });
+
+        for (var j = labels.length - 1; j >= 0; j--) {
+            var limit = j === labels.length - 1 ? articleH - STEP : labels[j + 1].top - STEP;
+
+            if (labels[j].top > limit) {
+                labels[j].top = limit;
+            }
+        }
+
+        labels.forEach(function (item) {
+            if (item.el) {
+                item.el.style.top = Math.max(0, Math.round(item.top)) + 'px';
+            }
+        });
+
+        if (hasMeta) {
+            var y = articleH + GROUP_GAP;
+
+            outline.groupEl.style.top = Math.round(y) + 'px';
+            y += GROUP_HEAD;
+
+            for (var m = outline.metaFrom; m < sections.length; m++) {
+                var meta = sections[m];
+
+                if (meta.tick) {
+                    meta.tick.style.top = Math.round(y) + 'px';
+                    meta.tick.style.height = (STEP - 2) + 'px';
+                }
+
+                if (meta.labelEl) {
+                    meta.labelEl.style.top = Math.round(y) + 'px';
+                }
+
+                y += STEP;
+            }
+        }
+    }
+
+    // Titles sit beside their ticks. They only show
+    // where the gutter is wide enough to hold them (and the panel isn't pinned).
+    function placeLabels() {
+        var root = document.documentElement;
+        var content = document.querySelector('.mw-content-container');
+
+        if (!sections.length || !outline.ticks) {
+            return;
+        }
+
+        var room = content ? content.getBoundingClientRect().left - 8 - 40 - OVERLAY_GAP_PX : 0;
+        var show = isRoomy() && !outlinePinned && room >= 90;
+
+        root.classList.toggle('wm-labels-on', show);
+
+        if (!show || !outline.total) {
+            return;
+        }
+
+        root.style.setProperty('--wm-label-w', Math.floor(room) + 'px');
+
     }
 
     function updateOutline(force) {
@@ -1065,6 +1258,10 @@ html.skin-theme-clientpref-night #wm-keys {
             }
 
             section.tick.classList.toggle('is-current', i === index);
+
+            if (section.labelEl) {
+                section.labelEl.classList.toggle('is-current', i === index);
+            }
         });
 
         if (index !== currentIndex || force) {
@@ -1166,6 +1363,15 @@ html.skin-theme-clientpref-night #wm-keys {
             return;
         }
 
+        var metaFrom = backMatterStart(sections.map(function (section) {
+            return section.id;
+        }));
+
+        sections.forEach(function (section, index) {
+            section.meta = metaFrom > 0 && index >= metaFrom;
+        });
+        outline.metaFrom = metaFrom > 0 ? metaFrom : -1;
+
         var nav = document.createElement('nav');
         var handle = document.createElement('button');
         var ticks = document.createElement('div');
@@ -1194,7 +1400,27 @@ html.skin-theme-clientpref-night #wm-keys {
             tick.className = 'wm-tick';
             tick.dataset.index = String(index);
             section.tick = tick;
+            tick.classList.toggle('is-meta', !!section.meta);
+            tick.classList.toggle('is-meta-start', index === outline.metaFrom);
             ticks.appendChild(tick);
+
+            var label = document.createElement('div');
+
+            label.className = 'wm-tick-label';
+            label.dataset.index = String(index);
+            label.textContent = section.label;
+            section.labelEl = label;
+            label.classList.toggle('is-meta', !!section.meta);
+            ticks.appendChild(label);
+
+            if (index === outline.metaFrom) {
+                var group = document.createElement('div');
+
+                group.className = 'wm-tick-group';
+                group.textContent = BACK_MATTER_LABEL;
+                outline.groupEl = group;
+                ticks.appendChild(group);
+            }
         });
 
         nav.appendChild(handle);
@@ -1208,7 +1434,7 @@ html.skin-theme-clientpref-night #wm-keys {
         outline.tip = tip;
 
         function tickIndex(event) {
-            var tick = event.target.closest ? event.target.closest('.wm-tick') : null;
+            var tick = event.target.closest ? event.target.closest('.wm-tick, .wm-tick-label') : null;
 
             return tick ? parseInt(tick.dataset.index, 10) : -1;
         }
@@ -1484,6 +1710,44 @@ html.skin-theme-clientpref-night #wm-keys {
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', placeVectorToc);
+        }
+    }
+
+    // Split Vector's own list: from the first back-matter entry on, mark the entries
+    // and put a heading ahead of them. Safe to run again.
+    function markTocBackMatter() {
+        var toc = document.getElementById('vector-toc');
+
+        if (!toc || toc.querySelector('.wm-toc-group')) {
+            return;
+        }
+
+        var items = Array.prototype.slice.call(toc.querySelectorAll('li.vector-toc-level-1'));
+        var ids = items.map(function (li) {
+            var link = li.querySelector('a.vector-toc-link');
+            var href = link ? (link.getAttribute('href') || '') : '';
+
+            try {
+                return href.charAt(0) === '#' ? decodeURIComponent(href.slice(1)) : '';
+            } catch (e) {
+                return '';
+            }
+        });
+        var from = backMatterStart(ids);
+
+        if (from <= 0) {
+            return;
+        }
+
+        var group = document.createElement('li');
+
+        group.className = 'wm-toc-group';
+        group.setAttribute('aria-hidden', 'true');
+        group.textContent = BACK_MATTER_LABEL;
+        items[from].parentNode.insertBefore(group, items[from]);
+
+        for (var i = from; i < items.length; i++) {
+            items[i].classList.add('wm-toc-meta');
         }
     }
 
@@ -1909,6 +2173,7 @@ html.skin-theme-clientpref-night #wm-keys {
 
         root.classList.toggle('wm-pin-fits', fits);
         updatePinButton();
+        placeLabels();
 
         var rect = panel.getBoundingClientRect();
         var overlay = outlineOpen && !outlinePinned && !!content &&
@@ -2041,6 +2306,7 @@ html.skin-theme-clientpref-night #wm-keys {
         layoutOutline();
         addKeyboardShortcuts();
         keepVectorTocRoomy();
+        markTocBackMatter();
         improveTocTracking();
     }
 
