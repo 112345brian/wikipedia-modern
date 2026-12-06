@@ -72,10 +72,18 @@ html.skin-theme-clientpref-night .vector-sticky-header {
     margin-bottom: 1.2em !important;
 }
 
-/* Cap line length for optimal readability (~70 chars) */
+/* Cap line length for optimal readability (~75 chars at 16.5px).
+   The container stays wider so floated infoboxes/sidebars keep their room;
+   only running text is capped. */
 .mw-body-content,
 .vector-body {
     max-width: 48rem !important;
+}
+
+.mw-body-content p,
+.mw-body-content li,
+.mw-body-content dd {
+    max-width: 35rem !important;
 }
 
 /* Page title — use a nice serif for editorial contrast */
