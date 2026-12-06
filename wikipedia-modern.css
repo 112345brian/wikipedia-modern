@@ -797,6 +797,19 @@ html.skin-theme-clientpref-night .dablink {
     border-color: #343434 !important;
 }
 
+/* Flow boxes (not tables/figures/navboxes) stop at the reading measure like the
+   paragraphs under them; phones keep the full width */
+@media (min-width: 501px) {
+    .mw-body-content .hatnote,
+    .mw-body-content .dablink,
+    .mw-body-content .rellink,
+    .mw-body-content .ambox,
+    .mw-body-content .mbox-small {
+        max-width: 35rem !important;
+        box-sizing: border-box !important;
+    }
+}
+
 
 /* ==========================================================================
    9. NAVBOX / CATEGORIES / REFERENCES
