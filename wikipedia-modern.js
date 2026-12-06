@@ -489,7 +489,22 @@ html.skin-theme-clientpref-night #wm-keys {
         max-height: calc(100vh - 7rem);
         overflow-x: hidden;
         overflow-y: auto;
-        scrollbar-width: thin;
+    }
+    /* Scrolls by wheel/keys, but never draws a scrollbar (or gutter) in the
+       Contents column or the tick rail */
+    html.wm-roomy-vector-toc .vector-column-start,
+    html.wm-roomy-vector-toc .vector-column-start *,
+    html.wm-roomy-vector-toc #wm-outline,
+    html.wm-roomy-vector-toc #wm-outline * {
+        scrollbar-width: none !important;
+    }
+    html.wm-roomy-vector-toc .vector-column-start::-webkit-scrollbar,
+    html.wm-roomy-vector-toc .vector-column-start *::-webkit-scrollbar,
+    html.wm-roomy-vector-toc #wm-outline::-webkit-scrollbar,
+    html.wm-roomy-vector-toc #wm-outline *::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
     }
     html.wm-roomy-vector-toc .vector-toc-contents {
         max-width: 100% !important;
