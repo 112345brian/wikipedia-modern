@@ -321,11 +321,13 @@ html.skin-theme-clientpref-night #wm-keys {
     html.wm-roomy-vector-toc .mw-footer-container {
         box-sizing: border-box;
         grid-column: 2 !important;
-        margin-left: auto !important;
+        /* Centered, but never closer to the left edge than the rail's titles need
+           (11rem), so the section titles fit at every roomy width. */
+        margin-left: max(calc((100% - min(48rem, 100% - 14.5rem)) / 2), 11rem) !important;
         margin-right: auto !important;
         max-width: 48rem !important;
         min-width: 0 !important;
-        width: calc(100% - 7rem) !important;
+        width: min(48rem, calc(100% - 14.5rem)) !important;
     }
 
     /* The titled outline (Vector's own TOC): hidden until opened */
