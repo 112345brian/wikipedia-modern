@@ -933,6 +933,163 @@ ol.references > li:hover .wm-ref-more,
     .wm-ref-pub, .wm-ref-meta.wm-no-au > .wm-ref-pub { grid-row: 2; grid-column: 1 / -1; }
     .wm-ref-pp { grid-row: 3; grid-column: 1 / -1; }
 }
+
+/* Hover cards in the right margin (placed by marginHoverCards): both the citation card
+   (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to
+   their link by a thin leader line, so they never cover text */
+.wm-card-margin {
+    max-width: none;
+    border-radius: 12px;
+}
+html.skin-theme-clientpref-night .mwe-popups.wm-card-margin,
+html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
+    box-shadow: 0 0 0 1px #3b4047, 0 20px 48px 0 rgba(0, 0, 0, 0.8);
+}
+.rt-tooltip.wm-card-margin .rt-tail {
+    display: none;
+}
+.rt-tooltip.wm-card-margin .rt-hoverArea {
+    margin: 0;
+    padding: 0;
+}
+.rt-tooltip.wm-card-margin .rt-scroll,
+.mwe-popups.wm-card-margin .mwe-popups-container {
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+}
+/* Page preview: no pointer notch, the whole extract (no clipping, no fade) and image beside it */
+.mwe-popups.wm-card-margin,
+.mwe-popups.wm-card-margin.flipped-x.mwe-popups-is-tall,
+.mwe-popups.wm-card-margin.flipped-x-y.mwe-popups-is-tall {
+    min-width: 0;
+    min-height: 0;
+}
+.mwe-popups.wm-card-margin .mwe-popups-container {
+    clip-path: none;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: inherit;
+}
+.mwe-popups.wm-card-margin .mwe-popups-extract {
+    float: none;
+    width: auto;
+    height: auto;
+    min-height: 50px;
+    max-height: none;
+    overflow: visible;
+    margin-bottom: 50px;
+    flex: 1 1 auto;
+}
+.mwe-popups.wm-card-margin .mwe-popups-extract::after {
+    display: none;
+}
+/* The picture runs to the card's edge (the card's own rounded corners clip it), with no
+   outline of its own: a portrait one stands to the right of the text, a landscape one runs
+   along the top (Popups marks which it is with is-tall / is-not-tall) */
+.mwe-popups.wm-card-margin .mwe-popups-discreet {
+    margin: 0 !important;
+    display: block;
+}
+.mwe-popups.wm-card-margin .mwe-popups-thumbnail,
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet .mwe-popups-thumbnail,
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    outline: 0;
+    object-fit: cover;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-container {
+    flex-direction: row;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet {
+    order: 1;
+    flex: 0 0 11rem;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-thumbnail {
+    height: 100%;
+    min-height: 12rem;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-container {
+    flex-direction: column;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-discreet {
+    order: 0;
+    flex: none;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
+    max-height: 14rem;
+}
+.wm-card-margin.rt-fade-in-up,
+.wm-card-margin.rt-fade-in-down,
+.wm-card-margin.mwe-popups-fade-in-up,
+.wm-card-margin.mwe-popups-fade-in-down {
+    animation: wm-rt-in 0.18s ease forwards;
+}
+.wm-card-margin.rt-fade-out-up,
+.wm-card-margin.rt-fade-out-down,
+.wm-card-margin.mwe-popups-fade-out-up,
+.wm-card-margin.mwe-popups-fade-out-down {
+    animation: wm-rt-out 0.18s ease forwards;
+}
+.wm-card-dismissed {
+    display: none !important;
+}
+@keyframes wm-rt-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wm-rt-out { from { opacity: 1; } to { opacity: 0; } }
+
+.wm-card-margin > svg.wm-rt-leader,
+.wm-rt-leader {
+    --wm-rt-line: #72777d;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+}
+.mwe-popups.wm-card-margin > svg.wm-rt-leader {
+    overflow: visible;
+}
+html.skin-theme-clientpref-night .wm-rt-leader {
+    --wm-rt-line: #a2a9b1;
+}
+.wm-rt-leader path,
+.wm-rt-leader circle {
+    fill: none;
+}
+.wm-rt-leader .wm-rt-hit {
+    stroke: transparent;
+    stroke-width: 16;
+    pointer-events: stroke;
+}
+.wm-rt-leader .wm-rt-line {
+    stroke: var(--wm-rt-line);
+    stroke-width: 1;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: wm-rt-draw 0.32s 0.04s ease-out backwards;
+}
+.wm-rt-leader .wm-rt-dot {
+    fill: var(--wm-rt-line);
+}
+@keyframes wm-rt-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .wm-card-margin,
+    .wm-card-margin.rt-fade-in-up,
+    .wm-card-margin.rt-fade-in-down,
+    .wm-card-margin.rt-fade-out-up,
+    .wm-card-margin.rt-fade-out-down,
+    .wm-card-margin.mwe-popups-fade-in-up,
+    .wm-card-margin.mwe-popups-fade-in-down,
+    .wm-card-margin.mwe-popups-fade-out-up,
+    .wm-card-margin.mwe-popups-fade-out-down,
+    .wm-rt-leader .wm-rt-line {
+        animation: none;
+    }
+}
 `;
 
         if (!style.parentNode) {
@@ -3128,6 +3285,437 @@ ol.references > li:hover .wm-ref-more,
         });
     }
 
+    /* ── Hover cards in the right margin ─────────────────────────────────────
+       Wikipedia floats two kinds of card over the text being read: the citation card
+       (Reference Tooltips gadget, .rt-tooltip) and the page preview (Popups extension,
+       .mwe-popups). From 1200px, where the margin exists, either is moved beside the
+       paragraph, level with its link, and tied to the link by a thin leader line. The
+       gadgets keep owning show/hide timing and content; this only re-places their element
+       (one code path for both kinds). */
+
+    var MARGIN_CARD_MIN_WIDTH = 1200;
+    var MARGIN_OBSTACLES = [
+        '.infobox', '.infobox_v2', '.infobox_v3', '.sidebar',
+        'figure[typeof~="mw:File/Thumb"]', 'figure[typeof~="mw:File/Frame"]',
+        '.thumb.tright', '.tmulti.tright', '.floatright'
+    ].join(',');
+    var CARD_SELECTOR = '.rt-tooltip, .mwe-popups';
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+
+    var lastLink = null;
+    var lastPoint = null;
+
+    function isCitationCard(card) {
+        return card.classList.contains('rt-tooltip');
+    }
+
+    // The element a card belongs to: the citation or the link the pointer/focus last rested on
+    function cardAnchor(card) {
+        var data;
+        var el;
+
+        if (isCitationCard(card)) {
+            data = window.jQuery && window.jQuery(card).data('tooltip');
+            el = data && data.te && data.te.$element && data.te.$element[0];
+
+            if (!el && card.id) {
+                el = document.getElementById(card.id.replace(/^rt-/, ''));
+            }
+
+            return el || null;
+        }
+
+        return lastLink && document.contains(lastLink) ? lastLink : null;
+    }
+
+    // The client rect of the anchor to hang the line from (the right line of a wrapped link)
+    function anchorRect(anchor) {
+        var rects = Array.prototype.slice.call(anchor.getClientRects()).filter(function (r) {
+            return r.width > 0 && r.height > 0;
+        });
+        var hit;
+
+        if (!rects.length) {
+            return null;
+        }
+
+        if (lastPoint && anchor === lastLink) {
+            hit = rects.filter(function (r) {
+                return lastPoint.y >= r.top - 2 && lastPoint.y <= r.bottom + 2;
+            })[0];
+        }
+
+        return hit || rects[0];
+    }
+
+    // The gap just under the anchor's line of text, where the leader runs
+    function lineGapY(anchor, rect) {
+        var block = anchor.parentElement;
+        var style = getComputedStyle(block);
+        var fontSize = parseFloat(style.fontSize) || 16;
+        var lineHeight = parseFloat(style.lineHeight) || fontSize * 1.5;
+        var center = rect.top + rect.height / 2;
+        var prev = anchor.previousSibling;
+        var range;
+        var rects;
+
+        if (anchor.tagName === 'SUP') {
+            // a raised numeral: take the line from the text beside it
+            center += fontSize * 0.25;
+
+            while (prev && prev.nodeType === 3 && !prev.nodeValue) {
+                prev = prev.previousSibling;
+            }
+
+            if (prev && prev.nodeType === 3) {
+                range = document.createRange();
+                range.setStart(prev, Math.max(0, prev.nodeValue.length - 1));
+                range.setEnd(prev, prev.nodeValue.length);
+                rects = range.getClientRects();
+
+                if (rects.length) {
+                    center = rects[rects.length - 1].top + rects[rects.length - 1].height / 2;
+                }
+            }
+        }
+
+        return Math.max(center + lineHeight / 2, rect.bottom + 2);
+    }
+
+    // The top (viewport coordinates) nearest to `ideal` where a card of height `h` sits
+    // inside the viewport and clear of every obstacle; null when there's no such place.
+    function clearTop(ideal, h, left, right, obstacles) {
+        var gap = 12;
+        var min = 8;
+        var max = window.innerHeight - 8 - h;
+        var blockers = obstacles.filter(function (r) {
+            return r.right > left && r.left < right;
+        });
+        var candidates = [ideal];
+
+        if (max < min) {
+            return null;
+        }
+
+        blockers.forEach(function (r) {
+            candidates.push(r.bottom + gap, r.top - gap - h);
+        });
+
+        candidates = candidates.map(function (t) {
+            return Math.min(Math.max(t, min), max);
+        }).filter(function (t) {
+            return blockers.every(function (r) {
+                return t + h + gap / 2 <= r.top || t >= r.bottom + gap / 2;
+            });
+        }).sort(function (a, b) {
+            return Math.abs(a - ideal) - Math.abs(b - ideal);
+        });
+
+        return candidates.length ? candidates[0] : null;
+    }
+
+    function resetMarginCard(card) {
+        var leader = card.querySelector(':scope > .wm-rt-leader');
+
+        if (card.classList.contains('wm-card-margin')) {
+            card.classList.remove('wm-card-margin');
+        }
+
+        if (card.style.width) {
+            card.style.removeProperty('width');
+        }
+
+        if (leader) {
+            leader.remove();
+        }
+
+        card._wmKey = '';
+    }
+
+    function setStyle(card, prop, value) {
+        if (card.style.getPropertyValue(prop) !== value) {
+            card.style.setProperty(prop, value);
+        }
+    }
+
+    function placeMarginCard(card, root) {
+        var anchor = cardAnchor(card);
+        var rem = getRem();
+        var vw = document.documentElement.clientWidth;
+        var left = root.getBoundingClientRect().right - 11 * rem;
+        var citation = isCitationCard(card);
+        var figVar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wm-margin-fig'));
+        // A citation card lines up with the figures; a page preview takes all the margin
+        var width = citation ? (figVar || 17) * rem : Math.min(vw - 24 - left, 40 * rem);
+        var rect;
+        var obstacles;
+        var h;
+        var top;
+        var gapY;
+        var attachY;
+        var elbowX;
+        var sx;
+        var sy;
+        var d;
+        var key;
+        var leader;
+        var box;
+
+        if (!anchor || anchor.closest(CARD_SELECTOR) || window.innerWidth < MARGIN_CARD_MIN_WIDTH ||
+                width < (citation ? 0 : 17 * rem) || left + width > vw - 8) {
+            return resetMarginCard(card);
+        }
+
+        rect = anchorRect(anchor);
+
+        if (!rect || rect.right > left - 2 || rect.bottom < 0 || rect.top > window.innerHeight) {
+            return resetMarginCard(card);
+        }
+
+        obstacles = Array.prototype.slice.call(document.querySelectorAll(MARGIN_OBSTACLES))
+            .filter(function (el) {
+                return !el.closest(CARD_SELECTOR);
+            })
+            .map(function (el) {
+                return el.getBoundingClientRect();
+            })
+            .filter(function (r) {
+                return r.width > 0 && r.height > 0 && r.left > left - 24;
+            });
+
+        if (!card.classList.contains('wm-card-margin')) {
+            card.classList.add('wm-card-margin');
+        }
+
+        setStyle(card, 'width', width + 'px');
+        h = card.offsetHeight;
+
+        gapY = lineGapY(anchor, rect);
+        top = clearTop(gapY - 22, h, left, left + width, obstacles);
+
+        if (top === null) {
+            // No clear spot beside a margin infobox that fills the viewport: rather than cover
+            // the text, the card rests over the infobox for as long as it's open
+            top = Math.min(Math.max(gapY - 22, 8), Math.max(8, window.innerHeight - 8 - h));
+        }
+
+        setStyle(card, 'left', left + window.pageXOffset + 'px');
+        setStyle(card, 'top', top + window.pageYOffset + 'px');
+        setStyle(card, 'right', 'auto');
+        setStyle(card, 'bottom', 'auto');
+
+        // Land exactly where intended whatever the card's offset parent is
+        box = card.getBoundingClientRect();
+
+        if (Math.abs(box.left - left) > 0.5 || Math.abs(box.top - top) > 0.5) {
+            setStyle(card, 'left', parseFloat(card.style.left) + (left - box.left) + 'px');
+            setStyle(card, 'top', parseFloat(card.style.top) + (top - box.top) + 'px');
+        }
+
+        // Leader: down from the link into the gap under its line, along the gap to the gutter
+        // beside the text, down or up the gutter to the card's height, into the card
+        attachY = Math.min(Math.max(gapY, top + 16), top + h - 16);
+        elbowX = left - 5;
+        sx = anchor.tagName === 'SUP' || !lastPoint || anchor !== lastLink ?
+            rect.left + rect.width / 2 :
+            Math.min(Math.max(lastPoint.x, rect.left + 3), rect.right - 3);
+        sy = rect.bottom;
+        d = 'M' + (sx - left - 1) + ' ' + (sy - top - 1) +
+            ' V' + (gapY - top - 1) +
+            ' H' + (elbowX - left - 1) +
+            ' V' + (attachY - top - 1) +
+            ' H0';
+        key = d + '|' + (anchor.id || anchor.getAttribute('href') || '');
+        leader = card.querySelector(':scope > .wm-rt-leader');
+
+        if (leader && card._wmKey === key) {
+            return;
+        }
+
+        if (leader) {
+            leader.remove();
+        }
+
+        leader = document.createElementNS(SVG_NS, 'svg');
+        leader.setAttribute('class', 'wm-rt-leader');
+        leader.setAttribute('aria-hidden', 'true');
+        leader.innerHTML =
+            '<path class="wm-rt-hit" d="' + d + '"/>' +
+            '<path class="wm-rt-line" pathLength="1" d="' + d + '"/>' +
+            '<circle class="wm-rt-dot" r="2" cx="' + (sx - left - 1) + '" cy="' + (sy - top - 1) + '"/>';
+        card.appendChild(leader);
+        card._wmKey = key;
+    }
+
+    function marginHoverCards(root) {
+        var watched = [];
+
+        function isFading(card) {
+            return /(rt-|mwe-popups-)fade-out/.test(card.className);
+        }
+
+        function handle(card) {
+            if (!card.classList.contains('wm-card-dismissed') && !isFading(card)) {
+                placeMarginCard(card, root);
+            }
+        }
+
+        function track(card) {
+            var obs;
+
+            if (card._wmObs) {
+                return;
+            }
+
+            // Re-place whenever the gadget moves or re-classes it; drop our own records
+            obs = new MutationObserver(function () {
+                handle(card);
+                obs.takeRecords();
+            });
+            obs.observe(card, { attributes: true, attributeFilter: ['class', 'style'] });
+            card._wmObs = obs;
+
+            // A picture arriving late changes the card's height: place it again
+            if (typeof ResizeObserver !== 'undefined') {
+                card._wmSize = new ResizeObserver(function () {
+                    handle(card);
+                    obs.takeRecords();
+                });
+                card._wmSize.observe(card);
+            }
+
+            watched.push(card);
+            handle(card);
+            obs.takeRecords();
+        }
+
+        function untrack(card) {
+            if (card._wmObs) {
+                card._wmObs.disconnect();
+                card._wmObs = null;
+
+                if (card._wmSize) {
+                    card._wmSize.disconnect();
+                    card._wmSize = null;
+                }
+
+                watched.splice(watched.indexOf(card), 1);
+            }
+
+            resetMarginCard(card);
+            card.classList.remove('wm-card-dismissed');
+        }
+
+        function scan(records) {
+            records.forEach(function (rec) {
+                Array.prototype.forEach.call(rec.addedNodes, function (node) {
+                    if (node.nodeType === 1 && node.matches(CARD_SELECTOR)) {
+                        node.classList.remove('wm-card-dismissed');
+                        track(node);
+                    }
+                });
+                Array.prototype.forEach.call(rec.removedNodes, function (node) {
+                    if (node.nodeType === 1 && node.matches(CARD_SELECTOR)) {
+                        untrack(node);
+                    }
+                });
+            });
+        }
+
+        function leave(card) {
+            var anchor = cardAnchor(card);
+
+            if (!anchor) {
+                return;
+            }
+
+            if (isCitationCard(card)) {
+                if (window.jQuery) {
+                    window.jQuery(anchor).trigger('mouseleave');
+                }
+            } else {
+                anchor.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+                anchor.dispatchEvent(new FocusEvent('blur'));
+            }
+        }
+
+        if (typeof MutationObserver === 'undefined') {
+            return;
+        }
+
+        // Page previews are added to <body>; citation cards to the gadget's overlay
+        // (created the first time it's needed, so look for it too)
+        var bodyObserver = new MutationObserver(function (records) {
+            var overlay = document.querySelector('.rt-overlay');
+
+            scan(records);
+
+            if (overlay && !overlay._wmWatched) {
+                overlay._wmWatched = true;
+                new MutationObserver(scan).observe(overlay, { childList: true });
+                Array.prototype.forEach.call(overlay.querySelectorAll('.rt-tooltip'), track);
+            }
+        });
+
+        bodyObserver.observe(document.body, { childList: true });
+
+        // What the pointer or keyboard focus last rested on in the article: a page preview
+        // belongs to it, and the leader starts at it
+        document.addEventListener('mouseover', function (e) {
+            var a = e.target.closest && e.target.closest('a[href]');
+
+            watched.forEach(function (card) {
+                card.classList.remove('wm-card-dismissed');
+            });
+
+            if (a && !a.closest(CARD_SELECTOR) && root.contains(a)) {
+                lastLink = a;
+                lastPoint = { x: e.clientX, y: e.clientY };
+            }
+        }, true);
+        document.addEventListener('focusin', function (e) {
+            var target = e.target;
+            var a = target.closest && target.closest('a[href]');
+            var sup = target.closest && target.closest('sup.reference');
+
+            if (a && !a.closest(CARD_SELECTOR) && root.contains(a)) {
+                lastLink = a;
+                lastPoint = null;
+            }
+
+            // The citation gadget doesn't open on keyboard focus by itself
+            if (sup && window.jQuery && target.matches(':focus-visible')) {
+                window.jQuery(sup).trigger('mouseenter');
+            }
+        });
+        document.addEventListener('focusout', function (e) {
+            var sup = e.target.closest && e.target.closest('sup.reference');
+            var next = e.relatedTarget;
+
+            if (sup && window.jQuery && !(next && next.closest && next.closest('.rt-tooltip'))) {
+                window.jQuery(sup).trigger('mouseleave');
+            }
+        });
+
+        // Escape dismisses the open card
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') {
+                return;
+            }
+
+            watched.slice().forEach(function (card) {
+                if (!isFading(card) && !card.classList.contains('wm-card-dismissed') &&
+                        card.classList.contains('wm-card-margin')) {
+                    card.classList.add('wm-card-dismissed');
+                    leave(card);
+                }
+            });
+        }, true);
+        window.addEventListener('resize', function () {
+            watched.forEach(handle);
+        });
+    }
+
     function init() {
         var root = getArticleRoot();
 
@@ -3151,6 +3739,7 @@ ol.references > li:hover .wm-ref-more,
         addHeadingCopyLinks(root);
         enhanceReferences(root);
         quietCitations(root);
+        marginHoverCards(root);
         enhanceInlineTags(root);
         buildOutline(root);
         addArticleEnd(root, minutes);
