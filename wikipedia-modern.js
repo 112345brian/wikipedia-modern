@@ -4131,12 +4131,12 @@ html.skin-theme-clientpref-night .wm-rt-leader {
     /* ── Hover cards in the right margin ─────────────────────────────────────
        Wikipedia floats two kinds of card over the text being read: the citation card
        (Reference Tooltips gadget, .rt-tooltip) and the page preview (Popups extension,
-       .mwe-popups). From 1200px, where the margin exists, either is moved beside the
+       .mwe-popups). From 1040px, where the margin exists, either is moved beside the
        paragraph, level with its link, and tied to the link by a thin leader line. The
        gadgets keep owning show/hide timing and content; this only re-places their element
        (one code path for both kinds). */
 
-    var MARGIN_CARD_MIN_WIDTH = 1200;
+    var MARGIN_CARD_MIN_WIDTH = 1040;
     var MARGIN_OBSTACLES = [
         '.infobox', '.infobox_v2', '.infobox_v3', '.sidebar', '.sistersitebox', '.sister-box',
         '.side-box-right',
