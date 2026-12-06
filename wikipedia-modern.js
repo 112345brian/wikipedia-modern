@@ -977,22 +977,44 @@ ol.references > li:hover .wm-ref-more,
 .mwe-popups.wm-card-margin .mwe-popups-extract::after {
     display: none;
 }
-/* The picture sits beside the text as a margin figure, whatever its shape */
-.mwe-popups.wm-card-margin .mwe-popups-container {
-    flex-direction: row;
-}
+/* The picture is rounded: a portrait one stands to the right of the text, a landscape
+   one runs along the top (Popups marks which it is with is-tall / is-not-tall) */
 .mwe-popups.wm-card-margin .mwe-popups-discreet {
-    order: 1;
-    flex: 0 0 11rem;
-    margin: 16px 16px 16px 0;
+    border-radius: 12px;
+    overflow: hidden;
 }
 .mwe-popups.wm-card-margin .mwe-popups-thumbnail,
 .mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet .mwe-popups-thumbnail,
 .mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
     width: 100%;
     height: auto;
+    border-radius: 12px;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-container {
+    flex-direction: row;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet {
+    order: 1;
+    flex: 0 0 11rem;
+    margin: 16px 16px 16px 0;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-thumbnail {
     max-height: 15rem;
-    border-radius: 4px;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-container {
+    flex-direction: column;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-discreet {
+    order: 0;
+    flex: none;
+    margin: 16px 16px 0;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
+    max-height: 14rem;
+    object-fit: cover;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-discreet + .mwe-popups-extract {
+    margin-top: 12px;
 }
 .wm-card-margin.rt-fade-in-up,
 .wm-card-margin.rt-fade-in-down,
@@ -3547,6 +3569,16 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             });
             obs.observe(card, { attributes: true, attributeFilter: ['class', 'style'] });
             card._wmObs = obs;
+
+            // A picture arriving late changes the card's height: place it again
+            if (typeof ResizeObserver !== 'undefined') {
+                card._wmSize = new ResizeObserver(function () {
+                    handle(card);
+                    obs.takeRecords();
+                });
+                card._wmSize.observe(card);
+            }
+
             watched.push(card);
             handle(card);
             obs.takeRecords();
@@ -3556,6 +3588,12 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             if (card._wmObs) {
                 card._wmObs.disconnect();
                 card._wmObs = null;
+
+                if (card._wmSize) {
+                    card._wmSize.disconnect();
+                    card._wmSize = null;
+                }
+
                 watched.splice(watched.indexOf(card), 1);
             }
 
