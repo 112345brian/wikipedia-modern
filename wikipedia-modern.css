@@ -281,7 +281,7 @@ sup.reference {
     font-size: 0.75em !important;
     line-height: 0 !important;
     font-weight: 400 !important;
-    opacity: 0.55 !important;
+    opacity: 0.8 !important;
     transition: opacity 0.15s ease !important;
 }
 
@@ -469,7 +469,6 @@ html.skin-theme-clientpref-night .wikitable th {
     flex: 0 0 auto !important;
     font-size: 0.75rem !important;
     min-width: 1.25rem !important;
-    opacity: 0.72 !important;
 }
 
 .vector-toc .vector-toc-level-1 .vector-toc-link {
@@ -577,7 +576,7 @@ figure[typeof~="mw:File/Thumb"]>figcaption,
     font-size: 0.78em !important;
     line-height: 1.45 !important;
     padding: 8px 10px !important;
-    opacity: 0.72 !important;
+    opacity: 0.85 !important;
 }
 
 html.skin-theme-clientpref-night .thumbinner,
