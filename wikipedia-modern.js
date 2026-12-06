@@ -939,6 +939,10 @@ ol.references > li:hover .wm-ref-more,
     max-width: none;
     border-radius: 12px;
 }
+html.skin-theme-clientpref-night .mwe-popups.wm-card-margin,
+html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
+    box-shadow: 0 0 0 1px #3b4047, 0 20px 48px 0 rgba(0, 0, 0, 0.8);
+}
 .rt-tooltip.wm-card-margin .rt-tail {
     display: none;
 }
