@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "wikipedia-modern.css"
+        ],
+        "createdAt": "2026-12-06T07:15:05.616Z",
+        "reason": "Deliberate blockquote accent border; user confirmed"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "assets/example-page/Logical atomism - Wikipedia_files/load_004.css"
+        ],
+        "createdAt": "2026-12-06T07:15:05.649Z",
+        "reason": "Wikipedia's own saved stylesheet in the test fixture"
+      }
+    ]
+  }
+}
