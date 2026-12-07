@@ -3,7 +3,7 @@
 Personal Wikipedia CSS and JS for a quieter, more modern reading experience.
 
 - `wikipedia-modern.css`: paste into `User:YourName/common.css` or `User:YourName/vector-2022.css`.
-- `wikipedia-modern.js`: paste into `User:YourName/common.js`. **Generated** from `src/` by `npm run build`; don't edit it by hand.
+- `wikipedia-modern.js`: paste into `User:YourName/common.js`. **Generated** (and minified) from `src/` by `npm run build`; don't edit it by hand. `WM_MINIFY=0 npm run build` gives readable output for debugging.
 
 Use both together: the JS builds elements (outline, margin cards, copy-link buttons) that the CSS styles, and injects no CSS of its own.
 
@@ -32,4 +32,4 @@ npm run check-resize   # layout after live window resizes must equal a fresh loa
 npm run parity -- old.js new.js [article-url]   # diff the wm-* DOM footprint of two builds
 ```
 
-`check-resize` loads an article fresh at several window sizes, then resizes one live page through the same sizes without reloading, and fails if the live page's layout differs from a fresh load (stale pinned panel, rail ticks, figure placement, overflow). `WM_SCRIPT` / `WM_STYLE` point it at other files.
+`check-resize` loads an article fresh at several window sizes, then resizes one live page through the same sizes without reloading, and fails if the live page's layout differs from a fresh load (stale pinned panel, rail ticks, figure placement, overflow). `WM_SCRIPT` / `WM_STYLE` point it at other files. `node scripts/css-compare.mjs a.css b.css` swaps one stylesheet for another on the same live page and diffs every element's computed style.
