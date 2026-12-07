@@ -1,7 +1,7 @@
 // The titled panel: focus, open state, backdrop and its listeners, pin classes and button.
 import type { OutlinePort, PanelHandlers } from '../app/outlinePort';
 import { dom, panelEl, rootEl } from './outlineDomState';
-import { centerActiveTocItem } from './outlineToc';
+import { centerActiveTocItem } from './outlineTocExpandDom';
 
 const root = rootEl;
 

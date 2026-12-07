@@ -5,6 +5,7 @@ import { wikipedia } from './wikipedia/profile';
 import { fragmentId, lastReachedId, strictFragmentId } from '../core/outlinePanel';
 import { ARTICLE_SELECTOR } from './platform';
 import { getHeadingId } from './outlineHeadings';
+import { applyTocExpansion, centerActiveTocItem, watchTocExpansion } from './outlineTocExpandDom';
 
 const FALLBACK_WAIT_MS = 700;
 
@@ -69,48 +70,17 @@ let tocFallbackOn = false;
 let tocForeignChanges = 0;
 let tocActiveId: string | null | undefined;
 
-// The current entry must never hide inside a collapsed parent: open the
-// active item's ancestors (the reader can still collapse them afterwards).
-function expandActiveTocAncestors(): void {
-    const toc = getToc();
-    const active = toc && toc.querySelectorAll('.vector-toc-list-item-active');
-
-    if (!active || !active.length) {
-        return;
-    }
-
-    const leaf = active[active.length - 1] as Element;
-    let li = leaf.parentElement && leaf.parentElement.closest('li.vector-toc-list-item');
-
-    while (li) {
-        if (!li.classList.contains('vector-toc-list-item-expanded')) {
-            li.classList.add('vector-toc-list-item-expanded');
-
-            const toggle = li.querySelector(':scope > .vector-toc-toggle');
-
-            if (toggle) {
-                toggle.setAttribute('aria-expanded', 'true');
-            }
-        }
-
-        li = li.parentElement && li.parentElement.closest('li.vector-toc-list-item');
-    }
-
-    // Our own writes are not evidence that MediaWiki tracks the scroll
+// Our own writes are not evidence that MediaWiki tracks the scroll
+function forgetOwnWrites(): void {
     if (tocObserver) {
         tocObserver.takeRecords();
     }
 }
 
-export function centerActiveTocItem(): void {
-    const activeLink = document.querySelector('.vector-toc-list-item-active > .vector-toc-link');
-
-    if (!activeLink || typeof activeLink.scrollIntoView !== 'function') {
-        return;
-    }
-
-    activeLink.scrollIntoView({ block: 'nearest' });
-}
+// Which entry is marked active, to tell tracking apart from sections opening and closing
+const activeKey = (toc: Element): string =>
+    Array.from(toc.querySelectorAll('.vector-toc-list-item-active'), (li) => li.id).join(' ');
+let seenActive = '';
 
 function tocLinkFor(id: string): HTMLElement | null {
     const links = document.querySelectorAll('#vector-toc a.vector-toc-link');
@@ -153,12 +123,9 @@ function markTocActive(id: string | null, isVisible: () => boolean): void {
         top.classList.add('vector-toc-level-1-active');
     }
 
-    expandActiveTocAncestors();
-
-    // Our own writes are not evidence that MediaWiki tracks the scroll
-    if (tocObserver) {
-        tocObserver.takeRecords();
-    }
+    applyTocExpansion(false);
+    seenActive = activeKey(toc);
+    forgetOwnWrites();
 
     if (isVisible()) {
         centerActiveTocItem();
@@ -254,12 +221,15 @@ export function improveTocTracking(isVisible: () => boolean): void {
     let scheduled = false;
 
     tocObserver = new MutationObserver(() => {
-        // Anything reaching here was not written by us (we flush our own records)
-        tocForeignChanges++;
+        // Anything reaching here was not written by us (we flush our own records), but
+        // only a change of active entry is tracking: chevrons and link clicks also land here
+        if (activeKey(toc) !== seenActive) {
+            tocForeignChanges++;
 
-        if (tocFallbackOn) {
-            // MediaWiki is tracking after all: step aside
-            tocFallbackOn = false;
+            if (tocFallbackOn) {
+                // MediaWiki is tracking after all: step aside
+                tocFallbackOn = false;
+            }
         }
 
         if (scheduled) {
@@ -268,9 +238,13 @@ export function improveTocTracking(isVisible: () => boolean): void {
 
         scheduled = true;
         window.requestAnimationFrame(() => {
-            expandActiveTocAncestors();
+            const moved = activeKey(toc) !== seenActive;
+            const changed = applyTocExpansion(false);
 
-            if (isVisible()) {
+            seenActive = activeKey(toc);
+            forgetOwnWrites();
+
+            if ((moved || changed) && isVisible()) {
                 centerActiveTocItem();
             }
 
@@ -280,5 +254,7 @@ export function improveTocTracking(isVisible: () => boolean): void {
 
     tocObserver.observe(toc, { attributes: true, attributeFilter: ['class'], subtree: true });
 
+    seenActive = activeKey(toc);
+    watchTocExpansion(forgetOwnWrites, isVisible);
     watchSectionsForToc(isVisible);
 }
