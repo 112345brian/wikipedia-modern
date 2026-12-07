@@ -8,6 +8,7 @@ import { initBibliographies } from './adapters/bibliography';
 import { initHeadingCopyLinks } from './adapters/headingLinks';
 import { initInlineTags } from './adapters/inlineTags';
 import { initKeyboardShortcuts } from './adapters/keyboard';
+import { initMarginaliaCards, initMarginaliaToggle, initMarginFigures, initMarginHoverCards } from './adapters/margin';
 import { getArticleRoot, onReady } from './adapters/platform';
 import { initReadingTime } from './adapters/readingTime';
 
@@ -32,6 +33,10 @@ function init(): void {
     initInlineTags(root);
     initArticleEnd(root, minutes, outline);
     initKeyboardShortcuts(outline);
+    initMarginaliaToggle();
+    initMarginHoverCards(root);
+    initMarginaliaCards(root);
+    initMarginFigures();
 
     // FEATURES — keep in the legacy init() order:
     // reading time, marginalia toggle, heading copy links, references, hashchange/target page,
