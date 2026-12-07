@@ -103,11 +103,6 @@
         max-width: var(--wm-measure) !important;
         width: min(22rem, 100%) !important;
     }
-    /* a long box would push the sidenotes far from their lines: it scrolls in its own frame */
-    html.wm-marginalia .mw-parser-output :is(.infobox, .infobox_v2, .infobox_v3, .sidebar):not(#wm-nested) {
-        max-height: 26rem;
-        overflow: auto !important;
-    }
     /* the sidenote is already there: no popup for a marker */
     html.wm-marginalia .rt-tooltip,
     html.wm-marginalia .mwe-popups.mwe-popups-type-reference {
