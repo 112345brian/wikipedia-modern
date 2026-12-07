@@ -2,6 +2,7 @@
 // `init<Name>(root)`; add one import and one call per feature below.
 // The legacy wikipedia-modern.js is the behavioral reference until every feature is ported.
 import { getArticleRoot, onReady } from './adapters/platform';
+import { initQuietCitations, initReferences } from './adapters/references';
 
 const ROOT_FLAG = 'wikipediaModernJs';
 
@@ -18,6 +19,9 @@ function init(): void {
     // reading time, marginalia toggle, heading copy links, references, hashchange/target page,
     // bibliographies, quiet citations, margin hover cards, marginalia cards, margin figures,
     // inline tags, outline, article end, keyboard shortcuts, Vector TOC (roomy/back matter/tracking), banner killer.
+    initReferences(root); // references + hashchange/target page
+    // bibliographies go here, then:
+    initQuietCitations(root);
 }
 
 onReady(init);
