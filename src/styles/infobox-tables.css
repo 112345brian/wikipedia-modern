@@ -34,10 +34,15 @@ html.skin-theme-clientpref-night .infobox {
     font-size: 1.1rem !important;
 }
 
-/* Below 1040px (the right-margin layout) the 280px float leaves ~38 characters per line beside it.
-   Drop the float so the text keeps its measure; the infobox becomes a
+/* Below 1280px there is no room for a right column beside the full text measure, and nothing may
+   shorten the lines: drop the float; the infobox becomes a
    full-measure block (never wider than the column, never clipped). */
-@media (max-width: 1039px) {
+@media (max-width: 1279px) {
+    .mw-parser-output .mw-stack:not(.mw-stack-left),
+    .mw-parser-output .spoken-wikipedia,
+    .mw-parser-output .portalbox.portalright,
+    .mw-parser-output figure.mw-default-audio-height:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output table.wikitable.floatright,
     .mw-parser-output .infobox,
     .mw-parser-output .infobox_v2,
     .mw-parser-output .infobox_v3,
@@ -50,9 +55,15 @@ html.skin-theme-clientpref-night .infobox {
         float: none !important;
         clear: both !important;
         width: 100% !important;
-        max-width: 35rem !important;
+        max-width: var(--wm-measure) !important;
         box-sizing: border-box !important;
         margin: 0 0 1.5rem 0 !important;
+    }
+    /* Whatever sits inside a stack wrapper fills the wrapper: the wrapper is the column item */
+    .mw-parser-output .mw-stack.mw-stack:not(.mw-stack-left) > div > * {
+        float: none !important;
+        margin: 0 0 1rem 0 !important;
+        width: 100% !important;
     }
     /* Floated figures squeeze the text to ~38 characters at these widths: stack them
        under the paragraph, at a modest size */
@@ -60,12 +71,57 @@ html.skin-theme-clientpref-night .infobox {
     .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
     .mw-parser-output .thumb.tright,
     .mw-parser-output .tmulti.tright,
-    .mw-parser-output .floatright {
+    .mw-parser-output .floatright,
+    :is(.mw-parser-output, .mw-parser-output section) > table[style*="float:right"],
+    :is(.mw-parser-output, .mw-parser-output section) > table[style*="float: right"],
+    :is(.mw-parser-output, .mw-parser-output section) > div[style*="float:right"],
+    :is(.mw-parser-output, .mw-parser-output section) > div[style*="float: right"] {
         clear: both !important;
         float: none !important;
         margin: 0.5rem 0 1.5rem 0 !important;
         max-width: min(100%, 24rem) !important;
     }
+}
+
+/* A table grows to its widest cell, which would push into the text: lay the infobox out as
+   a block of flex rows, so it is exactly the column's width and reflows inside it. */
+.mw-parser-output table.infobox,
+.mw-parser-output table.sidebar,
+.mw-parser-output :is(table.infobox, table.sidebar) > :is(tbody, caption) {
+    display: block !important;
+}
+.mw-parser-output :is(table.infobox, table.sidebar) > tbody > tr {
+    display: flex !important;
+}
+.mw-parser-output :is(table.infobox, table.sidebar) > tbody > tr > :is(th, td) {
+    display: block !important;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+}
+.mw-parser-output table.infobox > tbody > tr > th:not(:only-child):first-child {
+    flex: 0 0 5.5rem;
+}
+.mw-parser-output :is(.infobox, .sidebar) table {
+    max-width: 100% !important;
+    table-layout: fixed;
+    width: 100% !important;
+}
+.mw-parser-output :is(.infobox, .sidebar) :is(.nowrap, span, div, li) {
+    max-width: 100% !important;
+    white-space: normal !important;
+}
+.mw-parser-output .infobox .plainlist ul,
+.mw-parser-output .infobox .marriage-line-margin2px {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    text-indent: 0 !important;
+}
+.mw-parser-output :is(.infobox, .sidebar) img {
+    height: auto !important;
+    max-width: 100% !important;
 }
 
 /* Template-coloured borders (red double frames, tinted row dividers) follow the
@@ -128,3 +184,11 @@ html.skin-theme-clientpref-night .wikitable th {
 }
 
 
+/* Narrow windows: long formulas and navigation tables scroll in place instead of widening the page */
+@media (max-width: 1279px) {
+    .mw-body-content dd,
+    .mw-body-content div:has(> .navbox),
+    .mw-parser-output section > div:has(> table:not([class])) {
+        overflow-x: auto;
+    }
+}

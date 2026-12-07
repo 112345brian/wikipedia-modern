@@ -10,6 +10,8 @@
 .mw-body-content blockquote,
 .templatequote {
     border-left: 3px solid var(--color-progressive, #36c) !important;
+    box-sizing: border-box !important;
+    max-width: var(--wm-measure) !important; /* same width with or without a picture beside it */
     padding: 0.5rem 1.1rem !important;
     margin-left: 0 !important;
     border-radius: 0 6px 6px 0 !important;
@@ -43,7 +45,7 @@ html.skin-theme-clientpref-night .dablink {
     .mw-body-content .rellink,
     .mw-body-content .ambox,
     .mw-body-content .mbox-small {
-        max-width: 35rem !important;
+        max-width: var(--wm-measure) !important;
         box-sizing: border-box !important;
     }
 }

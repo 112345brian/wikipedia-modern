@@ -26,7 +26,7 @@ html.skin-theme-clientpref-night .ambox {
 /* The H2 rule lives on the heading wrapper: size it to the text measure so it
    doesn't run on into the empty gutter (the wrapper also holds the pencil / # buttons) */
 .mw-body-content .mw-heading2 {
-    max-width: 35rem !important;
+    max-width: var(--wm-measure) !important;
 }
 
 /* Headings — more breathing room */

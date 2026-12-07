@@ -171,18 +171,23 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
 }
 
 
-/* Wide windows: floated infoboxes, sidebars and figures (left-aligned ones too: the
-   margin is on the right) hang in the empty
-   right margin beside the text column instead of squeezing the text. The negative
-   right margin takes them out of the line-wrapping, so paragraphs keep their full
-   measure; clear: right stacks them down the margin. */
-@media (min-width: 1040px) {
+/* Wide windows: infoboxes, sidebars and figures (left-aligned ones too) hang in their own
+   column right of the text. The right margin is a percentage of the text column, so a float's
+   margin box is exactly the space beyond --wm-measure and can never shorten a line.
+   Below 1280px there is no room for both: they stack in the flow (infobox-tables.css).
+   clear: right stacks them down the column. */
+@media (min-width: 1280px) {
     :root { --wm-margin-fig: 13rem; }
     /* Vector's pinned Appearance panel lives in that same margin; the margin belongs
        to the figures here (Appearance stays reachable by unpinning it in its own menu) */
     .vector-column-end {
         display: none !important;
     }
+    .mw-parser-output .mw-stack:not(.mw-stack-left),
+    .mw-parser-output .spoken-wikipedia,
+    .mw-parser-output .portalbox.portalright,
+    .mw-parser-output figure.mw-default-audio-height:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output table.wikitable.floatright,
     .mw-parser-output .infobox,
     .mw-parser-output .infobox_v2,
     .mw-parser-output .infobox_v3,
@@ -190,6 +195,12 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
     .mw-parser-output .sistersitebox,
     .mw-parser-output .sister-box,
     .mw-parser-output .side-box-right,
+    .mw-parser-output .quotebox.floatright,
+    .mw-parser-output .quotebox.floatleft,
+    :is(.mw-parser-output, .mw-parser-output section) > table[style*="float:right"],
+    :is(.mw-parser-output, .mw-parser-output section) > table[style*="float: right"],
+    :is(.mw-parser-output, .mw-parser-output section) > div[style*="float:right"],
+    :is(.mw-parser-output, .mw-parser-output section) > div[style*="float: right"],
     .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center),
     .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center),
     .mw-parser-output .thumb.tright,
@@ -201,11 +212,16 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
         box-sizing: border-box !important;
         clear: right !important;
         float: right !important;
-        /* Text is capped at 35rem of the 48rem column: the figure starts 2rem past the
-           text, so its right margin pulls it back by (48 - 35 - 2) = 11rem less its width */
-        margin: 0.25rem calc(11rem - var(--wm-margin-fig)) 1.25rem 2rem !important;
+        margin: 0.25rem calc(100% - var(--wm-measure) - 2rem - var(--wm-margin-fig)) 1.25rem 2rem !important;
+        min-width: 0 !important;
         max-width: none !important;
         width: var(--wm-margin-fig) !important;
+    }
+    /* Whatever sits inside a stack wrapper fills the wrapper: the wrapper is the column item */
+    .mw-parser-output .mw-stack.mw-stack:not(.mw-stack-left) > div > * {
+        float: none !important;
+        margin: 0 0 1rem 0 !important;
+        width: 100% !important;
     }
     .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center) img,
     .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center) img,
@@ -219,8 +235,38 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
     .mw-parser-output .thumb.tleft .thumbinner {
         width: 100% !important;
     }
+    /* Wide data tables and picture strips scroll or shrink inside the column */
+    .mw-parser-output :is(section, .mw-parser-output) > table.wikitable:is(.floatright, [style*="float:right"], [style*="float: right"]) {
+        display: block !important;
+        overflow-x: auto !important;
+    }
+    .mw-parser-output .tmulti :is(.thumbinner, .trow, .tsingle, .tsingle > div) {
+        max-width: 100% !important;
+    }
+    .mw-parser-output :is(.floatright, .floatleft, .tmulti) :is(img, span, div) {
+        max-width: 100% !important;
+    }
+    .mw-parser-output :is(.floatright, .floatleft, .tmulti) img {
+        height: auto !important;
+    }
+    .mw-parser-output figure.mw-default-audio-height {
+        display: block !important;
+    }
+    .mw-parser-output figure.mw-default-audio-height > figcaption {
+        display: block !important;
+    }
+    .mw-parser-output figure.mw-default-audio-height * {
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+    /* Pictures nested in a box or a popup belong to it, not to the column */
+    .mw-parser-output :is(table, .thumbinner, .OWIDPopup) :is(figure, .floatright, .floatleft):not(#wm-nested) {
+        float: none !important;
+        margin: 0 !important;
+        width: auto !important;
+    }
 }
-@media (min-width: 1200px) {
+@media (min-width: 1400px) {
     :root { --wm-margin-fig: 17rem; }
 }
 @media (min-width: 1500px) {
