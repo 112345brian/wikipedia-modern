@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // app knows nothing of the DOM or adapters. Only adapters/ and main.ts touch the page.
 const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : []
+        e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []
     );
 
 const DOM = /\b(document|window|localStorage|navigator|getComputedStyle|HTMLElement|Element|Node|Event)\b/;

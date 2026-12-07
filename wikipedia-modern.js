@@ -7,22 +7,22 @@
   var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __propIsEnum = Object.prototype.propertyIsEnumerable;
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __spreadValues = (a, b) => {
+  var __spreadValues = (a3, b) => {
     for (var prop in b || (b = {}))
       if (__hasOwnProp.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
+        __defNormalProp(a3, prop, b[prop]);
     if (__getOwnPropSymbols)
       for (var prop of __getOwnPropSymbols(b)) {
         if (__propIsEnum.call(b, prop))
-          __defNormalProp(a, prop, b[prop]);
+          __defNormalProp(a3, prop, b[prop]);
       }
-    return a;
+    return a3;
   };
-  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+  var __spreadProps = (a3, b) => __defProps(a3, __getOwnPropDescs(b));
 
   // src/adapters/articleEnd.ts
   var MAX_RELATED = 6;
-  function initArticleEnd(root4, minutes, outline2) {
+  function initArticleEnd(root5, minutes, outline2) {
     const content = document.getElementById("mw-content-text");
     if (!content || document.getElementById("wm-article-end") || !outline2.hasSections()) {
       return;
@@ -35,13 +35,13 @@
     line.className = "wm-end-line";
     line.textContent = minutes ? "Read in about " + minutes + " min." : "End of article.";
     block.appendChild(line);
-    const seeAlso = root4.querySelector('[id="See_also"]');
+    const seeAlso = root5.querySelector('[id="See_also"]');
     const seeAlsoHeading = seeAlso ? seeAlso.closest(".mw-heading") || seeAlso.closest("h2") || seeAlso : null;
     let node = seeAlsoHeading ? seeAlsoHeading.nextElementSibling : null;
     while (node && !/^H[1-6]$/.test(node.tagName) && !(node.classList && node.classList.contains("mw-heading"))) {
-      node.querySelectorAll("li > a[href]").forEach((a) => {
-        if (related.length < MAX_RELATED && !a.classList.contains("new") && (a.textContent || "").trim()) {
-          related.push(a);
+      node.querySelectorAll("li > a[href]").forEach((a3) => {
+        if (related.length < MAX_RELATED && !a3.classList.contains("new") && (a3.textContent || "").trim()) {
+          related.push(a3);
         }
       });
       node = node.nextElementSibling;
@@ -51,11 +51,11 @@
       const list2 = document.createElement("ul");
       label.className = "wm-end-label";
       label.textContent = "See also";
-      related.forEach((a) => {
+      related.forEach((a3) => {
         const li = document.createElement("li");
         const copy = document.createElement("a");
-        copy.href = a.getAttribute("href") || "";
-        copy.textContent = a.textContent;
+        copy.href = a3.getAttribute("href") || "";
+        copy.textContent = a3.textContent;
         li.appendChild(copy);
         list2.appendChild(li);
       });
@@ -132,29 +132,29 @@
       targets.push(start);
     } else if (!start.closest || !start.closest(".mw-parser-output")) {
       const anchors = start.querySelectorAll ? start.querySelectorAll(DONATE_LINK + ", button, a") : [];
-      for (let i = 0; i < anchors.length; i++) {
-        const a = anchors[i];
-        if (!isDonateControl(a.textContent || "", a.href || "")) {
+      for (let i2 = 0; i2 < anchors.length; i2++) {
+        const a3 = anchors[i2];
+        if (!isDonateControl(a3.textContent || "", a3.href || "")) {
           continue;
         }
-        if (inArticleBody(a)) {
+        if (inArticleBody(a3)) {
           continue;
         }
-        targets.push(a);
+        targets.push(a3);
         break;
       }
     }
-    targets.forEach((t) => {
-      let top = climb(t);
-      if (top === t && !looksLikeBanner(t) && t.parentElement) {
-        let p = t.parentElement;
-        while (p && !isRootStopTag(p.tagName) && !holdsPageContent(p) && !looksLikeBanner(p)) {
-          p = p.parentElement;
+    targets.forEach((t2) => {
+      let top = climb(t2);
+      if (top === t2 && !looksLikeBanner(t2) && t2.parentElement) {
+        let p2 = t2.parentElement;
+        while (p2 && !isRootStopTag(p2.tagName) && !holdsPageContent(p2) && !looksLikeBanner(p2)) {
+          p2 = p2.parentElement;
         }
-        if (!p || isRootStopTag(p.tagName) || holdsPageContent(p)) {
+        if (!p2 || isRootStopTag(p2.tagName) || holdsPageContent(p2)) {
           return;
         }
-        top = climb(p);
+        top = climb(p2);
       }
       if (holdsPageContent(top) || isRootStopTag(top.tagName)) {
         return;
@@ -167,9 +167,9 @@
     Array.from(document.body.children).forEach(killBanner);
     const inner = document.querySelector(".mw-page-container-inner, #content, .mw-body");
     if (inner) {
-      Array.from(inner.children).forEach((c) => {
-        if (!c.matches(".mw-body-content, #bodyContent")) {
-          killBanner(c);
+      Array.from(inner.children).forEach((c2) => {
+        if (!c2.matches(".mw-body-content, #bodyContent")) {
+          killBanner(c2);
         }
       });
     }
@@ -184,21 +184,21 @@
     const queue = [];
     function flush() {
       pending = false;
-      queue.splice(0).forEach((n) => {
-        if (n.isConnected) {
-          killBanner(n);
+      queue.splice(0).forEach((n2) => {
+        if (n2.isConnected) {
+          killBanner(n2);
         }
       });
     }
     new MutationObserver((muts) => {
-      muts.forEach((m) => {
-        m.addedNodes.forEach((n) => {
-          if (n.nodeType === 1) {
-            queue.push(n);
+      muts.forEach((m2) => {
+        m2.addedNodes.forEach((n2) => {
+          if (n2.nodeType === 1) {
+            queue.push(n2);
           }
         });
-        if (m.type === "characterData" && m.target.parentElement) {
-          queue.push(m.target.parentElement);
+        if (m2.type === "characterData" && m2.target.parentElement) {
+          queue.push(m2.target.parentElement);
         }
       });
       if (queue.length && !pending) {
@@ -220,14 +220,14 @@
   // src/app/batch.ts
   function runBatched(queue, size, process, whenIdle2) {
     function step() {
-      let n = 0;
-      while (queue.length && n < size) {
+      let n2 = 0;
+      while (queue.length && n2 < size) {
         const item = queue.shift();
         try {
           process(item);
-        } catch (e) {
+        } catch (e2) {
         }
-        n++;
+        n2++;
       }
       if (queue.length) {
         whenIdle2(step);
@@ -252,10 +252,10 @@
   }
   function backMatterStart(ids) {
     let start = ids.length;
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i];
+    for (let i2 = 0; i2 < ids.length; i2++) {
+      const id = ids[i2];
       if (id && isStrongBackMatterId(id)) {
-        start = i;
+        start = i2;
         break;
       }
     }
@@ -284,13 +284,13 @@
     };
   }
   function headingLevel(className, tagName) {
-    const m = /mw-heading(\d)/.exec(className) || /^H(\d)$/.exec(tagName);
-    return m ? Number(m[1]) : 0;
+    const m2 = /mw-heading(\d)/.exec(className) || /^H(\d)$/.exec(tagName);
+    return m2 ? Number(m2[1]) : 0;
   }
   function hostOf(href) {
     try {
       return new URL(href).hostname.replace(/^www\./, "");
-    } catch (e) {
+    } catch (e2) {
       return "";
     }
   }
@@ -307,8 +307,8 @@
     return /^(archive|original)$/i.test(label);
   }
   function archiveDateFromText(text) {
-    const m = /^\s*(.+?)\s+at the\s*$/.exec(text);
-    return m && m[1] !== void 0 ? m[1] : null;
+    const m2 = /^\s*(.+?)\s+at the\s*$/.exec(text);
+    return m2 && m2[1] !== void 0 ? m2[1] : null;
   }
   function trimLeadingPunctuation(text) {
     return text.replace(/^[\s (\[–—\-:;,.|]+/, "");
@@ -364,7 +364,7 @@
     let card;
     try {
       card = buildCard(li);
-    } catch (e) {
+    } catch (e2) {
       card = null;
     }
     if (!card) {
@@ -420,12 +420,12 @@
     let archive = null;
     let original = null;
     let date = "";
-    Array.from(li.querySelectorAll("a")).filter((a) => a !== title).forEach((a) => {
+    Array.from(li.querySelectorAll("a")).filter((a3) => a3 !== title).forEach((a3) => {
       var _a2, _b2;
-      const label = (a.textContent || "").trim();
-      const after = a.nextSibling;
-      if (!archive && isArchiveLabel(label) && isArchiveHost(hostOf(a.href)) && !isArchiveHost(titleHost)) {
-        archive = a;
+      const label = (a3.textContent || "").trim();
+      const after = a3.nextSibling;
+      if (!archive && isArchiveLabel(label) && isArchiveHost(hostOf(a3.href)) && !isArchiveHost(titleHost)) {
+        archive = a3;
         if (after) {
           const found = archiveDateFromText(after.textContent || "");
           const next = after.nextSibling;
@@ -435,8 +435,8 @@
             (_b2 = next.parentNode) == null ? void 0 : _b2.removeChild(next);
           }
         }
-      } else if (!original && isArchiveHost(titleHost) && isOriginalLabel(label) && !isArchiveHost(hostOf(a.href))) {
-        original = a;
+      } else if (!original && isArchiveHost(titleHost) && isOriginalLabel(label) && !isArchiveHost(hostOf(a3.href))) {
+        original = a3;
       }
     });
     const archiveLink = archive;
@@ -511,9 +511,9 @@
         more.textContent = "More";
         more.setAttribute("aria-expanded", "false");
         more.addEventListener("click", () => {
-          const open = desc.classList.toggle("wm-ext-clamp") === false;
-          more.textContent = open ? "Less" : "More";
-          more.setAttribute("aria-expanded", open ? "true" : "false");
+          const open2 = desc.classList.toggle("wm-ext-clamp") === false;
+          more.textContent = open2 ? "Less" : "More";
+          more.setAttribute("aria-expanded", open2 ? "true" : "false");
         });
         card.appendChild(more);
       }
@@ -522,10 +522,10 @@
     li.classList.add("wm-ext-enhanced");
     return true;
   }
-  function initBibliographies(root4, buildCard = noCards) {
+  function initBibliographies(root5, buildCard = noCards) {
     const lists = [];
     const seen = /* @__PURE__ */ new Set();
-    root4.querySelectorAll(".mw-heading, h2, h3, h4").forEach((block) => {
+    root5.querySelectorAll(".mw-heading, h2, h3, h4").forEach((block) => {
       var _a;
       const head = block.matches(".mw-heading") ? block.querySelector("h1, h2, h3, h4, h5, h6") : block;
       const id = head && head.id;
@@ -630,8 +630,8 @@
     clone.querySelectorAll(".mw-editsection, .wm-copy-heading-link").forEach((node) => node.remove());
     return normalizeHeadingLabel(clone.textContent);
   }
-  function initHeadingCopyLinks(root4) {
-    root4.querySelectorAll("h2, h3, h4, h5, h6").forEach((heading) => {
+  function initHeadingCopyLinks(root5) {
+    root5.querySelectorAll("h2, h3, h4, h5, h6").forEach((heading) => {
       const id = getHeadingId(heading);
       if (!id || heading.querySelector(".wm-copy-heading-link")) {
         return;
@@ -662,10 +662,10 @@
         copyLink();
       });
       heading.addEventListener("click", (event) => {
-        const e = event;
+        const e2 = event;
         const selection = window.getSelection && window.getSelection();
-        const target = e.target;
-        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || target && target.closest && target.closest("a, button") || selection && !selection.isCollapsed) {
+        const target = e2.target;
+        if (e2.defaultPrevented || e2.button !== 0 || e2.metaKey || e2.ctrlKey || e2.shiftKey || e2.altKey || target && target.closest && target.closest("a, button") || selection && !selection.isCollapsed) {
           return;
         }
         copyLink();
@@ -696,8 +696,8 @@
   }
 
   // src/adapters/inlineTags.ts
-  function initInlineTags(root4) {
-    root4.querySelectorAll("sup.Inline-Template").forEach((sup) => {
+  function initInlineTags(root5) {
+    root5.querySelectorAll("sup.Inline-Template").forEach((sup) => {
       var _a;
       const label = tagLabel(sup.textContent);
       const prev = sup.previousSibling;
@@ -754,14 +754,14 @@
     ["/", "Search"],
     ["?", "This list"]
   ];
-  function keyToAction(e) {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.targetEditable) {
+  function keyToAction(e2) {
+    if (e2.defaultPrevented || e2.metaKey || e2.ctrlKey || e2.altKey || e2.targetEditable) {
       return null;
     }
-    if (e.targetInWidget && e.key !== "?") {
+    if (e2.targetInWidget && e2.key !== "?") {
       return null;
     }
-    switch (e.key) {
+    switch (e2.key) {
       case "/":
         return "search";
       case "t":
@@ -771,7 +771,7 @@
       case "]":
         return "nextSection";
       case "Home":
-        return e.shiftKey ? null : "home";
+        return e2.shiftKey ? null : "home";
       case "?":
         return "help";
       default:
@@ -803,14 +803,14 @@
   function storageGet(key) {
     try {
       return window.localStorage.getItem(key);
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
   function storageSet(key, value) {
     try {
       window.localStorage.setItem(key, value);
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function isEditableElement(element) {
@@ -819,6 +819,351 @@
     }
     const tag = element.tagName;
     return element.isContentEditable || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  // node_modules/preact/dist/preact.mjs
+  var n;
+  var t;
+  var r;
+  var i;
+  var f;
+  var u;
+  var o;
+  var e;
+  var l;
+  var c;
+  var a;
+  var s;
+  var h = Symbol.for("pv");
+  var p = {};
+  var y = [];
+  var v = /^m(i|n|o|s|text|space)$/;
+  var w = Array.isArray;
+  var d = y.slice;
+  var _ = Object.assign;
+  function g(n2) {
+    n2 && n2.parentNode && n2.remove();
+  }
+  function m(r2, i2, f3, u2, o3) {
+    var e2 = { type: r2, props: i2, key: f3, ref: u2, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: h, __v: o3 || ++t, __i: -1, __u: 0 };
+    return !o3 && n.vnode && n.vnode(e2), e2;
+  }
+  function $(n2) {
+    return n2.children;
+  }
+  function x(n2, t2) {
+    this.props = n2, this.context = t2, this.__g = 0;
+  }
+  function S(n2, t2) {
+    if (null != t2) {
+      for (var r2; t2 < n2.__k.length; t2++) if ((r2 = n2.__k[t2]) && r2.__e) return r2.__e;
+      if ("function" != typeof n2.type || n2.props.__P) return null;
+    }
+    return n2.__ && S(n2.__, n2.__i + 1);
+  }
+  function C(t2) {
+    (8 & t2.__g || (t2.__g |= 8, i.push(t2), u++)) && f == n.debounceRendering || ((f = n.debounceRendering) || queueMicrotask)(j);
+  }
+  function j() {
+    try {
+      for (var t2, r2, e2, l2, c2, a3, s2, p2 = 1; i.length; ) if (n.__k && n.__k(), i.length > p2 && i.sort(o), t2 = i.shift(), p2 = i.length, t2 && 8 & t2.__g && (c2 = t2.__P) && (l2 = (r2 = t2.__v).__e, a3 = [], s2 = [], (e2 = _({ constructor: h }, r2)).__v = r2.__v + 1, n.vnode && n.vnode(e2), N(c2, e2, r2, t2.__n, c2.namespaceURI, 32 & r2.__u ? [l2] : null, a3, l2 || S(r2), 32 & r2.__u, s2), e2.__v = r2.__v, e2.__.__k[e2.__i] = e2, B(a3, e2, s2), r2.__ = r2.__e = null, e2.__e != l2)) for (; (e2 = e2.__) && e2.__c && !e2.props.__P; ) e2.__e = null, e2.__k.some(function(n2) {
+        return n2 && (e2.__e = n2.__e);
+      });
+    } finally {
+      (u = i.length) && (f || queueMicrotask)(j);
+    }
+  }
+  function L(n2, t2, r2, i2, f3, u2, o3, e2, l2, c2, a3) {
+    var s2, h2, v2, d2, _2, g2, k, b = i2.__k || y;
+    for (w(t2) || (t2 = [t2]), l2 = H(r2, t2, b, l2, g2 = t2.length), s2 = 0; s2 < g2; s2++) null != (v2 = r2.__k[s2]) && (h2 = ~v2.__i && b[v2.__i] || p, v2.__i = s2, k = N(n2, v2, h2, f3, u2, o3, e2, l2, c2, a3), d2 = v2.__e, (h2.ref != v2.ref || 8 & h2.__u) && (h2.ref && E(h2.ref, null, v2, h2), v2.ref && a3.push(v2.ref, v2.__c || d2, v2)), _2 = _2 || d2, !(4 & v2.__u) || v2.__v && l2 && l2 == h2.__e && "function" == typeof v2.type ? "function" == typeof v2.type && void 0 !== k ? l2 = k : d2 && (l2 = d2.nextSibling) : l2 = I(v2, l2, n2, !h2.__v), h2.__ && (h2.__ = h2.__e = null), v2.__u &= -21);
+    return r2.__e = _2, l2;
+  }
+  function H(n2, t2, r2, i2, f3) {
+    var u2, o3, e2, l2, c2, a3, s2, p2, y2, v2 = r2.length, d2 = v2, _2 = 0, g2 = 0, k = n2.__k = Array(f3);
+    for (u2 = 0; u2 < f3; u2++) null != (o3 = t2[u2]) && "boolean" != typeof o3 && "function" != typeof o3 ? ("object" != typeof o3 || o3.constructor === String ? o3 = k[u2] = m(null, o3) : w(o3) ? o3 = k[u2] = m($, { children: o3 }) : o3.constructor === h && o3.__b ? o3 = k[u2] = m(o3.type, o3.props, o3.key, o3.ref, o3.__v) : k[u2] = o3, l2 = u2 + _2, o3.__ = n2, o3.__b = n2.__b + 1, e2 = null, ~(c2 = o3.__i = A(o3, r2, l2, d2)) && (d2--, (e2 = r2[c2]) && (e2.__u |= 2)), e2 && e2.__v ? (o3.__u |= 16, c2 == l2 - 1 ? _2-- : c2 == l2 + 1 ? _2++ : c2 != l2 && (c2 > l2 ? _2-- : _2++, g2 = 1)) : (~c2 || (f3 > v2 ? _2-- : f3 < v2 && _2++), "function" != typeof o3.type && (o3.__u |= 4))) : k[u2] = null;
+    if (g2) {
+      for (a3 = [], s2 = [], u2 = 0; u2 < f3; u2++) if ((o3 = k[u2]) && 16 & o3.__u) {
+        for (_2 = 0, p2 = a3.length; _2 < p2; ) a3[y2 = _2 + p2 >> 1] < o3.__i ? _2 = y2 + 1 : p2 = y2;
+        a3[_2] = o3.__i, s2[u2] = _2 + 1;
+      }
+      for (_2 = a3.length; u2--; ) s2[u2] && (s2[u2] == _2 ? _2-- : k[u2].__u |= 4);
+    }
+    if (d2) for (u2 = 0; u2 < v2; u2++) !(e2 = r2[u2]) || 2 & e2.__u || (e2.__e == i2 && (i2 = S(e2)), F(e2, e2));
+    return i2;
+  }
+  function I(n2, t2, r2, i2) {
+    var f3, u2, o3, e2, l2;
+    if ("function" == typeof n2.type) {
+      if (n2.props.__P) return t2;
+      if (f3 = n2.__k) for (u2 = 0; u2 < f3.length; u2++) (o3 = f3[u2]) && (o3.__ = n2, t2 = I(o3, t2, r2, false));
+      return t2;
+    }
+    for (t2 && !t2.parentNode && (t2 = S(n2)) && !t2.parentNode && (t2 = null), e2 = n2.__e, l2 = t2; l2 && 8 == l2.nodeType; ) l2 = l2.nextSibling;
+    for (e2 != l2 && (!i2 && r2.moveBefore && e2.parentNode ? r2.moveBefore(e2, t2) : r2.insertBefore(e2, t2 || null)), t2 = e2; (t2 = t2 && t2.nextSibling) && 8 == t2.nodeType && !t2.data.startsWith("$s"); ) ;
+    return t2;
+  }
+  function A(n2, t2, r2, i2) {
+    var f3, u2 = n2.key, o3 = n2.type, e2 = t2[r2], l2 = e2 && !(2 & e2.__u);
+    if (null === e2 && null == u2 || l2 && u2 == e2.key && o3 == e2.type) return r2;
+    if (i2 > (l2 ? 1 : 0)) {
+      for (f3 = r2 - 1; f3 >= 0; f3--) if ((e2 = t2[f3]) && !(2 & e2.__u) && u2 == e2.key && o3 == e2.type) return f3;
+      for (f3 = r2 + 1; f3 < t2.length; f3++) if ((e2 = t2[f3]) && !(2 & e2.__u) && u2 == e2.key && o3 == e2.type) return f3;
+    }
+    return -1;
+  }
+  function O(n2, t2, r2) {
+    null == r2 && (r2 = ""), "-" == t2[0] ? n2.setProperty(t2, r2) : n2[t2] = r2;
+  }
+  function P(n2, t2, r2, i2, f3) {
+    var u2, o3;
+    if ("style" == t2) if ("string" == typeof r2) n2.style.cssText = r2;
+    else {
+      if ("string" == typeof i2 && (n2.style.cssText = i2 = ""), i2) for (t2 in i2) r2 && t2 in r2 || O(n2.style, t2);
+      if (r2) for (t2 in r2) i2 && r2[t2] === i2[t2] || O(n2.style, t2, r2[t2]);
+    }
+    else if ("o" == t2[0] && "n" == t2[1]) "function" != typeof r2 && (r2 = null), (n2.__e || (n2.__e = {}))[t2] = r2, r2 && "function" == typeof i2 || (o3 = a[t2] || (a[t2] = T(t2)), (n2.__a || (n2.__a = {}))[t2] = c, u2 = t2 != (t2 = t2.replace(l, "$1")), (t2 = t2.slice(2))[0] < "a" && (t2 = t2.toLowerCase()), r2 ? n2.addEventListener(t2, o3, u2) : n2.removeEventListener(t2, o3, u2));
+    else {
+      if ("http://www.w3.org/2000/svg" == f3) t2 = t2.replace(/xlink(H|:h)/, "h").replace(/sName$/, "s");
+      else if ("width" != t2 && "height" != t2 && "href" != t2 && "list" != t2 && "form" != t2 && "tabIndex" != t2 && "download" != t2 && "rowSpan" != t2 && "colSpan" != t2 && "role" != t2 && "popover" != t2 && t2 in n2) try {
+        return void (n2[t2] = null == r2 ? "" : r2);
+      } catch (n3) {
+      }
+      if ("function" == typeof r2) return;
+      null == r2 || false === r2 && "-" != t2[4] ? n2.removeAttribute(t2) : n2.setAttribute(t2, "popover" == t2 && 1 == r2 ? "" : r2);
+    }
+  }
+  function T(t2) {
+    return function(r2) {
+      var i2 = this.__e;
+      if (i2) {
+        if (i2 = i2[t2], null == r2[e]) r2[e] = c++;
+        else if (r2[e] < this.__a[t2]) return;
+        return i2(n.event ? n.event(r2) : r2);
+      }
+    };
+  }
+  function N(t2, r2, i2, f3, u2, o3, e2, l2, c2, a3) {
+    var s2, p2, v2, w2, d2, k, b, m2, M, C2, j2, H2, I2, q, A2, O2, P2, T2, N2 = r2.type;
+    if (r2.constructor !== h) return null;
+    128 & i2.__u && (c2 = 32 & i2.__u, s2 = i2.__c.__z) && (r2.__u |= c2, p2 = o3 = [], 8 == s2.nodeType ? l2 = V(s2, o3) : o3.push(s2), l2 = o3[0] || l2), (s2 = n.__b) && s2(r2);
+    n: if ("function" == typeof N2) {
+      v2 = e2.length;
+      try {
+        if (m2 = r2.props, M = (s2 = N2.prototype) && s2.render, C2 = (s2 = N2.contextType) && f3[s2.__c], j2 = s2 ? C2 ? C2.props.value : s2.__ : f3, (w2 = i2.__c) ? (r2.__c = w2, 2 & w2.__g && (w2.__g |= 1)) : (M ? r2.__c = w2 = new N2(m2, j2) : (r2.__c = w2 = new x(m2, j2), w2.constructor = N2, w2.render = G), C2 && C2.sub(w2), w2.state || (w2.state = {}), w2.__n = f3, w2.__g |= 8, w2.__h = [], w2.__k = []), M && (w2.__s || (w2.__s = w2.state), N2.getDerivedStateFromProps && (w2.__s == w2.state && (w2.__s = _({}, w2.__s)), _(w2.__s, N2.getDerivedStateFromProps(m2, w2.__s)))), d2 = w2.props, k = w2.state, w2.__v = r2, i2.__c) {
+          if (m2 !== d2 && M && !N2.getDerivedStateFromProps && w2.componentWillReceiveProps && w2.componentWillReceiveProps(m2, j2), r2.__v == i2.__v && !(8 & w2.__g) || !(4 & w2.__g) && w2.shouldComponentUpdate && false === w2.shouldComponentUpdate(m2, w2.__s, j2)) {
+            r2.__v != i2.__v && (w2.props = m2, w2.state = w2.__s, w2.__g &= -9), r2.__e = i2.__e, r2.__k = i2.__k, r2.__k.some(function(n2) {
+              n2 && (n2.__ = r2);
+            }), y.push.apply(w2.__h, w2.__k), w2.__k = [], w2.__h.length && e2.push(w2), l2 = S(i2);
+            break n;
+          }
+          w2.componentWillUpdate && w2.componentWillUpdate(m2, w2.__s, j2), M && w2.componentDidUpdate && w2.__h.push(function() {
+            w2.componentDidUpdate(d2, k, b);
+          });
+        } else M && !N2.getDerivedStateFromProps && w2.componentWillMount && w2.componentWillMount(), M && w2.componentDidMount && w2.__h.push(w2.componentDidMount);
+        w2.context = j2, w2.props = m2, w2.__P = t2, w2.__g &= -5, H2 = n.__r, I2 = M ? 1 : 25;
+        do {
+          w2.__g &= -9, H2 && H2(r2), s2 = w2.render(w2.props, w2.state = w2.__s, w2.context);
+        } while (8 & w2.__g && --I2);
+        M && (y.push.apply(w2.__h, w2.__k), w2.__k = []), w2.state = w2.__s, w2.getChildContext && (f3 = _({}, f3, w2.getChildContext())), M && i2.__c && w2.getSnapshotBeforeUpdate && (b = w2.getSnapshotBeforeUpdate(d2, k)), q = s2 && s2.type === $ && null == s2.key ? s2.props.children : s2, m2.__P && (s2 = l2, u2 = (t2 = m2.__P).namespaceURI, c2 = o3 = null, i2.props && i2.props.__P != t2 && (i2.__k.some(function(n2) {
+          n2 && F(n2, n2);
+        }), i2.__k = null), l2 = i2.__k && S(i2, 0)), l2 = L(t2, q, r2, i2, f3, u2, o3, e2, l2, c2, a3), m2.__P && (r2.__e = null, l2 = s2), r2.__u &= -161, p2 && p2.some(g), w2.__h.length && e2.push(w2), 1 & w2.__g && (w2.__g &= -4);
+      } catch (t3) {
+        if (e2.length = v2, r2.__v = null, c2 || o3) if (t3 && t3.then) {
+          if (r2.__u |= 128 | c2, o3) {
+            for (~(P2 = o3.indexOf(l2 || void 0)) || (P2 = o3.length); (T2 = o3[P2 - 1]) && 8 == T2.nodeType; ) P2--;
+            for (; P2 < o3.length; P2++) if (T2 = o3[P2]) if (o3[P2] = null, A2) {
+              if (T2 == O2) break;
+            } else {
+              if (8 != T2.nodeType) break;
+              T2.data.startsWith("$s") && (O2 = V(A2 = T2));
+            }
+          }
+          if (!A2) {
+            for (; l2 && 8 == l2.nodeType && l2.nextSibling; ) l2 = l2.nextSibling;
+            A2 = l2;
+          }
+          (s2 = V(A2 = r2.__c.__z || (r2.__c.__z = A2))) ? (r2.__e = A2, l2 = s2) : r2.__e = l2, l2 = l2 && l2.nextSibling;
+        } else o3 && o3.some(g);
+        else r2.__e = i2.__e;
+        r2.__k || (r2.__k = i2.__k || []), r2.__k.some(function(n2) {
+          n2 && (n2.__ = r2);
+        }), t3 && t3.then || z(r2), (s2 = i2.__c) && s2.__v != r2 && ((r2.__c = s2).__v = r2), n.__e(t3, r2, i2);
+      }
+    } else l2 = r2.__e = D(i2.__e, r2, i2, f3, u2, o3, e2, c2, a3, t2);
+    return (s2 = n.diffed) && s2(r2), l2;
+  }
+  function V(n2, t2) {
+    if (n2 && 8 == n2.nodeType && n2.data.startsWith("$s")) for (var r2 = 1; n2 = n2.nextSibling; ) {
+      if (8 == n2.nodeType) {
+        if (n2.data.startsWith("$s")) r2++;
+        else if (n2.data.startsWith("/$s") && !--r2) return n2;
+      }
+      t2 && t2.push(n2);
+    }
+  }
+  function z(n2) {
+    n2 && (n2.__c && (n2.__c.__g |= 4), n2.__k && n2.__k.some(z));
+  }
+  function B(t2, r2, i2) {
+    for (var f3 = 0; f3 < i2.length; ) E(i2[f3++], i2[f3++], i2[f3++]);
+    n.__c && n.__c(r2, t2), t2.some(function(r3) {
+      try {
+        t2 = r3.__h, r3.__h = [], t2.some(function(n2) {
+          n2.call(r3);
+        });
+      } catch (t3) {
+        n.__e(t3, r3.__v);
+      }
+    });
+  }
+  function D(t2, r2, i2, f3, u2, o3, e2, l2, c2, a3) {
+    var s2, h2, y2, w2, _2, k, b, m2, M = i2.props || p, $2 = r2.props, x2 = r2.type;
+    if ("svg" == x2 ? u2 = "http://www.w3.org/2000/svg" : "math" == x2 ? u2 = "http://www.w3.org/1998/Math/MathML" : u2 || (u2 = "http://www.w3.org/1999/xhtml"), o3) {
+      for (s2 = 0; s2 < o3.length; s2++) if ((_2 = o3[s2]) && (x2 ? _2.localName == x2 : 3 == _2.nodeType)) {
+        t2 = _2, o3[s2] = null;
+        break;
+      }
+    }
+    if (!t2) {
+      if (m2 = a3.ownerDocument || document, !x2) return m2.createTextNode($2);
+      t2 = m2.createElementNS(u2, x2, $2.is ? $2 : a3), l2 && (n.__m && n.__m(r2, o3), l2 = false), o3 = null;
+    }
+    if (x2) {
+      if (a3 = "template" == x2 && t2.content || t2, o3 = "textarea" == x2 && null != $2.defaultValue ? null : o3 && d.call(a3.childNodes), !l2 && o3) for (M = {}, s2 = 0; s2 < t2.attributes.length; s2++) M[(_2 = t2.attributes[s2]).name] = _2.value;
+      for (s2 in M) _2 = M[s2], "dangerouslySetInnerHTML" == s2 ? y2 = _2 : "children" == s2 || s2 in $2 || "value" == s2 && "defaultValue" in $2 || "checked" == s2 && "defaultChecked" in $2 || P(t2, s2, null, _2, u2);
+      for (s2 in $2) _2 = $2[s2], "children" == s2 ? w2 = _2 : "dangerouslySetInnerHTML" == s2 ? h2 = _2 : "value" == s2 ? k = _2 : "checked" == s2 ? b = _2 : l2 && "function" != typeof _2 || M[s2] === _2 || P(t2, s2, _2, M[s2], u2);
+      h2 ? (l2 || y2 && (h2.__html == y2.__html || h2.__html == t2.innerHTML) || (t2.innerHTML = h2.__html), r2.__k = []) : (y2 && (t2.textContent = ""), ("foreignObject" == x2 || "http://www.w3.org/1998/Math/MathML" == u2 && v.test(x2)) && (u2 = "http://www.w3.org/1999/xhtml"), L(a3, w2, r2, i2, f3, u2, o3, e2, o3 ? o3[0] : i2.__k && S(i2, 0), l2, c2), o3 && o3.some(g)), l2 && "textarea" != x2 || (s2 = "value", "progress" == x2 && null == k ? t2.removeAttribute(s2) : null == k || k === t2[s2] && ("progress" != x2 || k) || P(t2, s2, k, M[s2], u2), s2 = "checked", null != b && b != t2[s2] && P(t2, s2, b, M[s2], u2));
+    } else M === $2 || l2 && t2.data == $2 || (t2.data = $2);
+    return t2;
+  }
+  function E(t2, r2, i2, f3) {
+    try {
+      "function" == typeof t2 ? r2 ? r2.__x = t2(r2) || 1 : f3 && (f3 = f3.__c || f3.__e) && (r2 = f3.__x) && (f3.__x = null, "function" == typeof r2 ? r2() : t2(null)) : t2.current = r2;
+    } catch (t3) {
+      n.__e(t3, i2);
+    }
+  }
+  function F(t2, r2, i2) {
+    var f3, u2, o3, e2;
+    if (n.unmount && n.unmount(t2), !(f3 = t2.ref) || f3.current && f3.current != t2.__e || E(f3, null, r2, t2), f3 = t2.__c) {
+      if (f3.componentWillUnmount) try {
+        f3.componentWillUnmount();
+      } catch (t3) {
+        n.__e(t3, r2);
+      }
+      f3.__P = f3.__n = null;
+    }
+    if (f3 = t2.__k) for (e2 = 0; e2 < f3.length; e2++) f3[e2] && F(f3[e2], r2, "function" != typeof t2.type || i2 && !t2.props.__P);
+    i2 || ((f3 = t2.__c) && (f3 = f3.__z) && (u2 = V(f3, o3 = [])) && (f3 == t2.__e && o3.some(g), g(u2), g(f3)), g(t2.__e)), t2.__e = t2.__c = t2.__ = null;
+  }
+  function G(n2, t2, r2) {
+    return this.constructor(n2, r2);
+  }
+  function J(t2, r2) {
+    var i2, f3, u2, o3;
+    n.__ && n.__(t2, r2), 9 == r2.nodeType && (r2 = r2.documentElement), f3 = (i2 = t2 && 32 & t2.__u) ? null : r2.__k, r2.__k = m($, { children: [t2] }), u2 = [], o3 = [], N(r2, r2.__k, f3 || p, p, r2.namespaceURI, f3 ? null : r2.firstChild ? d.call(r2.childNodes) : null, u2, f3 ? f3.__e : r2.firstChild, i2, o3), B(u2, r2.__k, o3), r2.__k.props.children = null;
+  }
+  n = { __e: function(n2, t2, r2, i2) {
+    for (var f3, o3, e2; t2 = t2.__; ) if ((f3 = t2.__c) && (t2 = f3.__v) && !(1 & f3.__g)) {
+      f3.__g |= 4;
+      try {
+        if ((e2 = (o3 = f3.constructor) && o3.getDerivedStateFromError) && f3.setState(o3.getDerivedStateFromError(n2)), f3.componentDidCatch && (f3.componentDidCatch(n2, i2 || {}), e2 = 1), e2 && 8 & f3.__g) return void (f3.__g |= 2);
+      } catch (t3) {
+        n2 = t3;
+      }
+    }
+    throw u = 0, n2;
+  } }, t = 0, r = function(n2) {
+    return null != n2 && n2.constructor === h;
+  }, x.prototype.setState = function(n2, t2) {
+    var r2 = this.__s;
+    r2 && r2 != this.state || (r2 = this.__s = _({}, this.state)), "function" == typeof n2 && (n2 = n2(_({}, r2), this.props)), n2 && (_(r2, n2), this.__v && (t2 && this.__k.push(t2), C(this)));
+  }, x.prototype.forceUpdate = function(n2) {
+    this.__v && (this.__g |= 4, n2 && this.__h.push(n2), C(this));
+  }, x.prototype.render = $, i = [], u = 0, o = function(n2, t2) {
+    return n2.__v.__b - t2.__v.__b;
+  }, e = Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
+
+  // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+  var f2 = Symbol.for("pv");
+  var o2 = 0;
+  function a2(t2, e2, n2, u2, a3, i2) {
+    e2 || (e2 = {});
+    var c2, l2, p2 = e2;
+    if ("ref" in p2 && "function" != typeof t2) for (l2 in p2 = {}, e2) "ref" == l2 ? c2 = e2[l2] : p2[l2] = e2[l2];
+    var s2 = { type: t2, props: p2, key: n2, ref: c2, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: f2, __v: --o2, __i: -1, __u: 0 };
+    return (a3 || i2) && (s2.__source = a3, s2.__self = i2), n.vnode && n.vnode(s2), s2;
+  }
+
+  // src/adapters/ui/KeysDialog.tsx
+  function KeysDialog({ open: open2, onEscape }) {
+    return /* @__PURE__ */ a2(
+      "div",
+      {
+        id: "wm-keys",
+        role: "dialog",
+        "aria-label": "Keyboard shortcuts",
+        tabIndex: -1,
+        class: open2 ? "is-open" : void 0,
+        onKeyDown: (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            onEscape();
+          }
+        },
+        children: [
+          /* @__PURE__ */ a2("p", { class: "wm-keys-title", children: "Keyboard shortcuts" }),
+          /* @__PURE__ */ a2("dl", { children: KEY_HELP.map(([key, label]) => /* @__PURE__ */ a2($, { children: [
+            /* @__PURE__ */ a2("dt", { children: /* @__PURE__ */ a2("kbd", { children: key }) }),
+            /* @__PURE__ */ a2("dd", { children: label })
+          ] })) })
+        ]
+      }
+    );
+  }
+
+  // src/adapters/ui/keysDialogHost.tsx
+  var root = null;
+  var open = false;
+  var returnFocus = null;
+  function paint() {
+    if (root) {
+      J(/* @__PURE__ */ a2(KeysDialog, { open, onEscape: () => toggleKeysDialog(false) }), root);
+    }
+  }
+  function mount() {
+    if (root) {
+      return root;
+    }
+    root = document.createElement("div");
+    root.id = "wm-ui-root";
+    root.style.display = "contents";
+    document.body.appendChild(root);
+    paint();
+    document.addEventListener("pointerdown", (event) => {
+      var _a;
+      if (open && !((_a = document.getElementById("wm-keys")) == null ? void 0 : _a.contains(event.target))) {
+        toggleKeysDialog(false);
+      }
+    });
+    return root;
+  }
+  function toggleKeysDialog(next) {
+    mount();
+    const want = next === void 0 ? !open : next;
+    if (want === open) {
+      return;
+    }
+    open = want;
+    paint();
+    const dialog = document.getElementById("wm-keys");
+    if (open) {
+      returnFocus = document.activeElement;
+      dialog == null ? void 0 : dialog.focus();
+    } else if (returnFocus && returnFocus.focus && returnFocus.isConnected) {
+      returnFocus.focus();
+    }
   }
 
   // src/adapters/keyboard.ts
@@ -831,64 +1176,6 @@
     input.focus();
     if (typeof input.select === "function") {
       input.select();
-    }
-  }
-  var keysReturnFocus = null;
-  function getKeysDialog() {
-    let dialog = document.getElementById("wm-keys");
-    if (dialog) {
-      return dialog;
-    }
-    const created = document.createElement("div");
-    dialog = created;
-    created.id = "wm-keys";
-    created.setAttribute("role", "dialog");
-    created.setAttribute("aria-label", "Keyboard shortcuts");
-    created.tabIndex = -1;
-    const title = document.createElement("p");
-    const list2 = document.createElement("dl");
-    title.className = "wm-keys-title";
-    title.textContent = "Keyboard shortcuts";
-    created.appendChild(title);
-    KEY_HELP.forEach((row) => {
-      const dt = document.createElement("dt");
-      const kbd = document.createElement("kbd");
-      const dd = document.createElement("dd");
-      kbd.textContent = row[0];
-      dt.appendChild(kbd);
-      dd.textContent = row[1];
-      list2.appendChild(dt);
-      list2.appendChild(dd);
-    });
-    created.appendChild(list2);
-    created.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        toggleKeysDialog(false);
-      }
-    });
-    document.body.appendChild(created);
-    document.addEventListener("pointerdown", (event) => {
-      if (created.classList.contains("is-open") && !created.contains(event.target)) {
-        toggleKeysDialog(false);
-      }
-    });
-    return created;
-  }
-  function toggleKeysDialog(open) {
-    const dialog = getKeysDialog();
-    const isOpen = dialog.classList.contains("is-open");
-    const next = open === void 0 ? !isOpen : open;
-    if (next === isOpen) {
-      return;
-    }
-    dialog.classList.toggle("is-open", next);
-    if (next) {
-      keysReturnFocus = document.activeElement;
-      dialog.focus();
-    } else if (keysReturnFocus && keysReturnFocus.focus && keysReturnFocus.isConnected) {
-      keysReturnFocus.focus();
     }
   }
   function initKeyboardShortcuts(outline2 = noOutlineControls) {
@@ -937,12 +1224,12 @@
   }
   function pickAnchorRect(rects, pointerY) {
     var _a;
-    const usable = rects.filter((r) => r.width > 0 && r.height > 0);
+    const usable = rects.filter((r2) => r2.width > 0 && r2.height > 0);
     if (!usable.length) {
       return null;
     }
     if (pointerY !== null) {
-      const hit = usable.find((r) => pointerY >= r.top - 2 && pointerY <= r.bottom + 2);
+      const hit = usable.find((r2) => pointerY >= r2.top - 2 && pointerY <= r2.bottom + 2);
       if (hit) {
         return hit;
       }
@@ -967,42 +1254,42 @@
   function stickyShouldHide(rect, left, innerHeight, innerWidth, attached) {
     return !attached || rect.bottom < 0 || rect.top > innerHeight || innerWidth < MARGIN_CARD_MIN_WIDTH || rect.right > left - 2;
   }
-  function leaderPath(i) {
-    const attachY = Math.min(Math.max(i.gapY, i.top + 16), i.top + i.height - 16);
-    const elbowX = i.left - 5;
-    const r = i.anchorRect;
-    const sx = i.pointerX === null ? r.left + r.width / 2 : Math.min(Math.max(i.pointerX, r.left + 3), r.right - 3);
-    const sy = r.bottom;
-    const dotX = sx - i.left - 1;
-    const dotY = sy - i.top - 1;
-    const d = "M" + dotX + " " + dotY + " V" + (i.gapY - i.top - 1) + " H" + (elbowX - i.left - 1) + " V" + (attachY - i.top - 1) + " H0";
-    return { d, dotX, dotY };
+  function leaderPath(i2) {
+    const attachY = Math.min(Math.max(i2.gapY, i2.top + 16), i2.top + i2.height - 16);
+    const elbowX = i2.left - 5;
+    const r2 = i2.anchorRect;
+    const sx = i2.pointerX === null ? r2.left + r2.width / 2 : Math.min(Math.max(i2.pointerX, r2.left + 3), r2.right - 3);
+    const sy = r2.bottom;
+    const dotX = sx - i2.left - 1;
+    const dotY = sy - i2.top - 1;
+    const d2 = "M" + dotX + " " + dotY + " V" + (i2.gapY - i2.top - 1) + " H" + (elbowX - i2.left - 1) + " V" + (attachY - i2.top - 1) + " H0";
+    return { d: d2, dotX, dotY };
   }
   function planRoom(figures, cardTop, cardHeight, left, width, gap) {
     const cardEnd = cardTop + cardHeight + gap;
     const result = figures.map(() => null);
-    const order = figures.map((f, i) => ({ f, i })).filter(({ f }) => f.right > left && f.left < left + width).sort((a, b) => a.f.top - b.f.top);
+    const order = figures.map((f3, i2) => ({ f: f3, i: i2 })).filter(({ f: f3 }) => f3.right > left && f3.left < left + width).sort((a3, b) => a3.f.top - b.f.top);
     let floor = -Infinity;
-    for (const { f, i } of order) {
-      const hits = f.top < cardEnd && f.top + f.height > cardTop - gap;
+    for (const { f: f3, i: i2 } of order) {
+      const hits = f3.top < cardEnd && f3.top + f3.height > cardTop - gap;
       let shift = 0;
       if (hits) {
-        shift = cardEnd - f.top;
-      } else if (f.top < floor) {
-        shift = floor - f.top;
+        shift = cardEnd - f3.top;
+      } else if (f3.top < floor) {
+        shift = floor - f3.top;
       }
       if (shift > 0) {
-        floor = f.top + shift + f.height + gap;
+        floor = f3.top + shift + f3.height + gap;
       }
-      result[i] = Math.round(shift);
+      result[i2] = Math.round(shift);
     }
     return result;
   }
-  function figureCovered(r, cardTop, cardHeight, left, width) {
-    return r.right > left && r.left < left + width && r.bottom > cardTop && r.top < cardTop + cardHeight;
+  function figureCovered(r2, cardTop, cardHeight, left, width) {
+    return r2.right > left && r2.left < left + width && r2.bottom > cardTop && r2.top < cardTop + cardHeight;
   }
-  function inMargin(r, left) {
-    return r.width > 0 && r.height > 0 && r.left > left - 24;
+  function inMargin(r2, left) {
+    return r2.width > 0 && r2.height > 0 && r2.left > left - 24;
   }
   function sidelinedBySticky(marginalia, citation, innerWidth) {
     return marginalia && citation && innerWidth >= MARGIN_CARD_MIN_WIDTH;
@@ -1045,8 +1332,8 @@
       el2.style.setProperty(prop, value);
     }
   }
-  function toRect(r) {
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  function toRect(r2) {
+    return { left: r2.left, top: r2.top, right: r2.right, bottom: r2.bottom, width: r2.width, height: r2.height };
   }
   var pointer = { link: null, point: null };
   var hooks = { stickyHide: () => {
@@ -1057,8 +1344,8 @@
     innerWidth: () => window.innerWidth,
     innerHeight: () => window.innerHeight,
     rootRight: () => {
-      const root4 = getArticleRoot();
-      return root4 ? root4.getBoundingClientRect().right : null;
+      const root5 = getArticleRoot();
+      return root5 ? root5.getBoundingClientRect().right : null;
     },
     figureRem: () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wm-margin-fig")) || 0
   };
@@ -1086,9 +1373,9 @@
       this.timers.clear(this.restoreTimer);
       const list2 = this.figs.figures(left);
       const shifts2 = planRoom(
-        list2.map((f) => {
-          const r = f.rect();
-          return { top: r.top - f.shift(), height: r.height, left: r.left, right: r.right };
+        list2.map((f3) => {
+          const r2 = f3.rect();
+          return { top: r2.top - f3.shift(), height: r2.height, left: r2.left, right: r2.right };
         }),
         cardTop,
         cardH,
@@ -1096,9 +1383,9 @@
         width,
         this.page.rem()
       );
-      shifts2.forEach((shift, i) => {
-        if (shift !== null && list2[i]) {
-          this.figs.setShift(list2[i], shift);
+      shifts2.forEach((shift, i2) => {
+        if (shift !== null && list2[i2]) {
+          this.figs.setShift(list2[i2], shift);
         }
       });
     }
@@ -1107,8 +1394,8 @@
       if (this.isMarginalia()) {
         return this.makeRoom(cardTop, cardH, left, width);
       }
-      this.figs.figures(left).forEach((f) => {
-        this.figs.setCovered(f, figureCovered(f.rect(), cardTop, cardH, left, width));
+      this.figs.figures(left).forEach((f3) => {
+        this.figs.setCovered(f3, figureCovered(f3.rect(), cardTop, cardH, left, width));
       });
     }
     restoreFigures() {
@@ -1142,12 +1429,12 @@
         return this.resetCard(card);
       }
       card.enter(width);
-      const h = card.height();
+      const h2 = card.height();
       const gapY = anchor.gapY();
-      const top = hoverCardTop(gapY, h, page2.innerHeight());
+      const top = hoverCardTop(gapY, h2, page2.innerHeight());
       card.moveTo(left, top);
-      this.dimFigures(top, h, left, width);
-      const leader = leaderPath({ left, top, height: h, gapY, anchorRect: rect, pointerX: anchor.pointerX });
+      this.dimFigures(top, h2, left, width);
+      const leader = leaderPath({ left, top, height: h2, gapY, anchorRect: rect, pointerX: anchor.pointerX });
       const key = leader.d + "|" + anchor.id;
       if (card.leaderKey() !== key) {
         card.setLeader(leader, key);
@@ -1182,10 +1469,10 @@
       const width = stickyCardWidth(page2.figureRem(), rem, page2.viewportWidth(), left);
       card.show();
       card.setWidth(width);
-      const h = card.height();
-      const top = stickyCardTop(rect.top, h, page2.innerHeight());
+      const h2 = card.height();
+      const top = stickyCardTop(rect.top, h2, page2.innerHeight());
       card.moveTo(left, top);
-      this.makeRoom(top, h, left, width);
+      this.makeRoom(top, h2, left, width);
       return true;
     }
   };
@@ -1373,17 +1660,17 @@
   };
   var views = /* @__PURE__ */ new WeakMap();
   function viewOf(el2) {
-    let v = views.get(el2);
-    if (!v) {
-      v = new ElCard(el2);
-      views.set(el2, v);
+    let v2 = views.get(el2);
+    if (!v2) {
+      v2 = new ElCard(el2);
+      views.set(el2, v2);
     }
-    return v;
+    return v2;
   }
   function isFading(card) {
     return /(rt-|mwe-popups-)fade-out/.test(card.className);
   }
-  function initMarginHoverCards(root4) {
+  function initMarginHoverCards(root5) {
     const watched = [];
     const observers = /* @__PURE__ */ new WeakMap();
     function handle(card) {
@@ -1414,10 +1701,10 @@
     }
     function untrack(card) {
       var _a;
-      const o = observers.get(card);
-      if (o) {
-        o.obs.disconnect();
-        (_a = o.size) == null ? void 0 : _a.disconnect();
+      const o3 = observers.get(card);
+      if (o3) {
+        o3.obs.disconnect();
+        (_a = o3.size) == null ? void 0 : _a.disconnect();
         observers.delete(card);
         watched.splice(watched.indexOf(card), 1);
       }
@@ -1465,38 +1752,38 @@
         overlay.querySelectorAll(".rt-tooltip").forEach(track);
       }
     }).observe(document.body, { childList: true });
-    document.addEventListener("mouseover", (e) => {
-      const a = e.target.closest && e.target.closest("a[href]");
+    document.addEventListener("mouseover", (e2) => {
+      const a3 = e2.target.closest && e2.target.closest("a[href]");
       watched.forEach((card) => card.classList.remove("wm-card-dismissed"));
-      if (a && !a.closest(CARD_SELECTOR) && root4.contains(a)) {
-        pointer.link = a;
-        pointer.point = { x: e.clientX, y: e.clientY };
+      if (a3 && !a3.closest(CARD_SELECTOR) && root5.contains(a3)) {
+        pointer.link = a3;
+        pointer.point = { x: e2.clientX, y: e2.clientY };
       }
     }, true);
-    document.addEventListener("focusin", (e) => {
+    document.addEventListener("focusin", (e2) => {
       var _a;
-      const target = e.target;
-      const a = target.closest && target.closest("a[href]");
+      const target = e2.target;
+      const a3 = target.closest && target.closest("a[href]");
       const sup = target.closest && target.closest("sup.reference");
-      if (a && !a.closest(CARD_SELECTOR) && root4.contains(a)) {
-        pointer.link = a;
+      if (a3 && !a3.closest(CARD_SELECTOR) && root5.contains(a3)) {
+        pointer.link = a3;
         pointer.point = null;
       }
       if (sup && target.matches(":focus-visible")) {
         (_a = jq()) == null ? void 0 : _a(sup).trigger("mouseenter");
       }
     });
-    document.addEventListener("focusout", (e) => {
+    document.addEventListener("focusout", (e2) => {
       var _a;
-      const target = e.target;
+      const target = e2.target;
       const sup = target.closest && target.closest("sup.reference");
-      const next = e.relatedTarget;
+      const next = e2.relatedTarget;
       if (sup && !(next && next.closest && next.closest(".rt-tooltip"))) {
         (_a = jq()) == null ? void 0 : _a(sup).trigger("mouseleave");
       }
     });
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") {
+    document.addEventListener("keydown", (e2) => {
+      if (e2.key !== "Escape") {
         return;
       }
       watched.slice().forEach((card) => {
@@ -1513,15 +1800,15 @@
   }
 
   // src/adapters/marginSticky.ts
-  function initMarginaliaCards(root4) {
+  function initMarginaliaCards(root5) {
     let card = null;
     let current = null;
     let frame = 0;
     function refText(sup) {
-      const a = sup.querySelector('a[href^="#"]');
-      const li = a && document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+      const a3 = sup.querySelector('a[href^="#"]');
+      const li = a3 && document.getElementById(decodeURIComponent(a3.getAttribute("href").slice(1)));
       const text = li && li.querySelector(":scope > .reference-text, .reference-text");
-      return text ? { label: (a.textContent || "").trim(), node: text } : null;
+      return text ? { label: (a3.textContent || "").trim(), node: text } : null;
     }
     function hide() {
       if (current) {
@@ -1536,7 +1823,7 @@
     }
     const view = {
       markerRect: () => current && document.contains(current) ? toRect(current.getBoundingClientRect()) : null,
-      setWidth: (w) => setStyle(card, "width", w + "px"),
+      setWidth: (w2) => setStyle(card, "width", w2 + "px"),
       height: () => card.offsetHeight,
       show: () => {
         card.hidden = false;
@@ -1579,28 +1866,28 @@
       sup.classList.add("wm-mg-active");
       cards.setStickyUp(true);
       card.textContent = "";
-      const n = document.createElement("span");
+      const n2 = document.createElement("span");
       const body = ref.node.cloneNode(true);
-      n.className = "wm-mg-n";
-      n.textContent = "Source " + ref.label;
+      n2.className = "wm-mg-n";
+      n2.textContent = "Source " + ref.label;
       body.querySelectorAll("[id]").forEach((el2) => el2.removeAttribute("id"));
-      card.appendChild(n);
+      card.appendChild(n2);
       card.appendChild(body);
       card.scrollTop = 0;
       place();
     }
     hooks.stickyHide = hide;
-    const pointAt = (e) => {
-      const t = e.target;
-      const sup = t.closest && t.closest("sup.reference");
-      if (sup && root4.contains(sup)) {
+    const pointAt = (e2) => {
+      const t2 = e2.target;
+      const sup = t2.closest && t2.closest("sup.reference");
+      if (sup && root5.contains(sup)) {
         show(sup);
       }
     };
     document.addEventListener("mouseover", pointAt);
     document.addEventListener("focusin", pointAt);
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && current) {
+    document.addEventListener("keydown", (e2) => {
+      if (e2.key === "Escape" && current) {
         hide();
       }
     });
@@ -1711,8 +1998,8 @@
         return null;
     }
   }
-  function needsOverlay(open, pinned, panelRight, contentLeft) {
-    return open && !pinned && contentLeft !== null && panelRight + OVERLAY_GAP_PX > contentLeft;
+  function needsOverlay(open2, pinned, panelRight, contentLeft) {
+    return open2 && !pinned && contentLeft !== null && panelRight + OVERLAY_GAP_PX > contentLeft;
   }
   function tipTop(rectTop, rectHeight, innerHeight) {
     return Math.max(56, Math.min(innerHeight - 40, rectTop + Math.min(rectHeight, 24) / 2 - 14));
@@ -1723,7 +2010,7 @@
     }
     try {
       return decodeURIComponent(href.slice(1));
-    } catch (e) {
+    } catch (e2) {
       return href.slice(1);
     }
   }
@@ -1733,7 +2020,7 @@
     }
     try {
       return decodeURIComponent(href.slice(1));
-    } catch (e) {
+    } catch (e2) {
       return "";
     }
   }
@@ -1791,8 +2078,8 @@
     group.className = "wm-toc-group";
     group.setAttribute("aria-hidden", "true");
     first.parentNode.insertBefore(group, first);
-    for (let i = from; i < items.length; i++) {
-      items[i].classList.add("wm-toc-meta");
+    for (let i2 = from; i2 < items.length; i2++) {
+      items[i2].classList.add("wm-toc-meta");
     }
   }
   var tocObserver = null;
@@ -1830,8 +2117,8 @@
   }
   function tocLinkFor(id) {
     const links = document.querySelectorAll("#vector-toc a.vector-toc-link");
-    for (let i = 0; i < links.length; i++) {
-      const link = links[i];
+    for (let i2 = 0; i2 < links.length; i2++) {
+      const link = links[i2];
       if (fragmentId(link.getAttribute("href") || "") === id) {
         return link;
       }
@@ -1880,7 +2167,7 @@
     if (!headings.length) {
       return;
     }
-    const ids = headings.map((h) => h.id);
+    const ids = headings.map((h2) => h2.id);
     function evaluate() {
       const id = lastReachedId(ids, reached);
       if (id === tocActiveId) {
@@ -1912,9 +2199,9 @@
       });
       evaluate();
     }, { rootMargin: "1000000px 0px -70% 0px", threshold: [0, 1] });
-    headings.forEach((h) => {
-      byElement.set(h.el, h.id);
-      io.observe(h.el);
+    headings.forEach((h2) => {
+      byElement.set(h2.el, h2.id);
+      io.observe(h2.el);
     });
   }
   function improveTocTracking(isVisible) {
@@ -1945,7 +2232,7 @@
   }
 
   // src/adapters/outlinePanelDom.ts
-  var root = rootEl;
+  var root2 = rootEl;
   function createPanelDom() {
     return {
       /* ── panel ────────────────────────────────────────────────────── */
@@ -1974,10 +2261,10 @@
           dom.handle.focus();
         }
       },
-      setOpenState(open) {
-        root().classList.toggle("wm-outline-open", open);
+      setOpenState(open2) {
+        root2().classList.toggle("wm-outline-open", open2);
         if (dom.handle) {
-          dom.handle.setAttribute("aria-expanded", open ? "true" : "false");
+          dom.handle.setAttribute("aria-expanded", open2 ? "true" : "false");
         }
       },
       wireBackdrop(handlers) {
@@ -2023,14 +2310,14 @@
         return { right: rect.right, width: rect.width };
       },
       setPinClasses(pinned, fits) {
-        root().classList.toggle("wm-outline-pinned", pinned);
-        root().classList.toggle("wm-pin-fits", fits);
+        root2().classList.toggle("wm-outline-pinned", pinned);
+        root2().classList.toggle("wm-pin-fits", fits);
       },
       clearPinClasses() {
-        root().classList.remove("wm-toc-overlay", "wm-outline-pinned", "wm-pin-fits");
+        root2().classList.remove("wm-toc-overlay", "wm-outline-pinned", "wm-pin-fits");
       },
       setOverlay(on) {
-        root().classList.toggle("wm-toc-overlay", on);
+        root2().classList.toggle("wm-toc-overlay", on);
       },
       setResizerValue(px) {
         const resizer = document.getElementById("wm-toc-resizer");
@@ -2039,7 +2326,7 @@
         }
       },
       setResizingClass(on) {
-        root().classList.toggle("wm-toc-resizing", on);
+        root2().classList.toggle("wm-toc-resizing", on);
       },
       updatePinButton(pinned) {
         const button = document.getElementById("wm-toc-pin");
@@ -2055,8 +2342,8 @@
   }
 
   // src/adapters/outlineRailDom.ts
-  var root2 = rootEl;
-  var round1 = (n) => Math.round(n * 10) / 10 + "px";
+  var root3 = rootEl;
+  var round1 = (n2) => Math.round(n2 * 10) / 10 + "px";
   function createRailDom() {
     let sectionEls = [];
     let wrapEls = [];
@@ -2223,7 +2510,7 @@
         const content = document.getElementById("mw-content-text");
         const total = content ? content.getBoundingClientRect().bottom + window.scrollY : document.documentElement.scrollHeight;
         return {
-          tops: wrapEls.map((el2, i) => i === 0 ? 0 : absTop(el2)),
+          tops: wrapEls.map((el2, i2) => i2 === 0 ? 0 : absTop(el2)),
           subTops: subWrapEls.map((els) => els.map(absTop)),
           total
         };
@@ -2233,7 +2520,7 @@
         return {
           height: ticks ? ticks.clientHeight : 0,
           lineH: first && parseFloat(getComputedStyle(first.label).lineHeight) || 16,
-          labelHeights: secRail.map((r) => r ? r.label.offsetHeight : 0)
+          labelHeights: secRail.map((r2) => r2 ? r2.label.offsetHeight : 0)
         };
       },
       viewport: () => ({
@@ -2247,17 +2534,17 @@
       },
       /* ── rail ─────────────────────────────────────────────────────── */
       setLabelsOn(on, roomPx) {
-        root2().classList.toggle("wm-labels-on", on);
+        root3().classList.toggle("wm-labels-on", on);
         if (on) {
-          root2().style.setProperty("--wm-label-w", roomPx + "px");
+          root3().style.setProperty("--wm-label-w", roomPx + "px");
         }
       },
       applyRail(layout) {
-        secRail.forEach((_, i) => {
-          (subRail[i] || []).forEach((r) => {
-            if (r) {
-              r.tick.classList.add("wm-sub-hidden");
-              r.label.classList.add("wm-sub-hidden");
+        secRail.forEach((_2, i2) => {
+          (subRail[i2] || []).forEach((r2) => {
+            if (r2) {
+              r2.tick.classList.add("wm-sub-hidden");
+              r2.label.classList.add("wm-sub-hidden");
             }
           });
         });
@@ -2337,7 +2624,7 @@
       replaceHash(id) {
         try {
           history.replaceState(null, "", id === null ? window.location.pathname + window.location.search : "#" + encodeURIComponent(id));
-        } catch (e) {
+        } catch (e2) {
         }
       },
       focusHeading(ref) {
@@ -2377,29 +2664,29 @@
         grip.setAttribute("tabindex", "0");
         panel.appendChild(grip);
         const currentPx = () => panel.getBoundingClientRect().width || DEFAULT_TOC_REM * getRem();
-        grip.addEventListener("keydown", (e) => {
-          const target = resizeKeyTarget(e.key, e.shiftKey, currentPx(), getRem());
+        grip.addEventListener("keydown", (e2) => {
+          const target = resizeKeyTarget(e2.key, e2.shiftKey, currentPx(), getRem());
           if (target === null) {
             return;
           }
           handlers.setWidthPx(target, true);
-          e.preventDefault();
-          e.stopPropagation();
+          e2.preventDefault();
+          e2.stopPropagation();
         });
         grip.addEventListener("dblclick", () => {
           handlers.setWidthPx(DEFAULT_TOC_REM * getRem(), true);
         });
-        grip.addEventListener("pointerdown", (e) => {
-          if (e.button !== 0 || !e.isPrimary) {
+        grip.addEventListener("pointerdown", (e2) => {
+          if (e2.button !== 0 || !e2.isPrimary) {
             return;
           }
-          e.preventDefault();
-          const pointerId = e.pointerId;
-          const startX = e.clientX;
+          e2.preventDefault();
+          const pointerId = e2.pointerId;
+          const startX = e2.clientX;
           const startPx = currentPx();
           try {
             grip.setPointerCapture(pointerId);
-          } catch (e2) {
+          } catch (e3) {
           }
           handlers.dragStart();
           const onMove = (ev) => {
@@ -2417,7 +2704,7 @@
             grip.removeEventListener("pointercancel", onEnd);
             try {
               grip.releasePointerCapture(pointerId);
-            } catch (e2) {
+            } catch (e3) {
             }
             handlers.dragEnd();
           };
@@ -2442,7 +2729,7 @@
   }
 
   // src/adapters/outlineVectorDom.ts
-  var root3 = rootEl;
+  var root4 = rootEl;
   function createVectorDom() {
     return {
       hasVectorToc: () => !!document.getElementById("vector-toc"),
@@ -2451,14 +2738,14 @@
         const pinnedContainer = document.getElementById("vector-toc-pinned-container");
         const unpinnedContainer = document.getElementById("vector-page-titlebar-toc-unpinned-container") || document.getElementById("vector-toc-unpinned-container");
         const target = roomy ? pinnedContainer : unpinnedContainer;
-        root3().classList.toggle("wm-roomy-vector-toc", roomy);
+        root4().classList.toggle("wm-roomy-vector-toc", roomy);
         if (toc && target && !target.contains(toc)) {
           target.appendChild(toc);
         }
       },
-      hasTocWidth: () => !!root3().style.getPropertyValue("--wm-toc-width"),
-      tocWidthVar: () => root3().style.getPropertyValue("--wm-toc-width").trim(),
-      applyTocWidth: (rem) => root3().style.setProperty("--wm-toc-width", rem),
+      hasTocWidth: () => !!root4().style.getPropertyValue("--wm-toc-width"),
+      tocWidthVar: () => root4().style.getPropertyValue("--wm-toc-width").trim(),
+      applyTocWidth: (rem) => root4().style.setProperty("--wm-toc-width", rem),
       tocLevel1Ids,
       markTocMeta,
       watchToc: improveTocTracking,
@@ -2509,11 +2796,11 @@
     ".mw-editsection",
     ".catlinks"
   ].join(",");
-  function getArticleText(root4) {
-    return Array.from(root4.querySelectorAll("p, li")).filter((node) => !node.closest(EXCLUDED_TEXT_SELECTOR)).map((node) => node.textContent || "").join(" ");
+  function getArticleText(root5) {
+    return Array.from(root5.querySelectorAll("p, li")).filter((node) => !node.closest(EXCLUDED_TEXT_SELECTOR)).map((node) => node.textContent || "").join(" ");
   }
-  function initReadingTime(root4) {
-    const minutes = readingMinutes(getArticleText(root4));
+  function initReadingTime(root5) {
+    const minutes = readingMinutes(getArticleText(root5));
     if (!minutes || document.getElementById("wm-reading-time")) {
       return minutes;
     }
@@ -2545,16 +2832,16 @@
   function parseCoins(raw) {
     const data = {};
     raw.split("&").forEach((pair) => {
-      const i = pair.indexOf("=");
-      if (i < 1) {
+      const i2 = pair.indexOf("=");
+      if (i2 < 1) {
         return;
       }
       let key;
       let value;
       try {
-        key = decodeURIComponent(pair.slice(0, i).replace(/\+/g, " "));
-        value = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, " ")).trim();
-      } catch (e) {
+        key = decodeURIComponent(pair.slice(0, i2).replace(/\+/g, " "));
+        value = decodeURIComponent(pair.slice(i2 + 1).replace(/\+/g, " ")).trim();
+      } catch (e2) {
         return;
       }
       if (value) {
@@ -2586,7 +2873,7 @@
     let names = (data["rft.aulast"] || []).slice(0, 1).concat((data["rft.au"] || []).map((name) => {
       var _a;
       return ((_a = name.split(",")[0]) != null ? _a : "").trim();
-    })).filter((name, i, all) => name && all.indexOf(name) === i);
+    })).filter((name, i2, all) => name && all.indexOf(name) === i2);
     if (!names.length) {
       names = (data["rft.inst"] || []).slice(0, 1);
     }
@@ -2608,7 +2895,7 @@
   function refHost(url) {
     try {
       return new URL(url).hostname.replace(/^www\./, "");
-    } catch (e) {
+    } catch (e2) {
       return "";
     }
   }
@@ -2691,7 +2978,7 @@
       { name: "yr", text: year },
       { name: "pp", text: pages ? (/[–-]/.test(pages) ? "pp.\xA0" : "p.\xA0") + pages : "" }
     ];
-    return { title, url, host: refHost(url), cells: all.filter((c) => c.text), noAuthor: !authors };
+    return { title, url, host: refHost(url), cells: all.filter((c2) => c2.text), noAuthor: !authors };
   }
 
   // src/core/doi.ts
@@ -2710,7 +2997,7 @@
     return "/api/rest_v1/data/citation/mediawiki/" + encodeURIComponent(doi);
   }
   function cardDoi(data, hrefs) {
-    const id = (data["rft_id"] || []).filter((v) => /^info:doi\//i.test(v))[0];
+    const id = (data["rft_id"] || []).filter((v2) => /^info:doi\//i.test(v2))[0];
     if (id) {
       return id.slice(9);
     }
@@ -2718,52 +3005,52 @@
     if (link) {
       try {
         return decodeURIComponent(new URL(link).pathname.slice(1));
-      } catch (e) {
+      } catch (e2) {
         return "";
       }
     }
     return "";
   }
   function doiName(name) {
-    return name.length > 3 && name === name.toUpperCase() && /[A-Z]/.test(name) ? name.toLowerCase().replace(new RegExp("(^|[\\s'\u2019-])(\\p{L})", "gu"), (_m, a, b) => a + b.toUpperCase()) : name;
+    return name.length > 3 && name === name.toUpperCase() && /[A-Z]/.test(name) ? name.toLowerCase().replace(new RegExp("(^|[\\s'\u2019-])(\\p{L})", "gu"), (_m, a3, b) => a3 + b.toUpperCase()) : name;
   }
   function plainText(value, decode) {
-    let s = typeof value === "string" ? value : "";
-    if (s.indexOf("<") >= 0 || s.indexOf("&") >= 0) {
-      s = decode(s);
+    let s2 = typeof value === "string" ? value : "";
+    if (s2.indexOf("<") >= 0 || s2.indexOf("&") >= 0) {
+      s2 = decode(s2);
     }
-    return s.replace(/\s+/g, " ").replace(/\s+([:;,?!])/g, "$1").trim();
+    return s2.replace(/\s+/g, " ").replace(/\s+([:;,?!])/g, "$1").trim();
   }
-  function list(v) {
-    return Array.isArray(v) ? v : [];
+  function list(v2) {
+    return Array.isArray(v2) ? v2 : [];
   }
   function doiRecord(json, decode) {
     var _a;
-    const m = Array.isArray(json) ? json[0] : null;
-    if (!m || typeof m !== "object" || typeof m["itemType"] !== "string") {
+    const m2 = Array.isArray(json) ? json[0] : null;
+    if (!m2 || typeof m2 !== "object" || typeof m2["itemType"] !== "string") {
       return null;
     }
-    const text = (v) => plainText(v, decode);
-    const people = (list(m["author"]).length ? list(m["author"]) : list(m["editor"])).map((p) => Array.isArray(p) ? doiName(text(p[1] || p[0])) : "").filter(Boolean);
-    const date = m["date"];
+    const text = (v2) => plainText(v2, decode);
+    const people = (list(m2["author"]).length ? list(m2["author"]) : list(m2["editor"])).map((p2) => Array.isArray(p2) ? doiName(text(p2[1] || p2[0])) : "").filter(Boolean);
+    const date = m2["date"];
     const year = typeof date === "string" ? (_a = (/\b(\d{4})\b/.exec(date) || [])[1]) != null ? _a : "" : "";
     const rec = {
-      title: text(m["title"]),
+      title: text(m2["title"]),
       au: people.slice(0, 4),
-      cont: text(m["publicationTitle"] || m["bookTitle"] || m["proceedingsTitle"] || m["encyclopediaTitle"] || m["websiteTitle"]),
-      pub: text(m["publisher"]),
-      vol: text(m["volume"]),
-      iss: text(m["issue"]),
+      cont: text(m2["publicationTitle"] || m2["bookTitle"] || m2["proceedingsTitle"] || m2["encyclopediaTitle"] || m2["websiteTitle"]),
+      pub: text(m2["publisher"]),
+      vol: text(m2["volume"]),
+      iss: text(m2["issue"]),
       yr: year && Number(year) > 1e3 && Number(year) < 3e3 ? year : "",
-      pg: typeof m["pages"] === "string" ? text(m["pages"]).replace(/\s*-\s*/g, "\u2013") : "",
+      pg: typeof m2["pages"] === "string" ? text(m2["pages"]).replace(/\s*-\s*/g, "\u2013") : "",
       art: /^(journalArticle|conferencePaper|bookSection|encyclopediaArticle|magazineArticle|newspaperArticle)$/.test(
-        m["itemType"]
+        m2["itemType"]
       )
     };
     return rec.title || rec.au.length || rec.cont || rec.pub ? rec : null;
   }
   function doiSameTitle(page2, record) {
-    const key = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    const key = (t2) => t2.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
     return key(page2) === key(record) || key(record).length > 8 && key(page2).indexOf(key(record)) === 0;
   }
   function classifyDoiStatus(status) {
@@ -2776,16 +3063,16 @@
     let saved;
     try {
       saved = JSON.parse(raw || "{}");
-    } catch (e) {
+    } catch (e2) {
       saved = {};
     }
     const store = {};
     if (saved && typeof saved === "object") {
       const entries = saved;
       Object.keys(entries).forEach((doi) => {
-        const e = entries[doi];
-        if (e && typeof e.t === "number" && now - e.t < DOI_TTL_MS) {
-          store[doi] = e;
+        const e2 = entries[doi];
+        if (e2 && typeof e2.t === "number" && now - e2.t < DOI_TTL_MS) {
+          store[doi] = e2;
         }
       });
     }
@@ -2832,7 +3119,7 @@
   var CELL_ORDER = ["au", "pub", "yr", "pp"];
   function cellInsertIndex(existing, name) {
     const rank = CELL_ORDER.indexOf(name);
-    return existing.findIndex((c) => CELL_ORDER.indexOf(c) > rank);
+    return existing.findIndex((c2) => CELL_ORDER.indexOf(c2) > rank);
   }
 
   // src/core/plainRef.ts
@@ -2840,21 +3127,21 @@
   var REF_DATE_RE = new RegExp("\\b(?:\\d{1,2}\\s+)?" + REF_MONTHS + "\\.?(?:\\s+\\d{1,2},?)?\\s+\\d{4}\\b", "g");
   var REF_CITIES = /^(New York|London|Oxford|Cambridge|Boston|Chicago|Moscow|Paris|Berlin|Toronto|Stanford|Princeton|Washington|Basingstoke|Abingdon)$/;
   var REF_PARTICLES = /^(van|von|de|der|den|da|di|du|la|le|del|della|bin|ibn|al|el|ter|ten|zu|y|st\.)$/i;
-  function refCleanTitle(s) {
-    return s.replace(/^[\s"“'‘]+/, "").replace(/[\s"”'’.,;:]+$/, "").replace(/\s+/g, " ");
+  function refCleanTitle(s2) {
+    return s2.replace(/^[\s"“'‘]+/, "").replace(/[\s"”'’.,;:]+$/, "").replace(/\s+/g, " ");
   }
   function refSurnames(head) {
-    const h = head.replace(REF_DATE_RE, " ").replace(/\[[^\]]*\]/g, " ").replace(/\(?\b(?:1[5-9]|20)\d\d[a-z]?\b\)?/g, " ").replace(/^[\s.,;:()"“\[\]]+|[\s.,;:()"“\[\]]+$/g, "").replace(/\s+/g, " ");
+    const h2 = head.replace(REF_DATE_RE, " ").replace(/\[[^\]]*\]/g, " ").replace(/\(?\b(?:1[5-9]|20)\d\d[a-z]?\b\)?/g, " ").replace(/^[\s.,;:()"“\[\]]+|[\s.,;:()"“\[\]]+$/g, "").replace(/\s+/g, " ");
     let ok = true;
-    if (!h) {
+    if (!h2) {
       return [];
     }
-    if (h.length > 90 || /[\d"“”]/.test(h)) {
+    if (h2.length > 90 || /[\d"“”]/.test(h2)) {
       return null;
     }
-    const parts = h.split(/\s*(?:;|,?\s+and\s+|\s+&\s+)\s*/).map((p) => p.replace(/^[\s,.]+|[\s,]+$/g, "")).filter(Boolean);
-    parts.forEach((p) => {
-      p.split(/[\s,]+/).forEach((token) => {
+    const parts = h2.split(/\s*(?:;|,?\s+and\s+|\s+&\s+)\s*/).map((p2) => p2.replace(/^[\s,.]+|[\s,]+$/g, "")).filter(Boolean);
+    parts.forEach((p2) => {
+      p2.split(/[\s,]+/).forEach((token) => {
         if (token && !/^[\p{Lu}]/u.test(token) && !REF_PARTICLES.test(token)) {
           ok = false;
         }
@@ -2863,9 +3150,9 @@
     if (!ok || !parts.length || parts.length > 8) {
       return null;
     }
-    return parts.map((p) => {
+    return parts.map((p2) => {
       var _a, _b;
-      const name = p.indexOf(",") > 0 ? (_a = p.split(",")[0]) != null ? _a : "" : (_b = p.replace(/(?:,?\s+(?:Jr|Sr|II|III)\.?)$/, "").split(" ").pop()) != null ? _b : "";
+      const name = p2.indexOf(",") > 0 ? (_a = p2.split(",")[0]) != null ? _a : "" : (_b = p2.replace(/(?:,?\s+(?:Jr|Sr|II|III)\.?)$/, "").split(" ").pop()) != null ? _b : "";
       return name.trim();
     }).filter(Boolean);
   }
@@ -2884,13 +3171,13 @@
     let container = "";
     let publisher = "";
     let volume = "";
-    let m;
+    let m2;
     if (plain.length > 420 || input.blocked) {
       return null;
     }
-    const ext = input.links.filter((a) => {
-      const label = a.text.trim();
-      return !/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) && !REF_ID_LINKS.some((rule) => rule[0].test(refHost(a.href)));
+    const ext = input.links.filter((a3) => {
+      const label = a3.text.trim();
+      return !/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) && !REF_ID_LINKS.some((rule) => rule[0].test(refHost(a3.href)));
     });
     let link = (_a = ext[0]) != null ? _a : null;
     let node = link;
@@ -2905,11 +3192,11 @@
     if (!node) {
       return null;
     }
-    const contains = (n, a) => n.pos <= a.pos && a.pos <= n.end;
+    const contains = (n2, a3) => n2.pos <= a3.pos && a3.pos <= n2.end;
     title = refCleanTitle(node.text);
     if (node.kind === "i") {
       kind = "book";
-      link = ext.filter((a) => contains(node, a))[0] || link;
+      link = ext.filter((a3) => contains(node, a3))[0] || link;
     } else {
       kind = "article";
     }
@@ -2939,9 +3226,9 @@
       return null;
     }
     names = refSurnames(head);
-    if ((!names || !names.length) && (m = /Wayback Machine by ([^,.]+?)(?:,\s*(\d{4}))?\.?$/.exec(tail))) {
-      names = refSurnames((_e = m[1]) != null ? _e : "");
-      head += " " + (m[2] || "");
+    if ((!names || !names.length) && (m2 = /Wayback Machine by ([^,.]+?)(?:,\s*(\d{4}))?\.?$/.exec(tail))) {
+      names = refSurnames((_e = m2[1]) != null ? _e : "");
+      head += " " + (m2[2] || "");
     }
     if (names === null) {
       return null;
@@ -2951,8 +3238,8 @@
     if (!year) {
       year = (tail.replace(/\[[^\]]*\]/g, " ").match(/\b(?:1[5-9]|20)\d\d\b/) || [])[0];
     }
-    m = /\bpp?\.\s*(\d+(?:\s*[–-]\s*\d+)?)/.exec(tail);
-    let pages = m ? ((_f = m[1]) != null ? _f : "").replace(/\s+/g, "") : "";
+    m2 = /\bpp?\.\s*(\d+(?:\s*[–-]\s*\d+)?)/.exec(tail);
+    let pages = m2 ? ((_f = m2[1]) != null ? _f : "").replace(/\s+/g, "") : "";
     if (kind === "article") {
       let after = tail;
       if (container) {
@@ -2965,15 +3252,15 @@
           after = plain.slice(plain.indexOf(container, end) + container.length).replace(/\bRetrieved\b.*$/, "");
         }
       }
-      m = /^\s*(\d+(?:[.(]\d+\)?)?)\s*(?:\(\d{4}\))?\s*:\s*(\d+\s*[–-]\s*\d+)/.exec(after);
-      if (m) {
-        volume = (_g = m[1]) != null ? _g : "";
-        pages = pages || ((_h = m[2]) != null ? _h : "").replace(/\s+/g, "");
+      m2 = /^\s*(\d+(?:[.(]\d+\)?)?)\s*(?:\(\d{4}\))?\s*:\s*(\d+\s*[–-]\s*\d+)/.exec(after);
+      if (m2) {
+        volume = (_g = m2[1]) != null ? _g : "";
+        pages = pages || ((_h = m2[2]) != null ? _h : "").replace(/\s+/g, "");
       }
     }
     let left = tail.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(REF_DATE_RE, " ").replace(/ISBN\s*[\dXx\- ]+/g, " ").replace(/\bdoi\s*:\s*\S+/gi, " ").replace(/\bpp?\.\s*[\d–\-, ]+/g, " ").replace(/\b(?:1[5-9]|20)\d\d\b/g, " ").replace(/\bIn\b[^.]*\./, " ");
-    ext.forEach((a) => {
-      left = left.replace(a.text.trim(), " ");
+    ext.forEach((a3) => {
+      left = left.replace(a3.text.trim(), " ");
     });
     if (!container || kind === "book") {
       left.split(/\s*[.;]\s+|\s*[.;]$|,\s+|:\s+(?=[A-Z])/).some((raw) => {
@@ -3021,28 +3308,28 @@
   function shortCiteLabel(rest) {
     var _a, _b;
     const clean = rest.replace(/ /g, " ");
-    const m = /^[\s,]*(pp?)\.\s*(\S[^]{0,38}?)\s*\.?\s*$/.exec(clean);
-    if (!m && /^[\s,.]*$/.test(clean)) {
+    const m2 = /^[\s,]*(pp?)\.\s*(\S[^]{0,38}?)\s*\.?\s*$/.exec(clean);
+    if (!m2 && /^[\s,.]*$/.test(clean)) {
       return { label: "no page", pageless: true };
     }
-    if (!m) {
+    if (!m2) {
       return null;
     }
-    return { label: ((_a = m[1]) != null ? _a : "") + ".\xA0" + ((_b = m[2]) != null ? _b : ""), pageless: false };
+    return { label: ((_a = m2[1]) != null ? _a : "") + ".\xA0" + ((_b = m2[2]) != null ? _b : ""), pageless: false };
   }
   function shortCiteRuns(hrefs) {
     const runs = [];
-    let i = 0;
-    while (i < hrefs.length) {
-      const first = hrefs[i];
-      let j = i + 1;
+    let i2 = 0;
+    while (i2 < hrefs.length) {
+      const first = hrefs[i2];
+      let j2 = i2 + 1;
       if (first != null) {
-        while (j < hrefs.length && hrefs[j] != null && hrefs[j] === first) {
-          j++;
+        while (j2 < hrefs.length && hrefs[j2] != null && hrefs[j2] === first) {
+          j2++;
         }
-        runs.push({ start: i, length: j - i });
+        runs.push({ start: i2, length: j2 - i2 });
       }
-      i = Math.max(j, i + 1);
+      i2 = Math.max(j2, i2 + 1);
     }
     return runs;
   }
@@ -3051,13 +3338,13 @@
   }
   function unbracketCitation(text) {
     var _a;
-    const m = /^\[(.+)\]$/.exec(text);
-    return m ? (_a = m[1]) != null ? _a : null : null;
+    const m2 = /^\[(.+)\]$/.exec(text);
+    return m2 ? (_a = m2[1]) != null ? _a : null : null;
   }
   function targetNoteId(hash) {
     try {
       return decodeURIComponent((hash || "").slice(1));
-    } catch (e) {
+    } catch (e2) {
       return "";
     }
   }
@@ -3166,15 +3453,15 @@
     if (typeof fetch !== "function") {
       return { rec: null, missing: false, off: true };
     }
-    const r = await fetch(doiUrl(doi), { credentials: "omit", headers: { Accept: "application/json" } });
-    const kind = classifyDoiStatus(r.status);
+    const r2 = await fetch(doiUrl(doi), { credentials: "omit", headers: { Accept: "application/json" } });
+    const kind = classifyDoiStatus(r2.status);
     if (kind === "retry") {
       return { rec: null, missing: false, retry: true };
     }
     if (kind === "missing") {
       return { rec: null, missing: true };
     }
-    return { rec: doiRecord(await r.json(), decodeHtml), missing: true };
+    return { rec: doiRecord(await r2.json(), decodeHtml), missing: true };
   }
   function doiCell(card, name, text) {
     var _a;
@@ -3192,7 +3479,7 @@
       cell = document.createElement("span");
       cell.className = "wm-ref-" + name;
       const kids = Array.from(meta.children);
-      const at = cellInsertIndex(kids.map((c) => c.className.replace("wm-ref-", "")), name);
+      const at = cellInsertIndex(kids.map((c2) => c2.className.replace("wm-ref-", "")), name);
       meta.insertBefore(cell, at < 0 ? null : (_a = kids[at]) != null ? _a : null);
     }
     cell.textContent = text;
@@ -3221,7 +3508,7 @@
       head.textContent = plan.title.text;
       head.title = plan.title.tooltip;
     }
-    plan.cells.forEach((c) => doiCell(card, c.name, c.text));
+    plan.cells.forEach((c2) => doiCell(card, c2.name, c2.text));
     card.setAttribute("data-wm-doi-state", card.textContent === before ? "same" : "enriched");
   }
   var service = createDoiService({
@@ -3276,10 +3563,10 @@
     return parsed ? { li, href: link.getAttribute("href") || "", link, label: parsed.label, back, pageless: parsed.pageless } : null;
   }
   function groupShortCites(ol) {
-    const items = Array.from(ol.children).filter((e) => e.tagName === "LI");
+    const items = Array.from(ol.children).filter((e2) => e2.tagName === "LI");
     const cites = items.map(shortCite);
-    const runs = shortCiteRuns(cites.map((c) => c ? c.href : null));
-    runs.forEach((r) => buildShortCiteGroup(ol, cites.slice(r.start, r.start + r.length)));
+    const runs = shortCiteRuns(cites.map((c2) => c2 ? c2.href : null));
+    runs.forEach((r2) => buildShortCiteGroup(ol, cites.slice(r2.start, r2.start + r2.length)));
   }
   function buildShortCiteGroup(ol, run) {
     const first = run[0];
@@ -3318,23 +3605,23 @@
     const nodes = /* @__PURE__ */ new Map();
     all.forEach((node, pos) => {
       let end = pos;
-      all.forEach((other, i) => {
-        if (i > pos && node.contains(other)) {
-          end = i;
+      all.forEach((other, i2) => {
+        if (i2 > pos && node.contains(other)) {
+          end = i2;
         }
       });
       nodes.set(node, { kind: node.tagName === "I" ? "i" : "a", pos, end, text: node.textContent || "" });
     });
-    const links = Array.from(text.querySelectorAll("a.external")).map((a) => {
+    const links = Array.from(text.querySelectorAll("a.external")).map((a3) => {
       var _a;
-      const closest = a.closest("i");
-      return __spreadProps(__spreadValues({}, nodes.get(a)), { href: a.href, italic: closest ? (_a = nodes.get(closest)) != null ? _a : null : null });
+      const closest = a3.closest("i");
+      return __spreadProps(__spreadValues({}, nodes.get(a3)), { href: a3.href, italic: closest ? (_a = nodes.get(closest)) != null ? _a : null : null });
     });
     const italics = [];
-    text.querySelectorAll("i").forEach((i) => {
-      const parent = i.parentNode;
-      if (!i.closest("a") && !(parent && parent.closest && parent.closest("i"))) {
-        italics.push(nodes.get(i));
+    text.querySelectorAll("i").forEach((i2) => {
+      const parent = i2.parentNode;
+      if (!i2.closest("a") && !(parent && parent.closest && parent.closest("i"))) {
+        italics.push(nodes.get(i2));
       }
     });
     return {
@@ -3405,7 +3692,7 @@
     if (model.host) {
       foot.appendChild(el("span", "wm-ref-domain", model.host));
     }
-    refChips(externals.map((a) => a.href), url).forEach((chip) => {
+    refChips(externals.map((a3) => a3.href), url).forEach((chip) => {
       const link = el("a", "wm-ref-chip", chip.label);
       link.href = chip.href;
       link.rel = "nofollow";
@@ -3422,16 +3709,16 @@
     toggle.type = "button";
     toggle.setAttribute("aria-expanded", "false");
     toggle.addEventListener("click", () => {
-      const open = li.classList.toggle("wm-ref-open");
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      const open2 = li.classList.toggle("wm-ref-open");
+      toggle.setAttribute("aria-expanded", open2 ? "true" : "false");
     });
     foot.appendChild(toggle);
     card.appendChild(foot);
-    trackDoi(card, cardDoi(data, externals.map((a) => a.href)));
+    trackDoi(card, cardDoi(data, externals.map((a3) => a3.href)));
     return card;
   }
-  function enhanceReferences(root4) {
-    root4.querySelectorAll("ol.references > li").forEach((li) => {
+  function enhanceReferences(root5) {
+    root5.querySelectorAll("ol.references > li").forEach((li) => {
       const text = li.querySelector(".reference-text");
       if (!text || li.classList.contains("wm-ref-enhanced")) {
         return;
@@ -3439,7 +3726,7 @@
       let card;
       try {
         card = buildRefCard(li, text);
-      } catch (e) {
+      } catch (e2) {
         card = null;
       }
       if (!card) {
@@ -3448,11 +3735,11 @@
       li.classList.add("wm-ref-enhanced");
       li.appendChild(card);
     });
-    root4.querySelectorAll("ol.references").forEach(groupShortCites);
+    root5.querySelectorAll("ol.references").forEach(groupShortCites);
   }
   function markTargetedPage() {
     const id = targetNoteId(location.hash);
-    document.querySelectorAll(".wm-ref-pg.wm-ref-hit").forEach((e) => e.classList.remove("wm-ref-hit"));
+    document.querySelectorAll(".wm-ref-pg.wm-ref-hit").forEach((e2) => e2.classList.remove("wm-ref-hit"));
     if (!id) {
       return;
     }
@@ -3462,16 +3749,16 @@
       chip.scrollIntoView({ block: "center" });
     }
   }
-  function initReferences(root4) {
-    enhanceReferences(root4);
+  function initReferences(root5) {
+    enhanceReferences(root5);
     window.addEventListener("hashchange", markTargetedPage);
     markTargetedPage();
   }
-  function initQuietCitations(root4) {
-    root4.querySelectorAll("sup.reference > a").forEach((a) => {
-      const stripped = unbracketCitation(a.textContent || "");
-      if (stripped !== null && !a.children.length) {
-        a.textContent = stripped;
+  function initQuietCitations(root5) {
+    root5.querySelectorAll("sup.reference > a").forEach((a3) => {
+      const stripped = unbracketCitation(a3.textContent || "");
+      if (stripped !== null && !a3.children.length) {
+        a3.textContent = stripped;
       }
     });
   }
@@ -3480,24 +3767,24 @@
   var SCROLL_OFFSET_PX = 72;
   var RAIL_STEP = 18;
   var RAIL_DIVIDER_GAP = 12;
-  var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  var clamp = (v2, lo, hi) => Math.min(hi, Math.max(lo, v2));
   function sectionBounds(tops, total) {
-    const y0 = tops.map((top, i) => i === 0 ? 0 : Math.min(total, Math.max(0, top)));
-    return y0.map((start, i) => ({ y0: start, y1: i + 1 < y0.length ? y0[i + 1] : total }));
+    const y0 = tops.map((top, i2) => i2 === 0 ? 0 : Math.min(total, Math.max(0, top)));
+    return y0.map((start, i2) => ({ y0: start, y1: i2 + 1 < y0.length ? y0[i2 + 1] : total }));
   }
   function subBounds(tops, parent) {
     const y0 = tops.map((top) => Math.min(parent.y1, Math.max(parent.y0, top)));
     return y0.map((start, k) => ({ y0: start, y1: k + 1 < y0.length ? y0[k + 1] : parent.y1 }));
   }
   function readingPoint(scrollY, viewportH, maxScroll) {
-    const f = maxScroll > 0 ? clamp(scrollY / maxScroll, 0, 1) : 0;
-    return { line: scrollY + viewportH * f, probe: scrollY + viewportH * 0.3 };
+    const f3 = maxScroll > 0 ? clamp(scrollY / maxScroll, 0, 1) : 0;
+    return { line: scrollY + viewportH * f3, probe: scrollY + viewportH * 0.3 };
   }
   function currentSectionIndex(y0s, probe, scrollY, maxScroll) {
     let index = 0;
-    y0s.forEach((y0, i) => {
+    y0s.forEach((y0, i2) => {
       if (y0 <= probe) {
-        index = i;
+        index = i2;
       }
     });
     if (maxScroll > 0 && scrollY >= maxScroll - 2) {
@@ -3518,8 +3805,8 @@
     const span = y1 - y0;
     return span > 0 ? clamp((line - y0) / span, 0, 1) : line >= y0 ? 1 : 0;
   }
-  function formatPercent(p) {
-    return Math.round(p * 1e3) / 10 + "%";
+  function formatPercent(p2) {
+    return Math.round(p2 * 1e3) / 10 + "%";
   }
   function stepTarget(y0s, scrollY, direction) {
     if (!y0s.length) {
@@ -3543,45 +3830,45 @@
     const { sections, currentIndex, labelsOn, lineH, metaFrom } = input;
     const hasMeta = metaFrom > 0 && metaFrom < sections.length;
     const articleCount = hasMeta ? metaFrom : sections.length;
-    const labelHeight = (s) => Math.max(RAIL_STEP, s.labelH);
+    const labelHeight = (s2) => Math.max(RAIL_STEP, s2.labelH);
     let metaBlock = 0;
     if (hasMeta) {
       metaBlock = RAIL_DIVIDER_GAP * 2;
-      for (let m = metaFrom; m < sections.length; m++) {
-        metaBlock += labelHeight(sections[m]) + 2;
+      for (let m2 = metaFrom; m2 < sections.length; m2++) {
+        metaBlock += labelHeight(sections[m2]) + 2;
       }
     }
     const articleH = Math.max(RAIL_STEP * 3, input.height - metaBlock);
     const articleEnd = hasMeta ? sections[metaFrom].y0 : input.total;
     const nodes = [];
     let expanded = -1;
-    for (let i = 0; i < articleCount; i++) {
-      const section = sections[i];
-      const secEnd = i + 1 < articleCount ? sections[i + 1].y0 : articleEnd;
-      const open = i === currentIndex && section.subs.length > 0;
-      if (open) {
-        expanded = i;
-        nodes.push({ section: i, sub: null, y0: section.y0, y1: Math.max(section.y0, section.subs[0].y0), len: 0, labeled: false, top: 0, h: 0 });
+    for (let i2 = 0; i2 < articleCount; i2++) {
+      const section = sections[i2];
+      const secEnd = i2 + 1 < articleCount ? sections[i2 + 1].y0 : articleEnd;
+      const open2 = i2 === currentIndex && section.subs.length > 0;
+      if (open2) {
+        expanded = i2;
+        nodes.push({ section: i2, sub: null, y0: section.y0, y1: Math.max(section.y0, section.subs[0].y0), len: 0, labeled: false, top: 0, h: 0 });
         section.subs.forEach((sub, k) => {
-          nodes.push({ section: i, sub: k, y0: sub.y0, y1: sub.y1, len: 0, labeled: false, top: 0, h: 0 });
+          nodes.push({ section: i2, sub: k, y0: sub.y0, y1: sub.y1, len: 0, labeled: false, top: 0, h: 0 });
         });
       } else {
-        nodes.push({ section: i, sub: null, y0: section.y0, y1: secEnd, len: 0, labeled: false, top: 0, h: 0 });
+        nodes.push({ section: i2, sub: null, y0: section.y0, y1: secEnd, len: 0, labeled: false, top: 0, h: 0 });
       }
     }
-    const n = nodes.length;
-    const tickMin = Math.max(1, Math.min(5, Math.floor(articleH / Math.max(1, n))));
+    const n2 = nodes.length;
+    const tickMin = Math.max(1, Math.min(5, Math.floor(articleH / Math.max(1, n2))));
     const minH = Math.ceil(lineH) + 2;
-    let remaining = articleH - n * tickMin;
+    let remaining = articleH - n2 * tickMin;
     nodes.forEach((node) => {
       node.len = Math.max(0, node.y1 - node.y0);
     });
     if (labelsOn) {
       const distance = (node) => {
-        const d = Math.abs(node.section - currentIndex);
-        return d === 0 ? 0 : d === 1 ? 1 : 2;
+        const d2 = Math.abs(node.section - currentIndex);
+        return d2 === 0 ? 0 : d2 === 1 ? 1 : 2;
       };
-      nodes.slice().sort((a, b) => distance(a) - distance(b) || b.len - a.len).forEach((node) => {
+      nodes.slice().sort((a3, b) => distance(a3) - distance(b) || b.len - a3.len).forEach((node) => {
         if (minH - tickMin <= remaining) {
           node.labeled = true;
           remaining -= minH - tickMin;
@@ -3595,13 +3882,13 @@
       sumLen += node.len;
     });
     const leftover = Math.max(0, articleH - base);
-    let y = 0;
+    let y2 = 0;
     nodes.forEach((node) => {
-      const h = (node.labeled ? minH : tickMin) + (sumLen > 0 ? leftover * node.len / sumLen : leftover / Math.max(1, n));
-      node.top = y;
-      node.h = h;
-      node.lines = Math.max(1, Math.floor(h / lineH));
-      y += h;
+      const h2 = (node.labeled ? minH : tickMin) + (sumLen > 0 ? leftover * node.len / sumLen : leftover / Math.max(1, n2));
+      node.top = y2;
+      node.h = h2;
+      node.lines = Math.max(1, Math.floor(h2 / lineH));
+      y2 += h2;
     });
     let groupTop = null;
     if (hasMeta) {
@@ -3643,24 +3930,24 @@
       this.pinPref = port.storageGet(STORAGE_TOC_PIN) !== "0";
     }
     /* ── section model ─────────────────────────────────────────────────── */
-    build(root4) {
+    build(root5) {
       if (this.port.alreadyBuilt()) {
         return;
       }
-      const seeds = this.port.collect(root4);
+      const seeds = this.port.collect(root5);
       if (seeds.length < 2) {
         this.sections = [];
         return;
       }
-      const metaFrom = backMatterStart(seeds.map((s) => s.id));
+      const metaFrom = backMatterStart(seeds.map((s2) => s2.id));
       this.metaFrom = metaFrom > 0 ? metaFrom : -1;
-      this.sections = seeds.map((s, i) => ({
-        id: s.id,
-        label: s.label,
+      this.sections = seeds.map((s2, i2) => ({
+        id: s2.id,
+        label: s2.label,
         y0: 0,
         y1: 0,
-        subs: s.subs.map((sub) => ({ id: sub.id, label: sub.label, y0: 0, y1: 0 })),
-        meta: metaFrom > 0 && i >= metaFrom
+        subs: s2.subs.map((sub) => ({ id: sub.id, label: sub.label, y0: 0, y1: 0 })),
+        meta: metaFrom > 0 && i2 >= metaFrom
       }));
       this.port.mount(seeds, this.metaFrom, this.handlers);
       this.built = true;
@@ -3670,16 +3957,16 @@
       if (!this.sections.length || !this.built) {
         return;
       }
-      const m = this.port.measurePage();
-      const total = Math.max(1, m.total);
-      const bounds = sectionBounds(m.tops, total);
-      this.sections.forEach((section, i) => {
-        const b = bounds[i];
+      const m2 = this.port.measurePage();
+      const total = Math.max(1, m2.total);
+      const bounds = sectionBounds(m2.tops, total);
+      this.sections.forEach((section, i2) => {
+        const b = bounds[i2];
         section.y0 = b.y0;
         section.y1 = b.y1;
       });
-      this.sections.forEach((section, i) => {
-        const sb = subBounds(m.subTops[i] || [], section);
+      this.sections.forEach((section, i2) => {
+        const sb = subBounds(m2.subTops[i2] || [], section);
         section.subs.forEach((sub, k) => {
           const b = sb[k];
           sub.y0 = b.y0;
@@ -3711,11 +3998,11 @@
         return;
       }
       const rail = this.port.measureRail();
-      const sections = this.sections.map((s, i) => ({
-        y0: s.y0,
-        y1: s.y1,
-        subs: s.subs.map((sub) => ({ y0: sub.y0, y1: sub.y1 })),
-        labelH: rail.labelHeights[i] || 0
+      const sections = this.sections.map((s2, i2) => ({
+        y0: s2.y0,
+        y1: s2.y1,
+        subs: s2.subs.map((sub) => ({ y0: sub.y0, y1: sub.y1 })),
+        labelH: rail.labelHeights[i2] || 0
       }));
       this.layout = layoutRail({
         sections,
@@ -3732,10 +4019,10 @@
       if (!this.sections.length || !this.total) {
         return;
       }
-      const v = this.port.viewport();
-      const maxScroll = v.scrollHeight - v.height;
-      const { line, probe } = readingPoint(v.scrollY, v.height, maxScroll);
-      const index = currentSectionIndex(this.sections.map((s) => s.y0), probe, v.scrollY, maxScroll);
+      const v2 = this.port.viewport();
+      const maxScroll = v2.scrollHeight - v2.height;
+      const { line, probe } = readingPoint(v2.scrollY, v2.height, maxScroll);
+      const index = currentSectionIndex(this.sections.map((s2) => s2.y0), probe, v2.scrollY, maxScroll);
       const changed = index !== this.currentIndex;
       if (changed || force) {
         this.currentIndex = index;
@@ -3745,7 +4032,7 @@
         this.layoutRailSlots();
       }
       const current = this.sections[index];
-      const curSub = currentSubIndex(current.subs.map((s) => s.y0), probe);
+      const curSub = currentSubIndex(current.subs.map((s2) => s2.y0), probe);
       const expanded = !!this.layout && this.layout.expanded === index;
       const nodes = this.layout ? this.layout.nodes : [];
       this.port.applyTicks(nodes.map((node) => ({
@@ -3781,7 +4068,7 @@
       if (!this.sections.length) {
         return;
       }
-      const target = stepTarget(this.sections.map((s) => s.y0), this.port.viewport().scrollY, direction);
+      const target = stepTarget(this.sections.map((s2) => s2.y0), this.port.viewport().scrollY, direction);
       if (target >= 0) {
         this.goToSection(target, { focus: true });
       }
@@ -3808,7 +4095,7 @@
     }
     nodeFor(ref) {
       const nodes = this.layout ? this.layout.nodes : [];
-      return nodes.find((n) => n.section === ref.section && n.sub === ref.sub) || null;
+      return nodes.find((n2) => n2.section === ref.section && n2.sub === ref.sub) || null;
     }
     // The hover title for a tick. Not needed where its title is already printed beside it.
     showTip(ref) {
@@ -3889,21 +4176,21 @@
   // src/app/outlineOpen.ts
   var PanelOpen = class extends RailEvents {
     /* ── the titled panel ──────────────────────────────────────────────── */
-    setOutlineOpen(open, options) {
-      if (open && (!this.roomy || !this.port.panelPresent() || !this.port.hasHandle())) {
+    setOutlineOpen(open2, options) {
+      if (open2 && (!this.roomy || !this.port.panelPresent() || !this.port.hasHandle())) {
         return;
       }
-      if (open === this.open) {
-        if (open && options && options.focus) {
+      if (open2 === this.open) {
+        if (open2 && options && options.focus) {
           this.port.focusOutlinePanel();
         }
         return;
       }
-      this.open = open;
-      this.port.setOpenState(open);
+      this.open = open2;
+      this.port.setOpenState(open2);
       this.port.hideTip();
       this.positionTocElements();
-      if (open) {
+      if (open2) {
         this.port.centerActiveItem();
         if (options && options.focus) {
           this.port.focusOutlinePanel();
@@ -4121,14 +4408,14 @@
   var outlineApi = {
     hasSections: () => !!controller && controller.sections.length > 0,
     toggle: () => controller ? controller.toggleByKey() : false,
-    step: (d) => {
+    step: (d2) => {
       if (controller) {
-        controller.stepSection(d);
+        controller.stepSection(d2);
       }
     },
-    goTo: (i, o) => {
+    goTo: (i2, o3) => {
       if (controller) {
-        controller.goToSection(i, o);
+        controller.goToSection(i2, o3);
       }
     },
     isPinned: () => !!controller && controller.pinned,
@@ -4143,11 +4430,11 @@
       pinListeners.push(listener);
     }
   };
-  function initOutline(root4, port) {
+  function initOutline(root5, port) {
     if (!controller || !port.alreadyBuilt()) {
       controller = new Controller(port);
     }
-    controller.build(root4);
+    controller.build(root5);
   }
   function initVectorToc() {
     if (!controller) {
@@ -4179,24 +4466,24 @@
     hasSections: () => outlineApi.hasSections()
   };
   function init() {
-    const root4 = getArticleRoot();
-    if (!root4 || document.documentElement.dataset[ROOT_FLAG]) {
+    const root5 = getArticleRoot();
+    if (!root5 || document.documentElement.dataset[ROOT_FLAG]) {
       return;
     }
     document.documentElement.dataset[ROOT_FLAG] = "true";
-    const minutes = initReadingTime(root4);
+    const minutes = initReadingTime(root5);
     initMarginaliaToggle();
-    initHeadingCopyLinks(root4);
-    initReferences(root4);
-    initBibliographies(root4, (li) => buildRefCard(li, li));
-    initQuietCitations(root4);
-    initMarginHoverCards(root4);
-    initMarginaliaCards(root4);
+    initHeadingCopyLinks(root5);
+    initReferences(root5);
+    initBibliographies(root5, (li) => buildRefCard(li, li));
+    initQuietCitations(root5);
+    initMarginHoverCards(root5);
+    initMarginaliaCards(root5);
     initMarginFigures();
     outlineApi.onPinChange(fitMarginFigures);
-    initInlineTags(root4);
-    initOutline(root4, createOutlinePort());
-    initArticleEnd(root4, minutes, outline);
+    initInlineTags(root5);
+    initOutline(root5, createOutlinePort());
+    initArticleEnd(root5, minutes, outline);
     initKeyboardShortcuts(outline);
     initVectorToc();
   }
