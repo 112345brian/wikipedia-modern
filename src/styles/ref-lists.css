@@ -1,3 +1,8 @@
+/* ==========================================================================
+   FILE: ref-lists.css
+   Bibliography lists and external links — Card variants for Sources/Further reading/External links, plus narrow-width card layout.
+   ========================================================================== */
+
 /* Bibliography-style lists (Sources, Further reading, Bibliography ...): the
    same cards as References, without numbers or back-links */
 .mw-body-content ul.wm-bib-list,

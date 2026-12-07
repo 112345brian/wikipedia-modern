@@ -1,3 +1,8 @@
+/* ==========================================================================
+   FILE: hover-cards.css
+   Hover cards in the margin — Reference Tooltips / Popups cards placed in the right margin, leader line, animations.
+   ========================================================================== */
+
 /* Hover cards in the right margin (placed by marginHoverCards): both the citation card
    (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to
    their link by a thin leader line, so they never cover text */

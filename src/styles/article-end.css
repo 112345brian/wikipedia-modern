@@ -1,3 +1,8 @@
+/* ==========================================================================
+   FILE: article-end.css
+   Article end — Closing block the script appends after the article.
+   ========================================================================== */
+
 /* End-of-article closing block */
 #wm-article-end {
     border-top: 1px solid var(--border-color-subtle, #eaecf0);

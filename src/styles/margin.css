@@ -1,3 +1,8 @@
+/* ==========================================================================
+   FILE: margin.css
+   Margin figures and marginalia — Margin figures dimming under a hover card, the marginalia switch and card.
+   ========================================================================== */
+
 /* Margin figures under an open hover card fade back and ignore the pointer; they return
    instantly (no transition on the way out) */
 .wm-margin-covered {

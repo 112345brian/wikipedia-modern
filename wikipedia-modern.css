@@ -10,6 +10,11 @@
 
 
 /* ==========================================================================
+   FILE: typography.css
+   Typography — Body/heading/monospace type, plus the dark-mode text tweaks.
+   ========================================================================== */
+
+/* ==========================================================================
    1. TYPOGRAPHY — System font stack (matches Minerva mobile)
    ========================================================================== */
 
@@ -153,6 +158,11 @@ html.skin-theme-clientpref-night .mw-code {
     border-color: #343434 !important;
 }
 
+
+/* ==========================================================================
+   FILE: chrome.css
+   UI chrome — Sidebar nav, menu headers and the search tube.
+   ========================================================================== */
 
 /* ==========================================================================
    2. UI CHROME — Sidebar, tabs, menus, search
@@ -317,6 +327,11 @@ html.skin-theme-clientpref-night .vector-typeahead-search .cdx-menu {
 
 
 /* ==========================================================================
+   FILE: links.css
+   Links — Link colours (brighter in dark mode), red links, external-link icon, reference superscripts.
+   ========================================================================== */
+
+/* ==========================================================================
    3. LINKS — Brighter on dark, clean hover
    ========================================================================== */
 
@@ -389,6 +404,12 @@ sup.reference + sup.reference::before {
     opacity: 0.6;
 }
 
+
+/* ==========================================================================
+   FILE: infobox-tables.css
+   Infobox and tables — Rounded infobox with shadow (floated beside the text from 1040px) and wikitable polish.
+   Order: The (max-width: 1039px) block must stay after the base .infobox rules it adjusts.
+   ========================================================================== */
 
 /* ==========================================================================
    4. INFOBOX — Rounded, subtle shadow
@@ -513,6 +534,11 @@ html.skin-theme-clientpref-night .wikitable th {
     padding: 8px 12px !important;
 }
 
+
+/* ==========================================================================
+   FILE: toc.css
+   Table of contents — Vector's pinned TOC restyle, the legacy inline TOC, and the wide-window float rules.
+   ========================================================================== */
 
 /* ==========================================================================
    6. TABLE OF CONTENTS
@@ -740,6 +766,11 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
 
 
 /* ==========================================================================
+   FILE: figures.css
+   Images and thumbnails — Thumbnail frames and captions.
+   ========================================================================== */
+
+/* ==========================================================================
    7. IMAGES / THUMBNAILS
    ========================================================================== */
 
@@ -770,6 +801,11 @@ html.skin-theme-clientpref-night figure[typeof~="mw:File/Thumb"] {
     border-color: #343434 !important;
 }
 
+
+/* ==========================================================================
+   FILE: blockquotes-hatnotes.css
+   Blockquotes and hatnotes — Quote and hatnote blocks, and the reading-measure cap for flow boxes.
+   ========================================================================== */
 
 /* ==========================================================================
    8. BLOCKQUOTES / HATNOTES
@@ -818,6 +854,11 @@ html.skin-theme-clientpref-night .dablink {
 
 
 /* ==========================================================================
+   FILE: navbox-categories.css
+   Navboxes and categories — Navbox and category-links boxes.
+   ========================================================================== */
+
+/* ==========================================================================
    9. NAVBOX / CATEGORIES / REFERENCES
    ========================================================================== */
 
@@ -854,6 +895,11 @@ html.skin-theme-clientpref-night #catlinks {
     font-size: 0.82em !important;
     line-height: 1.55 !important;
 }
+
+/* ==========================================================================
+   FILE: references-base.css
+   References (base layout) — One entry per row, number in the margin, back-links at the right.
+   ========================================================================== */
 
 /* References are data, not prose: one entry per row with a hairline between,
    the number in the margin, and the ^ / a b c back-links parked at the right.
@@ -936,6 +982,12 @@ ol.references .reference-text a {
     overflow-wrap: anywhere;
 }
 
+
+/* ==========================================================================
+   FILE: maintenance-polish.css
+   Maintenance notices and general polish — Ambox, heading/list spacing, selection, transitions, scrollbars, reduced motion.
+   Order: Its prefers-reduced-motion block must stay after the transitions it switches off.
+   ========================================================================== */
 
 /* ==========================================================================
    10. AMBOX / MAINTENANCE NOTICES
@@ -1040,6 +1092,11 @@ html.skin-theme-clientpref-night ::-webkit-scrollbar-thumb {
 
 
 /* ==========================================================================
+   FILE: banners.css
+   Banners — Hides fundraising/site notices.
+   ========================================================================== */
+
+/* ==========================================================================
    Banners: no fundraising or site notices over the article.
    (The CentralNotice campaign banners are injected after load, in a few shapes.)
    ========================================================================== */
@@ -1088,6 +1145,11 @@ iframe[src*="banner" i]:not([src*="wikimedia.org/static"]),
     display: none !important;
 }
 
+
+/* ==========================================================================
+   FILE: edit-links.css
+   Section edit links — Pencil icon shown when a heading is hovered.
+   ========================================================================== */
 
 /* ==========================================================================
    Section edit links: a pencil that appears when the heading is hovered
@@ -1142,6 +1204,11 @@ iframe[src*="banner" i]:not([src*="wikimedia.org/static"]),
     }
 }
 
+
+/* ==========================================================================
+   FILE: inline-tags.css
+   Inline maintenance tags — [citation needed] and friends as a small grey question mark.
+   ========================================================================== */
 
 /* ==========================================================================
    Inline maintenance tags ([citation needed], [page needed], [who?] ...):
@@ -1237,6 +1304,11 @@ sup.Inline-Template span[title] {
 
 
 /* ==========================================================================
+   FILE: page-chrome.css
+   Page chrome — Static bookmark dot; floating Contents button in narrow windows.
+   ========================================================================== */
+
+/* ==========================================================================
    Static bookmark dot: the "new feature" pulse on the watchlist/bookmark tab
    ========================================================================== */
 
@@ -1283,6 +1355,11 @@ li#ca-bookmark.mw-pulsating-dot *::after {
         z-index: -1;
     }
 }
+
+/* ==========================================================================
+   FILE: companion.css
+   Script companion — Small styles for elements the userscript builds: reading time, copy-link buttons, TOC tweaks.
+   ========================================================================== */
 
 /* ==========================================================================
    SCRIPT COMPANION — styles for the elements wikipedia-modern.js builds
@@ -1353,6 +1430,11 @@ html .vector-toc .vector-toc-list-item-active > .vector-toc-link {
     width: auto !important;
 }
 
+/* ==========================================================================
+   FILE: article-end.css
+   Article end — Closing block the script appends after the article.
+   ========================================================================== */
+
 /* End-of-article closing block */
 #wm-article-end {
     border-top: 1px solid var(--border-color-subtle, #eaecf0);
@@ -1394,11 +1476,10 @@ html .vector-toc .vector-toc-list-item-active > .vector-toc-link {
     text-decoration: underline;
 }
 
-/* The outline rail only exists in the roomy layout */
-#wm-outline,
-#wm-toc-backdrop {
-    display: none;
-}
+/* ==========================================================================
+   FILE: keys-dialog.css
+   "?" keyboard-help dialog — The #wm-keys dialog.
+   ========================================================================== */
 
 /* "?" shortcut list */
 #wm-keys {
@@ -1448,6 +1529,18 @@ html.skin-theme-clientpref-night #wm-keys {
     border-radius: 4px;
     font: 600 0.8125rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
     padding: 0.15rem 0.4rem;
+}
+
+/* ==========================================================================
+   FILE: outline-panel.css
+   Outline panel — Roomy layout (>=850px) of Vector's TOC as a sidebar panel: hiding, pinning, scrollbars, backdrop.
+   Order: Its first rule hides #wm-outline/#wm-toc-backdrop by default (moved here from keys-dialog.css; the dialog rules never touch those elements). Must stay BEFORE outline-rail.css, which styles the rail itself.
+   ========================================================================== */
+
+/* The outline rail only exists in the roomy layout */
+#wm-outline,
+#wm-toc-backdrop {
+    display: none;
 }
 
 /* ── Roomy layout (≥850 px) ──────────────────────────────────────────────────
@@ -1680,7 +1773,14 @@ html.skin-theme-clientpref-night #wm-keys {
     html.skin-theme-clientpref-night.wm-roomy-vector-toc.wm-toc-overlay.wm-outline-open #wm-toc-backdrop {
         background: rgba(0, 0, 0, 0.55);
     }
+}
+/* ==========================================================================
+   FILE: outline-rail.css
+   Outline rail — The tick rail, labels, tooltip and panel resizer (same >=850px media query as outline-panel.css).
+   Order: After outline-panel.css: keep the pair in this order (the rail was written after the panel rules and shares their state classes).
+   ========================================================================== */
 
+@media (min-width: 850px) {
     /* The rail: a handle, then one tick per section (height ∝ section length) */
     html.wm-roomy-vector-toc #wm-outline {
         --wm-tick-rest: rgba(84, 89, 93, 0.38);
@@ -1927,6 +2027,11 @@ html.skin-theme-clientpref-night #wm-keys {
     }
 }
 
+/* ==========================================================================
+   FILE: ref-cards.css
+   Reference cards — Cards built by enhanceReferences: title/author/publication grid, short-cite chips.
+   ========================================================================== */
+
 /* References as structured entries (cards built by enhanceReferences) */
 /* Every row (card or plain text) keeps the same right gutter for its back-links, so
    the rows share one right edge, one divider width and one column of carets. (The
@@ -2146,6 +2251,11 @@ ol.references .wm-ref-pg .wm-ref-pgback a {
     overflow-wrap: anywhere;
 }
 
+/* ==========================================================================
+   FILE: ref-lists.css
+   Bibliography lists and external links — Card variants for Sources/Further reading/External links, plus narrow-width card layout.
+   ========================================================================== */
+
 /* Bibliography-style lists (Sources, Further reading, Bibliography ...): the
    same cards as References, without numbers or back-links */
 .mw-body-content ul.wm-bib-list,
@@ -2323,6 +2433,11 @@ ol.references .wm-ref-pg .wm-ref-pgback a {
     .wm-ref-pp { grid-row: 3; grid-column: 1 / -1; }
 }
 
+/* ==========================================================================
+   FILE: margin.css
+   Margin figures and marginalia — Margin figures dimming under a hover card, the marginalia switch and card.
+   ========================================================================== */
+
 /* Margin figures under an open hover card fade back and ignore the pointer; they return
    instantly (no transition on the way out) */
 .wm-margin-covered {
@@ -2431,6 +2546,11 @@ sup.reference.wm-mg-active > a {
         display: none !important;
     }
 }
+
+/* ==========================================================================
+   FILE: hover-cards.css
+   Hover cards in the margin — Reference Tooltips / Popups cards placed in the right margin, leader line, animations.
+   ========================================================================== */
 
 /* Hover cards in the right margin (placed by marginHoverCards): both the citation card
    (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to

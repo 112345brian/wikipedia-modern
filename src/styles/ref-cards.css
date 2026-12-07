@@ -1,3 +1,8 @@
+/* ==========================================================================
+   FILE: ref-cards.css
+   Reference cards — Cards built by enhanceReferences: title/author/publication grid, short-cite chips.
+   ========================================================================== */
+
 /* References as structured entries (cards built by enhanceReferences) */
 /* Every row (card or plain text) keeps the same right gutter for its back-links, so
    the rows share one right edge, one divider width and one column of carets. (The

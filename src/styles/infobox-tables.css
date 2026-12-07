@@ -1,4 +1,10 @@
 /* ==========================================================================
+   FILE: infobox-tables.css
+   Infobox and tables — Rounded infobox with shadow (floated beside the text from 1040px) and wikitable polish.
+   Order: The (max-width: 1039px) block must stay after the base .infobox rules it adjusts.
+   ========================================================================== */
+
+/* ==========================================================================
    4. INFOBOX — Rounded, subtle shadow
    ========================================================================== */
 

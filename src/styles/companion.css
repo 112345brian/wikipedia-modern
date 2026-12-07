@@ -1,4 +1,9 @@
 /* ==========================================================================
+   FILE: companion.css
+   Script companion — Small styles for elements the userscript builds: reading time, copy-link buttons, TOC tweaks.
+   ========================================================================== */
+
+/* ==========================================================================
    SCRIPT COMPANION — styles for the elements wikipedia-modern.js builds
    (outline rail, margin cards, copy-link buttons, reading time, ...).
    Required alongside the script; moved here from the JS.

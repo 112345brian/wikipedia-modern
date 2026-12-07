@@ -1,4 +1,10 @@
 /* ==========================================================================
+   FILE: maintenance-polish.css
+   Maintenance notices and general polish — Ambox, heading/list spacing, selection, transitions, scrollbars, reduced motion.
+   Order: Its prefers-reduced-motion block must stay after the transitions it switches off.
+   ========================================================================== */
+
+/* ==========================================================================
    10. AMBOX / MAINTENANCE NOTICES
    ========================================================================== */
 

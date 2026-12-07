@@ -1,4 +1,9 @@
 /* ==========================================================================
+   FILE: banners.css
+   Banners — Hides fundraising/site notices.
+   ========================================================================== */
+
+/* ==========================================================================
    Banners: no fundraising or site notices over the article.
    (The CentralNotice campaign banners are injected after load, in a few shapes.)
    ========================================================================== */

@@ -1,3 +1,8 @@
+/* ==========================================================================
+   FILE: references-base.css
+   References (base layout) — One entry per row, number in the margin, back-links at the right.
+   ========================================================================== */
+
 /* References are data, not prose: one entry per row with a hairline between,
    the number in the margin, and the ^ / a b c back-links parked at the right.
    (wikipedia-modern.js turns CS1 citations into title / author · publication ·

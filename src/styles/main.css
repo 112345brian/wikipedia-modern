@@ -26,7 +26,8 @@
 @import "./companion.css";
 @import "./article-end.css";
 @import "./keys-dialog.css";
-@import "./outline.css";
+@import "./outline-panel.css";
+@import "./outline-rail.css";
 @import "./ref-cards.css";
 @import "./ref-lists.css";
 @import "./margin.css";

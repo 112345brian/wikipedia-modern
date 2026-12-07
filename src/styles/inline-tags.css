@@ -1,4 +1,9 @@
 /* ==========================================================================
+   FILE: inline-tags.css
+   Inline maintenance tags — [citation needed] and friends as a small grey question mark.
+   ========================================================================== */
+
+/* ==========================================================================
    Inline maintenance tags ([citation needed], [page needed], [who?] ...):
    a small greyed-out question mark instead of bracketed words.
    The hit area (and the explanatory tooltip) stays on the original link text.

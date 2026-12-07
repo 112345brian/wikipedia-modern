@@ -1,8 +1,7 @@
-/* The outline rail only exists in the roomy layout */
-#wm-outline,
-#wm-toc-backdrop {
-    display: none;
-}
+/* ==========================================================================
+   FILE: keys-dialog.css
+   "?" keyboard-help dialog — The #wm-keys dialog.
+   ========================================================================== */
 
 /* "?" shortcut list */
 #wm-keys {
