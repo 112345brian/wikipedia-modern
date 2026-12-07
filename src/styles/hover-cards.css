@@ -1,0 +1,162 @@
+/* Hover cards in the right margin (placed by marginHoverCards): both the citation card
+   (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to
+   their link by a thin leader line, so they never cover text */
+.wm-card-margin {
+    max-width: none;
+    border-radius: 12px;
+}
+html.skin-theme-clientpref-night .mwe-popups.wm-card-margin,
+html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
+    box-shadow: 0 0 0 1px #3b4047, 0 20px 48px 0 rgba(0, 0, 0, 0.8);
+}
+.rt-tooltip.wm-card-margin .rt-tail {
+    display: none;
+}
+.rt-tooltip.wm-card-margin .rt-hoverArea {
+    margin: 0;
+    padding: 0;
+}
+.rt-tooltip.wm-card-margin .rt-scroll,
+.mwe-popups.wm-card-margin .mwe-popups-container {
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+}
+.rt-tooltip.wm-card-margin .rt-scroll {
+    overflow-x: hidden;
+}
+.rt-tooltip.wm-card-margin .rt-content {
+    overflow-wrap: anywhere;
+}
+/* Page preview: no pointer notch, the whole extract (no clipping, no fade) and image beside it */
+.mwe-popups.wm-card-margin,
+.mwe-popups.wm-card-margin.flipped-x.mwe-popups-is-tall,
+.mwe-popups.wm-card-margin.flipped-x-y.mwe-popups-is-tall {
+    min-width: 0;
+    min-height: 0;
+}
+.mwe-popups.wm-card-margin .mwe-popups-container {
+    clip-path: none;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: inherit;
+}
+.mwe-popups.wm-card-margin .mwe-popups-extract {
+    float: none;
+    width: auto;
+    height: auto;
+    min-height: 50px;
+    max-height: none;
+    overflow: visible;
+    margin-bottom: 50px;
+    flex: 1 1 auto;
+}
+.mwe-popups.wm-card-margin .mwe-popups-extract::after {
+    display: none;
+}
+/* The picture runs to the card's edge (the card's own rounded corners clip it), with no
+   outline of its own: a portrait one stands to the right of the text, a landscape one runs
+   along the top (Popups marks which it is with is-tall / is-not-tall) */
+.mwe-popups.wm-card-margin .mwe-popups-discreet {
+    margin: 0 !important;
+    display: block;
+}
+.mwe-popups.wm-card-margin .mwe-popups-thumbnail,
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet .mwe-popups-thumbnail,
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    outline: 0;
+    object-fit: cover;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-container {
+    flex-direction: row;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-discreet {
+    order: 1;
+    flex: 0 0 11rem;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-tall .mwe-popups-thumbnail {
+    height: 100%;
+    min-height: 12rem;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-container {
+    flex-direction: column;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-discreet {
+    order: 0;
+    flex: none;
+}
+.mwe-popups.wm-card-margin.mwe-popups-is-not-tall .mwe-popups-thumbnail {
+    max-height: 14rem;
+}
+.wm-card-margin.rt-fade-in-up,
+.wm-card-margin.rt-fade-in-down,
+.wm-card-margin.mwe-popups-fade-in-up,
+.wm-card-margin.mwe-popups-fade-in-down {
+    animation: wm-rt-in 0.18s ease forwards;
+}
+.wm-card-margin.rt-fade-out-up,
+.wm-card-margin.rt-fade-out-down,
+.wm-card-margin.mwe-popups-fade-out-up,
+.wm-card-margin.mwe-popups-fade-out-down {
+    animation: wm-rt-out 0.18s ease forwards;
+}
+.wm-card-dismissed {
+    display: none !important;
+}
+@keyframes wm-rt-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wm-rt-out { from { opacity: 1; } to { opacity: 0; } }
+
+.wm-card-margin > svg.wm-rt-leader,
+.wm-rt-leader {
+    --wm-rt-line: #72777d;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+}
+.mwe-popups.wm-card-margin > svg.wm-rt-leader {
+    overflow: visible;
+}
+html.skin-theme-clientpref-night .wm-rt-leader {
+    --wm-rt-line: #a2a9b1;
+}
+.wm-rt-leader path,
+.wm-rt-leader circle {
+    fill: none;
+}
+.wm-rt-leader .wm-rt-hit {
+    stroke: transparent;
+    stroke-width: 16;
+    pointer-events: stroke;
+}
+.wm-rt-leader .wm-rt-line {
+    stroke: var(--wm-rt-line);
+    stroke-width: 1;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: wm-rt-draw 0.32s 0.04s ease-out backwards;
+}
+.wm-rt-leader .wm-rt-dot {
+    fill: var(--wm-rt-line);
+}
+@keyframes wm-rt-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .wm-card-margin,
+    .wm-card-margin.rt-fade-in-up,
+    .wm-card-margin.rt-fade-in-down,
+    .wm-card-margin.rt-fade-out-up,
+    .wm-card-margin.rt-fade-out-down,
+    .wm-card-margin.mwe-popups-fade-in-up,
+    .wm-card-margin.mwe-popups-fade-in-down,
+    .wm-card-margin.mwe-popups-fade-out-up,
+    .wm-card-margin.mwe-popups-fade-out-down,
+    .wm-rt-leader .wm-rt-line {
+        animation: none;
+    }
+}

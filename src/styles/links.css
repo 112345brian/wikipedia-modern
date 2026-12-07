@@ -1,0 +1,74 @@
+/* ==========================================================================
+   3. LINKS — Brighter on dark, clean hover
+   ========================================================================== */
+
+/* Brighter link color in dark mode for better contrast */
+html.skin-theme-clientpref-night {
+    --color-progressive: #7ba4ff !important;
+    --color-progressive--hover: #a3c1ff !important;
+}
+
+.mw-body-content a:not(.new):not(.mw-selflink) {
+    text-decoration: none !important;
+    transition: color 0.15s ease !important;
+}
+
+.mw-body-content a:not(.new):not(.mw-selflink):hover {
+    text-decoration: underline !important;
+    text-underline-offset: 2px !important;
+    text-decoration-thickness: 1px !important;
+}
+
+/* Red links stay recognizable */
+.mw-body-content a.new {
+    text-decoration: none !important;
+}
+
+.mw-body-content a.new:hover {
+    text-decoration: underline !important;
+    text-underline-offset: 2px !important;
+}
+
+/* Tone down external link icon */
+.mw-parser-output a.external::after {
+    opacity: 0.45 !important;
+}
+
+.mw-parser-output a.external:hover::after {
+    opacity: 0.8 !important;
+}
+
+/* Reference superscripts — quieter, less visual noise */
+sup.reference {
+    font-size: 0.75em !important;
+    line-height: 0 !important;
+    font-weight: 400 !important;
+    opacity: 0.8 !important;
+    transition: opacity 0.15s ease !important;
+}
+
+sup.reference:hover {
+    opacity: 1 !important;
+}
+
+/* Bigger tap/click target for the [n] link without changing line height:
+   padding + negative margin keep layout identical, and the box is inline so
+   line-height: 0 on the sup still applies. */
+sup.reference a {
+    padding: 0.5em 0.3em !important;
+    margin: -0.5em -0.3em !important;
+}
+
+sup.reference .cite-bracket {
+    display: none;
+}
+
+/* Runs of markers ("80 · 77 · 81", brackets dropped by the script) read as one
+   quiet group instead of [80][77][81]. */
+sup.reference + sup.reference::before {
+    content: "\00b7";
+    margin: 0 0.05em 0 -0.15em;
+    opacity: 0.6;
+}
+
+

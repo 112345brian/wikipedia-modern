@@ -1,0 +1,225 @@
+/* ==========================================================================
+   6. TABLE OF CONTENTS
+   ========================================================================== */
+
+/* Sidebar TOC (Vector 2022 pinned) */
+.vector-toc {
+    font-size: 0.875rem !important;
+    line-height: 1.25 !important;
+}
+
+.vector-toc .vector-pinnable-header {
+    align-items: center !important;
+    border-bottom: 1px solid var(--border-color-subtle, #eaecf0) !important;
+    gap: 0.5rem !important;
+    margin-bottom: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+}
+
+.vector-toc .vector-pinnable-header-label {
+    color: var(--color-subtle, #54595d) !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    line-height: 1.2 !important;
+}
+
+.vector-toc .vector-pinnable-header-toggle-button {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 4px !important;
+    color: var(--color-subtle, #54595d) !important;
+    font-size: 0.75rem !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    padding: 0.25rem 0.375rem !important;
+}
+
+.vector-toc .vector-pinnable-header-toggle-button:hover {
+    background-color: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027)) !important;
+    color: var(--color-base, #202122) !important;
+}
+
+.vector-toc .vector-toc-list,
+.vector-toc .vector-toc-list-item {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.vector-toc .vector-toc-list-item {
+    position: relative !important;
+}
+
+/* Dense rows: 1.25 leading, a 24px minimum target built from padding so the
+   first line always sits at the row's vertical centre (the chevron relies on it). */
+.vector-toc .vector-toc-link {
+    border-radius: 4px !important;
+    box-sizing: border-box !important;
+    color: var(--color-progressive, #36c) !important;
+    display: block !important;
+    font-size: 0.875rem !important;
+    font-weight: 500 !important;
+    line-height: 1.25 !important;
+    min-height: 1.5rem !important;
+    padding: calc((1.5rem - 1.25em) / 2) 0.5rem calc((1.5rem - 1.25em) / 2) 1.75rem !important;
+    text-decoration: none !important;
+}
+
+.vector-toc .vector-toc-link:hover {
+    background-color: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.027)) !important;
+    text-decoration: none !important;
+}
+
+.vector-toc .vector-toc-text {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    font-size: inherit !important;
+    gap: 0.375rem !important;
+    overflow-wrap: anywhere !important;
+    padding: 0 !important; /* Vector adds 6px top/bottom here */
+}
+
+.vector-toc .vector-toc-numb {
+    color: var(--color-subtle, #54595d) !important;
+    flex: 0 0 auto !important;
+    font-size: 0.75rem !important;
+    min-width: 1.25rem !important;
+}
+
+/* Hierarchy: weight and size step down per level, and each nested list is
+   drawn in under its parent's chevron by a hairline guide (no boxes). */
+.vector-toc .vector-toc-level-1 > .vector-toc-link {
+    font-weight: 600 !important;
+}
+
+.vector-toc .vector-toc-level-2 > .vector-toc-link {
+    font-size: 0.8125rem !important;
+    font-weight: 400 !important;
+}
+
+.vector-toc .vector-toc-level-3 > .vector-toc-link {
+    font-size: 0.75rem !important;
+    font-weight: 400 !important;
+}
+
+.vector-toc .vector-toc-list-item > .vector-toc-list {
+    border-left: 1px solid var(--border-color-subtle, #eaecf0) !important;
+    margin-left: 0.875rem !important;
+}
+
+html.skin-theme-clientpref-night .vector-toc .vector-toc-list-item > .vector-toc-list {
+    border-left-color: #343434 !important;
+}
+
+/* Chevron: one fixed column at the row's left, one row tall, so it is centred
+   on the first line however far the title wraps. */
+.vector-toc .vector-toc-toggle {
+    align-items: center !important;
+    display: inline-flex !important;
+    height: 1.5rem !important;
+    justify-content: center !important;
+    left: 0.375rem !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    min-width: 1rem !important;
+    padding: 0 !important;
+    position: absolute !important;
+    top: 0 !important;
+    width: 1rem !important;
+}
+
+.vector-toc .vector-toc-toggle .vector-icon {
+    background-size: 0.75rem !important;
+    height: 1rem !important;
+    margin: 0 !important;
+    min-width: 1rem !important;
+    width: 1rem !important;
+}
+
+.vector-toc .vector-toc-list-item-active>.vector-toc-link {
+    background-color: var(--background-color-progressive-subtle, rgba(51, 102, 204, 0.1)) !important;
+    color: var(--color-progressive, #36c) !important;
+}
+
+.vector-toc .vector-toc-list-item-active>.vector-toc-link .vector-toc-text {
+    font-weight: 700 !important;
+}
+
+html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
+    border-bottom-color: #2a2a2a !important;
+}
+
+/* Legacy inline TOC fallback */
+#toc,
+.toc {
+    border-radius: 8px !important;
+    font-size: 13.5px !important;
+}
+
+#toc #toctitle,
+.toc .toctitle {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 0.72rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+}
+
+
+/* Wide windows: floated infoboxes, sidebars and figures (left-aligned ones too: the
+   margin is on the right) hang in the empty
+   right margin beside the text column instead of squeezing the text. The negative
+   right margin takes them out of the line-wrapping, so paragraphs keep their full
+   measure; clear: right stacks them down the margin. */
+@media (min-width: 1040px) {
+    :root { --wm-margin-fig: 13rem; }
+    /* Vector's pinned Appearance panel lives in that same margin; the margin belongs
+       to the figures here (Appearance stays reachable by unpinning it in its own menu) */
+    .vector-column-end {
+        display: none !important;
+    }
+    .mw-parser-output .infobox,
+    .mw-parser-output .infobox_v2,
+    .mw-parser-output .infobox_v3,
+    .mw-parser-output .sidebar,
+    .mw-parser-output .sistersitebox,
+    .mw-parser-output .sister-box,
+    .mw-parser-output .side-box-right,
+    .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output .thumb.tright,
+    .mw-parser-output .thumb.tleft,
+    .mw-parser-output .tmulti.tright,
+    .mw-parser-output .tmulti.tleft,
+    .mw-parser-output .floatright,
+    .mw-parser-output .floatleft {
+        box-sizing: border-box !important;
+        clear: right !important;
+        float: right !important;
+        /* Text is capped at 35rem of the 48rem column: the figure starts 2rem past the
+           text, so its right margin pulls it back by (48 - 35 - 2) = 11rem less its width */
+        margin: 0.25rem calc(11rem - var(--wm-margin-fig)) 1.25rem 2rem !important;
+        max-width: none !important;
+        width: var(--wm-margin-fig) !important;
+    }
+    .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center) img,
+    .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center) img,
+    .mw-parser-output .thumb.tright img,
+    .mw-parser-output .thumb.tleft img {
+        height: auto !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    .mw-parser-output .thumb.tright .thumbinner,
+    .mw-parser-output .thumb.tleft .thumbinner {
+        width: 100% !important;
+    }
+}
+@media (min-width: 1200px) {
+    :root { --wm-margin-fig: 17rem; }
+}
+@media (min-width: 1500px) {
+    :root { --wm-margin-fig: 20rem; }
+}
+
+

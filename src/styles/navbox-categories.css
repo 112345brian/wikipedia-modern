@@ -1,0 +1,38 @@
+/* ==========================================================================
+   9. NAVBOX / CATEGORIES / REFERENCES
+   ========================================================================== */
+
+.navbox {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+    font-size: 0.82em !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+}
+
+html.skin-theme-clientpref-night .navbox,
+html.skin-theme-clientpref-night .navbox th,
+html.skin-theme-clientpref-night .navbox td {
+    background-color: #181818 !important;
+    border-color: #343434 !important;
+}
+
+#catlinks {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+    font-size: 0.82em !important;
+    border-radius: 6px !important;
+    padding: 8px 14px !important;
+    margin-top: 1.5rem !important;
+}
+
+html.skin-theme-clientpref-night #catlinks {
+    background-color: #181818 !important;
+    border-color: #343434 !important;
+}
+
+.reflist,
+.references {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+    font-size: 0.82em !important;
+    line-height: 1.55 !important;
+}
+

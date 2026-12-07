@@ -1,0 +1,177 @@
+/* Bibliography-style lists (Sources, Further reading, Bibliography ...): the
+   same cards as References, without numbers or back-links */
+.mw-body-content ul.wm-bib-list,
+.mw-body-content ol.wm-bib-list {
+    margin: 0.4rem 0 1rem !important;
+    padding: 0 !important;
+    list-style: none !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif;
+    font-size: 0.82em;
+    line-height: 1.55;
+}
+
+.mw-body-content .wm-bib-list > li.wm-bib-item {
+    position: relative;
+    margin: 0 !important;
+    padding: 0.5rem 0.25rem !important;
+    text-indent: 0 !important;
+    list-style: none !important;
+    border-top: 1px solid var(--border-color-subtle, #eaecf0);
+    color: var(--color-base, #202122);
+    overflow-wrap: anywhere;
+    scroll-margin-top: 4.5rem;
+}
+
+.mw-body-content .wm-bib-list > li.wm-bib-item:first-child {
+    border-top-color: transparent;
+}
+
+.mw-body-content .wm-bib-list > li.wm-bib-item::marker {
+    content: none;
+}
+
+/* {{sfn}} targets: the id sits on the <cite> inside the clipped source */
+.wm-bib-item:target,
+.wm-bib-item:has(:target) {
+    background: var(--background-color-progressive-subtle, rgba(0, 127, 255, 0.1));
+    border-radius: 4px;
+}
+
+/* a multi-column wrapper would squeeze the cards */
+.wm-bib-holder {
+    column-count: 1 !important;
+    column-width: auto !important;
+}
+
+.wm-bib-enhanced > .wm-bib-src {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.wm-bib-enhanced > .wm-bib-src cite {
+    scroll-margin-top: 4.5rem;
+}
+
+.wm-bib-enhanced.wm-ref-open > .wm-bib-src {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    margin-top: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    border-left: 2px solid var(--border-color-base, #a2a9b1);
+    font-size: 0.92em;
+    color: var(--color-subtle, #54595d);
+}
+
+.wm-bib-enhanced .wm-ref-title {
+    padding-right: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+@media (min-width: 641px) {
+    .wm-bib-enhanced .wm-ref-meta {
+        grid-template-columns: 11rem minmax(0, 1fr) 2.4rem 6.2rem;
+    }
+}
+
+.wm-bib-enhanced:hover .wm-ref-more {
+    opacity: 1;
+}
+
+/* External links: title, domain, archive chip, quiet description */
+.wm-ext-card .wm-ref-title {
+    padding-right: 0;
+}
+
+.wm-ext-card a.external,
+.wm-ext-desc a.external {
+    background-image: none !important;
+    padding-right: 0 !important;
+}
+
+/* one small arrow on the title only */
+.wm-ext-card a.wm-ref-title::after {
+    content: "\2197";
+    margin-left: 0.25em;
+    font-size: 0.8em;
+    text-decoration: none;
+    display: inline-block;
+    opacity: 0.55;
+}
+
+.wm-ext-desc {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--color-subtle, #54595d);
+    overflow-wrap: anywhere;
+}
+
+.wm-ext-desc.wm-ext-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.wm-ext-more {
+    margin: 0.1rem 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--color-progressive, #36c);
+    cursor: pointer;
+    min-height: 24px;
+}
+
+.wm-ext-more:hover {
+    text-decoration: underline;
+}
+
+/* sister-project note (Commons etc.): quiet, never over the list text */
+.mw-parser-output .sistersitebox,
+.mw-parser-output .sister-box,
+.mw-parser-output .side-box-right {
+    border-color: var(--border-color-subtle, #eaecf0);
+    border-radius: 6px;
+}
+
+@media (max-width: 640px) {
+    .wm-ref-meta {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 0.1rem;
+    }
+
+    .wm-ref-more {
+        position: static;
+        margin-left: auto;
+    }
+
+    ol.references > li {
+        padding-right: 0.25rem;
+        padding-top: 1.6rem;
+    }
+
+    ol.references .mw-cite-backlink {
+        top: 0.3rem;
+        max-width: none;
+    }
+
+    .wm-ref-au { grid-row: 1; grid-column: 1; }
+    .wm-ref-yr { grid-row: 1; grid-column: 2; }
+    .wm-ref-pub, .wm-ref-meta.wm-no-au > .wm-ref-pub { grid-row: 2; grid-column: 1 / -1; }
+    .wm-ref-pp { grid-row: 3; grid-column: 1 / -1; }
+}
+
