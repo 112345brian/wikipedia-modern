@@ -1,0 +1,46 @@
+/* ==========================================================================
+   FILE: article-end.css
+   Article end — Closing block the script appends after the article.
+   ========================================================================== */
+
+/* End-of-article closing block */
+#wm-article-end {
+    border-top: 1px solid var(--border-color-subtle, #eaecf0);
+    color: var(--color-subtle, #54595d);
+    font: 500 0.875rem/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
+    margin: 2.5rem 0 1rem;
+    padding-top: 1rem;
+}
+#wm-article-end .wm-end-line {
+    margin: 0 0 0.5rem;
+}
+#wm-article-end .wm-end-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin: 0.9rem 0 0.25rem;
+    text-transform: uppercase;
+}
+#wm-article-end ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+#wm-article-end li {
+    display: inline;
+}
+#wm-article-end li + li::before {
+    content: " · ";
+}
+#wm-article-end .wm-end-top {
+    background: none;
+    border: 0;
+    color: var(--color-progressive, #36c);
+    cursor: pointer;
+    font: inherit;
+    padding: 0.25rem 0;
+}
+#wm-article-end .wm-end-top:hover {
+    text-decoration: underline;
+}
+

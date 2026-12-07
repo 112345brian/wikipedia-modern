@@ -1,0 +1,53 @@
+/* ==========================================================================
+   FILE: page-chrome.css
+   Page chrome — Static bookmark dot; floating Contents button in narrow windows.
+   ========================================================================== */
+
+/* ==========================================================================
+   Static bookmark dot: the "new feature" pulse on the watchlist/bookmark tab
+   ========================================================================== */
+
+li#ca-bookmark.mw-pulsating-dot,
+li#ca-bookmark.mw-pulsating-dot *,
+li#ca-bookmark.mw-pulsating-dot::before,
+li#ca-bookmark.mw-pulsating-dot::after,
+li#ca-bookmark.mw-pulsating-dot *::before,
+li#ca-bookmark.mw-pulsating-dot *::after {
+    animation: none !important;
+}
+
+
+/* ==========================================================================
+   Narrow windows: Vector's floating Contents button sits in the right
+   margin instead of over the start of headings, and the dropdown gets a scrim.
+   ========================================================================== */
+
+@media (max-width: 849px) {
+    #vector-page-titlebar-toc.vector-dropdown {
+        left: auto !important;
+        right: 0 !important;
+    }
+    #vector-page-titlebar-toc .vector-dropdown-label {
+        border-radius: 8px 0 0 8px !important;
+        min-width: 1.5rem !important;
+        padding-left: 0.125rem !important;
+        padding-right: 0.125rem !important;
+        width: 1.5rem !important;
+    }
+    #vector-page-titlebar-toc .vector-dropdown-content {
+        left: auto !important;
+        max-height: calc(100vh - 4rem) !important;
+        max-width: calc(100vw - 1rem) !important;
+        overflow-y: auto !important;
+        right: 0 !important;
+        width: 18rem !important;
+    }
+    #vector-page-titlebar-toc:has(.vector-dropdown-checkbox:checked)::before {
+        background: rgba(0, 0, 0, 0.35);
+        content: "";
+        inset: -100vh -100vw;
+        position: fixed;
+        z-index: -1;
+    }
+}
+

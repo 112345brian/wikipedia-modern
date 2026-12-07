@@ -1,0 +1,150 @@
+/* ==========================================================================
+   FILE: typography.css
+   Typography — Body/heading/monospace type, plus the dark-mode text tweaks.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. TYPOGRAPHY — System font stack (matches Minerva mobile)
+   ========================================================================== */
+
+/* Body / content font */
+body,
+.mw-body,
+.mw-body-content,
+.vector-body,
+#mw-content-text,
+.mw-parser-output {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+}
+
+/* Dark mode: use auto smoothing (subpixel) for more body, soften text to off-white,
+   and fix the blue-tinted background to neutral dark */
+html.skin-theme-clientpref-night {
+    --background-color-base: #121212 !important;
+    --background-color-neutral: #1a1a1a !important;
+    --background-color-neutral-subtle: #0e0e0e !important;
+    --background-color-interactive: #1e1e1e !important;
+    --background-color-interactive--hover: #252525 !important;
+    --border-color-base: #343434 !important;
+    --border-color-subtle: #2a2a2a !important;
+}
+
+html.skin-theme-clientpref-night body,
+html.skin-theme-clientpref-night .mw-body,
+html.skin-theme-clientpref-night .mw-body-content,
+html.skin-theme-clientpref-night .vector-body {
+    -webkit-font-smoothing: auto !important;
+    -moz-osx-font-smoothing: auto !important;
+    --color-base: #d6d6d6 !important;
+    --color-emphasized: #e8e8e8 !important;
+    background-color: #121212 !important;
+}
+
+html.skin-theme-clientpref-night .vector-header,
+html.skin-theme-clientpref-night .vector-column-start,
+html.skin-theme-clientpref-night .vector-sticky-header {
+    background-color: #121212 !important;
+}
+
+/* Increase body text size, weight, and line-height for readability */
+.vector-body,
+.mw-body-content {
+    font-size: 16.5px !important;
+    font-weight: 430 !important;
+    line-height: 1.82 !important;
+    letter-spacing: 0.006em !important;
+}
+
+/* Make bold text heavier so it stands out properly */
+.mw-body-content b,
+.mw-body-content strong {
+    font-weight: 750 !important;
+}
+
+/* More space between paragraphs for scanability */
+.mw-body-content p {
+    margin-bottom: 1.2em !important;
+}
+
+/* Cap line length for optimal readability (~75 chars at 16.5px).
+   The container stays wider so floated infoboxes/sidebars keep their room;
+   only running text is capped. */
+.mw-body-content,
+.vector-body {
+    max-width: 48rem !important;
+}
+
+.mw-body-content p,
+.mw-body-content li,
+.mw-body-content dd {
+    max-width: 35rem !important;
+}
+
+/* Page title — use a nice serif for editorial contrast */
+.mw-page-title-main,
+.mw-first-heading,
+h1#firstHeading {
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
+    font-weight: 700 !important;
+    font-size: 2.2rem !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.2 !important;
+}
+
+/* Section headings */
+.mw-body-content h2 {
+    font-family: Charter, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif !important;
+    font-size: 1.5rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
+}
+
+.mw-body-content h3 {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+    font-size: 1.15rem !important;
+    font-weight: 600 !important;
+}
+
+.mw-body-content h4,
+.mw-body-content h5,
+.mw-body-content h6 {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+    font-weight: 600 !important;
+}
+
+/* H4 steps down from H3 in size, case and colour, not just by a point or two */
+.mw-body-content h4 {
+    color: var(--color-subtle, #54595d) !important;
+    font-size: 0.8125rem !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+}
+
+/* Monospace */
+.mw-body-content code,
+.mw-body-content pre,
+.mw-code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Consolas', monospace !important;
+    font-size: 0.875em !important;
+}
+
+.mw-body-content code {
+    border-radius: 4px !important;
+    padding: 0.08em 0.28em !important;
+}
+
+.mw-body-content pre,
+.mw-code {
+    border-radius: 8px !important;
+    line-height: 1.55 !important;
+    padding: 0.85rem 1rem !important;
+}
+
+html.skin-theme-clientpref-night .mw-body-content code,
+html.skin-theme-clientpref-night .mw-body-content pre,
+html.skin-theme-clientpref-night .mw-code {
+    background-color: #1a1a1a !important;
+    border-color: #343434 !important;
+}
+
+

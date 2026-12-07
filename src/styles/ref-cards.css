@@ -1,0 +1,224 @@
+/* ==========================================================================
+   FILE: ref-cards.css
+   Reference cards — Cards built by enhanceReferences: title/author/publication grid, short-cite chips.
+   ========================================================================== */
+
+/* References as structured entries (cards built by enhanceReferences) */
+/* Every row (card or plain text) keeps the same right gutter for its back-links, so
+   the rows share one right edge, one divider width and one column of carets. (The
+   text measure caps the content box, so the gutter has to be the same padding on
+   all of them.) */
+
+ol.references > li.wm-ref-enhanced > .reference-text {
+    display: none;
+}
+
+ol.references > li.wm-ref-enhanced.wm-ref-open > .reference-text {
+    display: block;
+    margin-top: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    border-left: 2px solid var(--border-color-base, #a2a9b1);
+    font-size: 0.92em;
+}
+
+.wm-ref-card {
+    display: block;
+    line-height: 1.4;
+}
+
+/* The hover card copies the whole list item: show its plain citation once, in full (the
+   structured card's grid cells truncate in a ~17rem card, and "Full citation" is moot). */
+.rt-tooltip .wm-ref-card {
+    display: none;
+}
+
+.rt-tooltip .reference-text {
+    display: block;
+}
+
+.wm-ref-title {
+    font-size: 1.06em;
+    font-weight: 560;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    color: var(--color-emphasized, var(--color-base, #202122));
+}
+
+/* one title colour; a quiet underline marks the ones that link out */
+a.wm-ref-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: var(--border-color-base, #a2a9b1);
+}
+
+a.wm-ref-title:hover,
+a.wm-ref-title:focus-visible {
+    color: var(--color-progressive, #36c);
+    text-decoration-color: currentColor;
+}
+
+.wm-ref-flag {
+    margin-left: 0.5em;
+    padding: 0 0.4em;
+    border: 1px solid var(--border-color-base, #a2a9b1);
+    border-radius: 999px;
+    font-size: 0.78em;
+    color: var(--color-subtle, #54595d);
+    white-space: nowrap;
+    vertical-align: 0.1em;
+}
+
+.wm-ref-meta {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) 2.4rem 6.2rem;
+    column-gap: 0.7rem;
+    margin-top: 0.15rem;
+    color: var(--color-subtle, #54595d);
+}
+
+.wm-ref-meta > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.wm-ref-au {
+    color: var(--color-base, #202122);
+}
+
+.wm-ref-yr,
+.wm-ref-pp {
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* no placeholder cells: a missing author lets the publication take its column */
+.wm-ref-au { grid-column: 1; }
+.wm-ref-pub { grid-column: 2; }
+.wm-ref-yr { grid-column: 3; }
+.wm-ref-pp { grid-column: 4; }
+.wm-ref-meta.wm-no-au > .wm-ref-pub { grid-column: 1 / 3; }
+
+.wm-ref-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.6rem;
+    margin-top: 0.15rem;
+    font-size: 0.8125rem;
+    color: var(--color-subtle, #54595d);
+}
+
+.wm-ref-domain {
+    letter-spacing: 0.01em;
+}
+
+.wm-ref-chip {
+    padding: 0 0.4em;
+    border-radius: 4px;
+    background: var(--background-color-interactive-subtle, rgba(128, 128, 128, 0.14));
+    text-decoration: none;
+}
+
+.wm-ref-more {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.45rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--color-subtle, #54595d);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+ol.references > li:hover .wm-ref-more,
+.wm-ref-more:focus-visible,
+.wm-ref-more[aria-expanded="true"] {
+    opacity: 1;
+}
+
+.wm-ref-more:hover {
+    color: var(--color-progressive, #36c);
+    text-decoration: underline;
+}
+
+@media (hover: none) {
+    .wm-ref-more {
+        opacity: 1;
+    }
+}
+
+/* Short cites sharing one source: one row, the source once, a chip per page */
+ol.references > li.wm-ref-grouped::marker {
+    content: attr(data-wm-range) ". ";
+}
+
+ol.references > li.wm-ref-merged {
+    height: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden;
+}
+
+ol.references > li.wm-ref-merged::marker {
+    content: "";
+}
+
+.wm-ref-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.35rem;
+    margin-top: 0.2rem;
+}
+
+.wm-ref-pg {
+    display: inline-flex;
+    align-items: baseline;
+    border-radius: 4px;
+    background: var(--background-color-interactive-subtle, rgba(128, 128, 128, 0.14));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wm-ref-pg.wm-ref-hit {
+    outline: 2px solid var(--color-progressive, #36c);
+}
+
+.wm-ref-pgl {
+    padding: 0 0.15em 0 0.5em;
+    text-decoration: none;
+}
+
+ol.references .wm-ref-pg .mw-cite-backlink.wm-ref-pgback {
+    position: static;
+    max-width: none;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+ol.references .wm-ref-pg .wm-ref-pgback sup {
+    top: 0;
+    vertical-align: baseline;
+}
+
+ol.references .wm-ref-pg .wm-ref-pgback a {
+    min-width: 0;
+    min-height: 0;
+    padding: 0 0.3em;
+    line-height: inherit;
+}
+
+
+/* Second line for foreign-language sources: translated title and language */
+.wm-ref-trans {
+    display: block;
+    margin-top: 0.05rem;
+    font-style: italic;
+    color: var(--color-subtle, #54595d);
+    overflow-wrap: anywhere;
+}
+
