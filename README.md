@@ -15,3 +15,14 @@ Use both together: the JS builds elements (outline, margin cards, copy-link butt
 ```bash
 cd scripts && npm install && npm run check-resize
 ```
+
+## Source layout (TypeScript rewrite, in progress)
+
+`src/` is being ported from the legacy `wikipedia-modern.js` into layers, bundled to one pasteable file by esbuild (`npm run build` → `dist/wikipedia-modern.js`). `npm run check` runs `tsc` and the tests.
+
+- `src/core/`: pure logic on plain data. No DOM, no storage.
+- `src/app/`: features written against core types only. No DOM.
+- `src/adapters/`: the only code that touches `document`, `window`, `localStorage`, `fetch`.
+- `src/main.ts`: composition root.
+
+`test/boundaries.test.ts` fails if core or app reach for the DOM or an outer layer.
