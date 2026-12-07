@@ -15,6 +15,10 @@
    thin rail of section ticks in the left gutter; opening it shows the titled
    outline as an overlay (with a backdrop when it would touch the text). */
 @media (min-width: 850px) {
+    /* The chosen sidebar width, as the layout uses it */
+    html.wm-roomy-vector-toc {
+        --wm-toc-used: var(--wm-toc-width, 14rem);
+    }
     html.wm-roomy-vector-toc #vector-page-titlebar-toc {
         display: none !important;
     }
@@ -53,7 +57,7 @@
         padding: 0 !important;
         position: fixed !important;
         top: 3.5rem;
-        width: var(--wm-toc-width, 14rem) !important;
+        width: var(--wm-toc-used) !important;
         z-index: 20;
     }
     html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-column-start {
@@ -68,17 +72,17 @@
     /* Pinned: the text column slides over just far enough to leave room for the panel */
     html.wm-roomy-vector-toc.wm-outline-pinned .mw-content-container,
     html.wm-roomy-vector-toc.wm-outline-pinned .mw-footer-container {
-        margin-left: max(calc((100% - min(48rem, 100% - 14.5rem)) / 2), calc(var(--wm-toc-width, 14rem) + 2rem)) !important;
-        width: min(48rem, calc(100% - var(--wm-toc-width, 14rem) - 5.5rem)) !important;
+        margin-left: max(calc((100% - min(48rem, 100% - 14.5rem)) / 2), calc(var(--wm-toc-used) + 2rem)) !important;
+        width: min(48rem, calc(100% - var(--wm-toc-used) - 5.5rem)) !important;
     }
     /* Pinned: the panel stays up beside the text and the tick rail steps aside */
     html.wm-roomy-vector-toc.wm-outline-pinned .vector-column-start {
         display: block !important;
     }
-    /* A sidebar, never a floating card (pinned or opened): flush left, full height, one hairline */
+    /* A sidebar, never a floating card (pinned or opened): flush left, full height, no edge line */
     html.wm-roomy-vector-toc .vector-column-start,
     html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-column-start {
-        border-width: 0 1px 0 0;
+        border-width: 0;
         border-radius: 0;
         bottom: 0;
         box-shadow: none;
@@ -170,6 +174,7 @@
     html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header {
         align-items: center;
         display: flex;
+        padding-right: 0.75rem; /* keeps the pin button clear of the resize triangle */
     }
     @keyframes wm-outline-in {
         from { opacity: 0; transform: translateX(-6px); }
@@ -180,7 +185,11 @@
         display: none !important;
     }
     html.wm-roomy-vector-toc .vector-column-start .vector-sticky-pinned-container {
-        display: block !important;
+        box-sizing: border-box;
+        display: flex !important;
+        flex-direction: column;
+        height: 100%;
+        max-height: none !important;
         max-width: 100% !important;
         padding-top: 0.5rem;
         position: static !important;
@@ -194,9 +203,24 @@
         visibility: visible !important;
         width: auto !important;
     }
+    /* The contents take everything below the (optional) main menu, down to the bottom of
+       the window, and the whole width up to the resize boundary; #vector-toc scrolls. */
+    html.wm-roomy-vector-toc #mw-panel-toc {
+        flex: 1 0 0;
+        min-height: 12rem;
+    }
+    html.wm-roomy-vector-toc #vector-toc-pinned-container {
+        box-sizing: border-box;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 0.25rem !important;
+    }
     html.wm-roomy-vector-toc #vector-toc {
         background: transparent !important;
-        max-height: calc(100vh - 7rem);
+        box-sizing: border-box;
+        height: 100%;
+        max-height: none !important;
+        padding-bottom: 0.5rem;
         overflow-x: hidden;
         overflow-y: auto;
     }
@@ -230,6 +254,11 @@
     }
 
     /* Backdrop, only when the open outline would reach the text */
+    /* Vector's page container is a z-index: 0 stacking context, which would trap the
+       panel under the backdrop (no clicks on its links or the resize triangle) */
+    html.wm-roomy-vector-toc.wm-toc-overlay.wm-outline-open .mw-page-container {
+        z-index: auto;
+    }
     html.wm-roomy-vector-toc.wm-toc-overlay.wm-outline-open #wm-toc-backdrop {
         background: rgba(0, 0, 0, 0.28);
         display: block;
@@ -239,5 +268,23 @@
     }
     html.skin-theme-clientpref-night.wm-roomy-vector-toc.wm-toc-overlay.wm-outline-open #wm-toc-backdrop {
         background: rgba(0, 0, 0, 0.55);
+    }
+}
+
+/* With a right column, a pinned sidebar stops where the text (42rem), the column and the page's
+   own spacing (50rem together with the text) would no longer fit beside it. */
+@media (min-width: 1280px) {
+    html.wm-roomy-vector-toc.wm-outline-pinned {
+        --wm-toc-used: min(var(--wm-toc-width, 14rem), calc(100vw - 50rem - 13rem));
+    }
+}
+@media (min-width: 1400px) {
+    html.wm-roomy-vector-toc.wm-outline-pinned {
+        --wm-toc-used: min(var(--wm-toc-width, 14rem), calc(100vw - 50rem - 17rem));
+    }
+}
+@media (min-width: 1500px) {
+    html.wm-roomy-vector-toc.wm-outline-pinned {
+        --wm-toc-used: min(var(--wm-toc-width, 14rem), calc(100vw - 50rem - 20rem));
     }
 }

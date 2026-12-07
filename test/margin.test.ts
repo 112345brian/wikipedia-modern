@@ -20,17 +20,17 @@ describe('figure width', () => {
         expect(marginFigureRem(1300, 1285, null, 16)).toBeNull();
     });
     it('uses the free room within floor and 26rem, in quarters', () => {
-        // left = 800-64 = 736; room = (1285-24-736)/16 = 32.8 -> capped 26
+        // left = 800-40 = 760; room = (1285-24-760)/16 = 31.3 -> capped 26
         expect(marginFigureRem(1300, 1285, 800, 16)).toBe(26);
         expect(marginFigureRem(1300, 700, 800, 16)).toBe(13);
-        // room = (1112-24-736)/16 = 22 exactly
-        expect(marginFigureRem(1300, 1112, 800, 16)).toBe(22);
+        // room = (1136-24-760)/16 = 22 exactly
+        expect(marginFigureRem(1300, 1136, 800, 16)).toBe(22);
     });
 });
 
 describe('card placement', () => {
-    it('margin starts 4rem inside the article edge', () => {
-        expect(marginLeft(800, 16)).toBe(736);
+    it('margin starts 2.5rem inside the article edge', () => {
+        expect(marginLeft(800, 16)).toBe(760);
     });
     it('citation width follows figures (default 17rem); preview takes the margin up to 40rem', () => {
         expect(cardWidth(true, 0, 16, 1300, 624)).toBe(272);

@@ -54,7 +54,7 @@ export const figurePort: FigurePort = {
 
 // ----- margin figure column -----
 
-/** The margin column takes the room the window really has. Also called by the outline on pin changes. */
+/** The margin column takes the room the window really has. Also called by the outline on pin and width changes. */
 export function fitMarginFigures(): void {
     const style = document.documentElement.style;
     const rem = marginFigureRem(window.innerWidth, document.documentElement.clientWidth, page.rootRight(), getRem());
