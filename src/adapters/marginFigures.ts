@@ -1,9 +1,8 @@
 // Margin figures: dimming them under a hover card, and sizing the column.
 import { type FigurePort, type FigureView } from '../app/margin';
-import { inMargin, marginFigureRem, marginLeft, type Rect } from '../core/margin';
-import { splitMargin } from '../core/sidenotes';
+import { inMargin, marginFigureRem, type Rect } from '../core/margin';
 import { getRem } from './platform';
-import { CARD_SELECTOR, MARGIN_OBSTACLES, isMarginalia, page, setStyle, toRect } from './marginDom';
+import { CARD_SELECTOR, MARGIN_OBSTACLES, page, setStyle, toRect } from './marginDom';
 
 class ElFigure implements FigureView {
     constructor(readonly el: HTMLElement) {}
@@ -34,26 +33,10 @@ export const figurePort: FigurePort = {
 
 // ----- margin figure column -----
 
-/** Where the right column really begins: the figures' own left edge, which their width doesn't move. */
-export function columnStart(rootRight: number): number {
-    const figure = Array.from(document.querySelectorAll<HTMLElement>(MARGIN_OBSTACLES))
-        .find((el) => el.getClientRects().length > 0 && getComputedStyle(el).float === 'right' && !el.closest('table table'));
-    const start = marginLeft(rootRight, getRem());
-
-    return figure ? Math.max(start, figure.getBoundingClientRect().left) : start;
-}
-
-/** The margin column takes the room the window really has. Also called by the outline on pin changes. */
+/** The margin column takes the room the window really has. Also called by the outline on pin and width changes. */
 export function fitMarginFigures(): void {
     const style = document.documentElement.style;
-    const rootRight = page.rootRight();
-    const viewport = document.documentElement.clientWidth;
-    let rem = marginFigureRem(window.innerWidth, viewport, rootRight, getRem());
-
-    // marginalia mode: the figures keep to their share of the column, the sidenotes beside them
-    if (rem !== null && rootRight !== null && isMarginalia()) {
-        rem = splitMargin(columnStart(rootRight), viewport, getRem())?.figureRem ?? rem;
-    }
+    const rem = marginFigureRem(window.innerWidth, document.documentElement.clientWidth, page.rootRight(), getRem());
 
     if (rem === null) {
         style.removeProperty('--wm-margin-fig');

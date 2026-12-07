@@ -109,7 +109,7 @@ html.skin-theme-clientpref-night .infobox {
     table-layout: fixed;
     width: 100% !important;
 }
-.mw-parser-output :is(.infobox, .sidebar) :is(.nowrap, span, div, li) {
+.mw-parser-output :is(.infobox, .sidebar) :is(.nowrap, span, div, ul, li, a) {
     max-width: 100% !important;
     white-space: normal !important;
 }
@@ -122,6 +122,19 @@ html.skin-theme-clientpref-night .infobox {
 .mw-parser-output :is(.infobox, .sidebar) img {
     height: auto !important;
     max-width: 100% !important;
+}
+
+/* Lists in "sister project" boxes keep inside the box */
+.mw-parser-output .side-box :is(ul, li) {
+    margin-left: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+}
+
+/* Collapsed sidebar sections keep an invisible layout that must not widen the page */
+.mw-parser-output .side-box,
+.mw-parser-output table.sidebar {
+    overflow: hidden !important;
 }
 
 /* Template-coloured borders (red double frames, tinted row dividers) follow the

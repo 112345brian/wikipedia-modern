@@ -1,4 +1,4 @@
-// The panel's resize handle (drag and keys) and its pin button.
+// The panel's resize handle, a triangle drawn by CSS (drag and keys), and its pin button.
 import type { OutlinePort, PanelHandlers, ResizerHandlers } from '../app/outlinePort';
 import { resizeKeyTarget } from '../core/outlinePanel';
 import { DEFAULT_TOC_REM, MAX_TOC_PX, MIN_TOC_PX } from '../core/tocWidth';

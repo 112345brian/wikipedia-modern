@@ -9,62 +9,73 @@ export interface Span {
 export interface SidenoteBox {
     /** Where the note would sit: level with its marker. */
     anchor: number;
+    /** Height it would like. */
+    height: number;
+}
+
+export interface Fit {
+    gap: number;
+    /** Height of a note cut to one line. */
+    min: number;
+    /** Height of each further line; cut notes show whole lines. */
+    line: number;
+    /** How far below its line a note may start before the ones above it are cut shorter. */
+    drift: number;
+}
+
+export interface Placed {
+    top: number;
     height: number;
 }
 
 /**
  * Each note as near its line as it can be: never above it, below every note before it (by
- * anchor, ties in the order given), and below any obstacle it would otherwise cover.
- * Returns one top per input box.
+ * anchor, ties in the order given), below any obstacle it would cover. Where notes are crowded,
+ * earlier ones are cut shorter (never under one line) so later ones start within `drift` of
+ * their lines; only when even one-line notes don't fit does a note start further down.
+ * Returns one placement per input box.
  */
-export function stackSidenotes(boxes: SidenoteBox[], obstacles: Span[], gap: number): number[] {
+export function stackSidenotes(boxes: SidenoteBox[], obstacles: Span[], fit: Fit): Placed[] {
+    const { gap, min, line, drift } = fit;
     const blocks = [...obstacles].sort((a, b) => a.top - b.top);
-    const tops: number[] = boxes.map(() => 0);
-    let floor = -Infinity;
+    const order = boxes.map((box, i) => ({ box, i })).sort((a, b) => a.box.anchor - b.box.anchor || a.i - b.i);
 
-    boxes
-        .map((box, i) => ({ box, i }))
-        .sort((a, b) => a.box.anchor - b.box.anchor || a.i - b.i)
-        .forEach(({ box, i }) => {
-            let top = Math.max(box.anchor, floor);
+    // latest[k]: where note k must start for it and everyone after it to stay within drift
+    const latest: number[] = order.map(() => Infinity);
 
-            for (const o of blocks) {
-                if (top < o.bottom + gap && top + box.height + gap > o.top) {
-                    top = o.bottom + gap;
-                }
-            }
-
-            tops[i] = top;
-            floor = top + box.height + gap;
-        });
-
-    return tops;
-}
-
-export interface MarginSplit {
-    /** Width for the figures' share of the right column, in rem (quarters). */
-    figureRem: number;
-    left: number;
-    width: number;
-}
-
-/**
- * The right column, from `left` to the window edge, shared: figures narrowed on its inner side,
- * sidenotes beside them. Nothing here reaches left of `left`, so the body text is untouched.
- * Null when there is not room for both.
- */
-export function splitMargin(left: number, viewportWidth: number, rem: number): MarginSplit | null {
-    const gap = 0.75 * rem;
-    const room = viewportWidth - 8 - left - gap;
-
-    if (room < 18 * rem) {
-        return null;
+    for (let k = order.length - 1, next = Infinity; k >= 0; k--) {
+        next = Math.min((order[k] as (typeof order)[number]).box.anchor + drift, next - min - gap);
+        latest[k] = next;
     }
 
-    const figureRem = Math.floor((Math.min(13, Math.max(9, (room * 0.45) / rem))) * 4) / 4;
-    const noteLeft = left + figureRem * rem + gap;
+    const placed: Placed[] = boxes.map(() => ({ top: 0, height: 0 }));
+    let floor = -Infinity;
 
-    return { figureRem, left: noteLeft, width: Math.min(22 * rem, viewportWidth - 8 - noteLeft) };
+    order.forEach(({ box, i }, k) => {
+        const least = Math.min(box.height, min);
+        let top = Math.max(box.anchor, floor);
+        let ceiling = Infinity;
+
+        for (const o of blocks) {
+            if (top < o.bottom + gap && top + least + gap > o.top) {
+                top = o.bottom + gap;
+            } else if (o.top >= top) {
+                ceiling = Math.min(ceiling, o.top - gap);
+            }
+        }
+
+        const room = Math.min((latest[k + 1] ?? Infinity) - gap, ceiling) - top;
+        let height = box.height;
+
+        if (height > room) {
+            height = Math.min(height, min + Math.max(0, Math.floor((room - min) / line)) * line);
+        }
+
+        placed[i] = { top, height };
+        floor = top + height + gap;
+    });
+
+    return placed;
 }
 
 /** For each target in order: has it been shown already? */

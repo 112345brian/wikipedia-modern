@@ -50,6 +50,7 @@ export abstract class PinResize extends PanelOpen implements ResizerHandlers {
 
         this.port.applyTocWidth(remString(clamped, this.port.rem()));
         this.positionTocElements();
+        pinListeners.forEach((listener) => listener()); // the room beside the text changed
 
         if (persist) {
             this.port.storageSet(STORAGE_TOC_W, this.port.tocWidthVar());
@@ -64,6 +65,7 @@ export abstract class PinResize extends PanelOpen implements ResizerHandlers {
     dragEnd(): void {
         this.resizing = false;
         this.port.setResizingClass(false);
+        pinListeners.forEach((listener) => listener()); // measure once more, at rest
 
         const val = this.port.tocWidthVar();
 

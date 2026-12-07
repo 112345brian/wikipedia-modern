@@ -1,13 +1,18 @@
 // Marginalia mode: every source and explanatory note stands in the right margin, level with its
 // marker. Placement maths is in src/core/sidenotes.ts; this file builds, measures and places.
-import { FIGURE_COLUMN_MIN_WIDTH } from '../core/margin';
+import { FIGURE_COLUMN_MIN_WIDTH, marginLeft } from '../core/margin';
 import { isNoteMarker, markerText, noteLabel } from '../core/notes';
-import { excerpt, repeats, splitMargin, stackSidenotes, type Span } from '../core/sidenotes';
+import { excerpt, repeats, stackSidenotes, type Placed, type Span } from '../core/sidenotes';
 import { hooks, isMarginalia, MARGIN_OBSTACLES, page, setStyle } from './marginDom';
-import { columnStart, fitMarginFigures } from './marginFigures';
 import { wikipedia } from './wikipedia/profile';
 
-const GAP = 6;
+const GAP = 4;
+// how far below its line a note may start before those above it are cut shorter
+const DRIFT = 40;
+// a note cut to one line, and each line more, in rem (see .wm-sn in margin-notes.css)
+const ONE_LINE = 1.4;
+const LINE = 1.1;
+const COLUMN_REM = 22;
 
 interface Source {
     marker: Element;
@@ -79,7 +84,7 @@ function build(source: Source, again: boolean): HTMLElement {
 
     el.className = 'wm-sn' + (source.note ? ' wm-note-card' : '') + (again ? ' wm-sn-repeat' : '');
     label.className = 'wm-mg-n';
-    label.textContent = source.note ? noteLabel(source.label, wikipedia.notes) : 'Source ' + markerText(source.label);
+    label.textContent = source.note ? noteLabel(source.label, wikipedia.notes) : markerText(source.label);
     el.appendChild(label);
 
     const copy = source.node.cloneNode(true) as Element;
@@ -162,9 +167,6 @@ export function initSidenotes(root: Element): () => void {
 
         const rootRight = page.rootRight();
 
-        // the figures give up (or take back) their share of the column before anything is measured
-        fitMarginFigures();
-
         if (!isMarginalia() || window.innerWidth < FIGURE_COLUMN_MIN_WIDTH || rootRight === null) {
             return remove();
         }
@@ -174,11 +176,8 @@ export function initSidenotes(root: Element): () => void {
         }
 
         const rem = page.rem();
-        const start = columnStart(rootRight);
-        const viewport = page.viewportWidth();
-        // too thin to share: one column, and the notes go below whatever is in it
-        const { left, width } = splitMargin(start, viewport, rem) ??
-            { left: start, width: viewport - 8 - start };
+        const left = marginLeft(rootRight, rem);
+        const width = Math.min(COLUMN_REM * rem, page.viewportWidth() - 8 - left);
         const box = layer as HTMLElement;
 
         setStyle(box, '--wm-sn-width', width + 'px');
@@ -194,16 +193,30 @@ export function initSidenotes(root: Element): () => void {
         items.forEach((item, i) => { item.el.hidden = anchors[i] === null; });
 
         const shown = items.filter((_, i) => anchors[i] !== null);
+
+        // widths and full heights first (a write), then every height is read at once
+        shown.forEach((item) => {
+            item.el.style.removeProperty('height');
+            item.el.classList.remove('wm-sn-cut');
+            setStyle(item.el, 'left', left - origin.left + 'px');
+        });
+
         const heights = shown.map((item) => item.el.offsetHeight);
-        const tops = stackSidenotes(
+        const placed = stackSidenotes(
             anchors.filter((a): a is number => a !== null).map((anchor, i) => ({ anchor, height: heights[i] as number })),
             obstacles(root, left),
-            GAP
+            { gap: GAP, min: ONE_LINE * rem, line: LINE * rem, drift: DRIFT }
         );
 
         shown.forEach((item, i) => {
-            setStyle(item.el, 'left', left - origin.left + 'px');
-            setStyle(item.el, 'top', (tops[i] as number) - (origin.top + window.scrollY) + 'px');
+            const { top, height } = placed[i] as Placed;
+
+            setStyle(item.el, 'top', top - (origin.top + window.scrollY) + 'px');
+
+            if (height < (heights[i] as number)) {
+                setStyle(item.el, 'height', height + 'px');
+                item.el.classList.add('wm-sn-cut');
+            }
         });
     }
 

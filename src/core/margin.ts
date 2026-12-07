@@ -15,9 +15,9 @@ export interface Rect {
     height: number;
 }
 
-/** The margin begins 4rem inside the article's right edge (48rem column - 42rem text - 2rem gap). */
+/** The margin begins 2.5rem inside the article's right edge (46.5rem article - 42rem text - 2rem gap). */
 export function marginLeft(rootRight: number, rem: number): number {
-    return rootRight - 4 * rem;
+    return rootRight - 2.5 * rem;
 }
 
 /** Narrowest the margin column may get at this window width (rem). */
