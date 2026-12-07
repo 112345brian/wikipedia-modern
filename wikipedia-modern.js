@@ -1235,6 +1235,54 @@ ol.references .wm-ref-pg .wm-ref-pgback a {
     }
 }
 
+/* Marginalia card: the source behind the citation you last pointed at, held in the right
+   margin level with it (fixed, so it follows the line while you scroll) */
+.wm-mg-card {
+    background: var(--background-color-base, #fff);
+    border: 1px solid var(--border-color-base, #a2a9b1);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    box-sizing: border-box;
+    color: var(--color-base, #202122);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    max-height: calc(100vh - 16px);
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    padding: 0.65rem 0.85rem 0.75rem;
+    position: fixed;
+    z-index: 100;
+}
+.wm-mg-card[hidden] {
+    display: none;
+}
+.wm-mg-n {
+    color: var(--color-subtle, #54595d);
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.25rem;
+    text-transform: uppercase;
+}
+.wm-mg-card .wm-ref-card {
+    display: none;
+}
+.wm-mg-card .reference-text {
+    display: block;
+}
+sup.reference.wm-mg-active > a {
+    background: var(--background-color-progressive-subtle, rgba(51, 102, 204, 0.18));
+    border-radius: 3px;
+    outline: 2px solid var(--background-color-progressive-subtle, rgba(51, 102, 204, 0.18));
+}
+@media (min-width: 1040px) {
+    /* the margin card replaces the gadget's floating one */
+    html.wm-marginalia .rt-tooltip {
+        display: none !important;
+    }
+}
+
 /* Hover cards in the right margin (placed by marginHoverCards): both the citation card
    (Reference Tooltips) and the page preview (Popups) sit beside the paragraph, tied to
    their link by a thin leader line, so they never cover text */
@@ -1464,6 +1512,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         }
 
         if (!on) {
+            marginaliaHide();
             // put every figure back where the article left it
             Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-shifted'), function (el) {
                 el._wmShift = 0;
@@ -3136,6 +3185,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         outlinePinPref = pin;
         storageSet(STORAGE_TOC_PIN, pin ? '1' : '0');
         positionTocElements();
+        fitMarginFigures();
 
         if (!pin && outline.handle) {
             outline.handle.focus();
@@ -4887,6 +4937,8 @@ html.skin-theme-clientpref-night .wm-rt-leader {
 
     var lastLink = null;
     var lastPoint = null;
+    var marginaliaCard = null;
+    var marginaliaHide = function () {};
 
     function isCitationCard(card) {
         return card.classList.contains('rt-tooltip');
@@ -4990,6 +5042,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
     // it or another. Positions come from the figures' resting place (less any shift now
     // applied), so the result doesn't depend on where they happen to be mid-transition.
     function makeRoom(cardTop, cardH, left, width) {
+        window.clearTimeout(restoreTimer);
         var gap = getRem();
         var cardEnd = cardTop + cardH + gap;
         var figs = marginFigures(left).map(function (el) {
@@ -5052,7 +5105,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         window.clearTimeout(restoreTimer);
         // a beat, so moving straight from one link to the next doesn't blink
         restoreTimer = window.setTimeout(function () {
-            if (cardIsLive()) {
+            if (cardIsLive() || marginaliaCard) {
                 return;
             }
 
@@ -5187,6 +5240,171 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         card._wmKey = key;
     }
 
+    // The margin column takes the room the window really has: from where the figures start
+    // to the right edge (less a gutter), never narrower than the stylesheet's step for this
+    // width and never wider than 26rem, where pictures and infoboxes stop gaining anything
+    function fitMarginFigures() {
+        var root = getArticleRoot();
+        var rem = getRem();
+        var vw = document.documentElement.clientWidth;
+        var floor = window.innerWidth >= 1500 ? 20 : window.innerWidth >= 1200 ? 17 : 13;
+        var room;
+        var want;
+        var style = document.documentElement.style;
+
+        if (!root || window.innerWidth < MARGIN_CARD_MIN_WIDTH) {
+            style.removeProperty('--wm-margin-fig');
+            return;
+        }
+
+        room = (vw - 1.5 * rem - (root.getBoundingClientRect().right - 11 * rem)) / rem;
+        want = Math.round(Math.min(26, Math.max(floor, room)) * 4) / 4;
+
+        if (style.getPropertyValue('--wm-margin-fig') !== want + 'rem') {
+            style.setProperty('--wm-margin-fig', want + 'rem');
+        }
+    }
+
+    // Marginalia mode: the citation you last pointed at (or tabbed to) keeps its source in
+    // the right margin, level with it, until you point at another, press Escape, or scroll
+    // it out of sight. Reads the reference list entry the marker links to.
+    function marginaliaCards(root) {
+        var card = null;
+        var current = null;
+        var frame = 0;
+
+        function refText(sup) {
+            var a = sup.querySelector('a[href^="#"]');
+            var li = a && document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+            var text = li && li.querySelector(':scope > .reference-text, .reference-text');
+
+            return text ? { label: (a.textContent || '').trim(), node: text } : null;
+        }
+
+        function hide() {
+            if (current) {
+                current.classList.remove('wm-mg-active');
+            }
+
+            current = null;
+            marginaliaCard = null;
+
+            if (card) {
+                card.hidden = true;
+            }
+
+            restoreFigures();
+        }
+
+        function place() {
+            var rem = getRem();
+            var left;
+            var width;
+            var rect;
+            var top;
+            var h;
+            var figVar;
+
+            frame = 0;
+
+            if (!current) {
+                return;
+            }
+
+            rect = current.getBoundingClientRect();
+            left = root.getBoundingClientRect().right - 11 * rem;
+            figVar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wm-margin-fig')) || 17;
+            width = Math.min(figVar * rem, document.documentElement.clientWidth - left - 12);
+
+            if (!document.contains(current) || rect.bottom < 0 || rect.top > window.innerHeight ||
+                    window.innerWidth < MARGIN_CARD_MIN_WIDTH || rect.right > left - 2) {
+                return hide();
+            }
+
+            card.hidden = false;
+            setStyle(card, 'width', width + 'px');
+            h = card.offsetHeight;
+            top = Math.min(Math.max(rect.top - 6, 8), Math.max(8, window.innerHeight - 8 - h));
+            setStyle(card, 'left', left + 'px');
+            setStyle(card, 'top', top + 'px');
+            makeRoom(top, h, left, width);
+        }
+
+        function schedule() {
+            if (current && !frame) {
+                frame = window.requestAnimationFrame(place);
+            }
+        }
+
+        function show(sup) {
+            var ref;
+
+            if (!isMarginalia() || window.innerWidth < MARGIN_CARD_MIN_WIDTH || sup === current) {
+                return;
+            }
+
+            ref = refText(sup);
+
+            if (!ref) {
+                return;
+            }
+
+            if (!card) {
+                card = document.createElement('aside');
+                card.className = 'wm-mg-card';
+                card.setAttribute('aria-label', 'Source');
+                card.hidden = true;
+                document.body.appendChild(card);
+            }
+
+            if (current) {
+                current.classList.remove('wm-mg-active');
+            }
+
+            current = sup;
+            sup.classList.add('wm-mg-active');
+            marginaliaCard = card;
+            card.textContent = '';
+
+            var n = document.createElement('span');
+            var body = ref.node.cloneNode(true);
+
+            n.className = 'wm-mg-n';
+            n.textContent = 'Source ' + ref.label;
+            Array.prototype.forEach.call(body.querySelectorAll('[id]'), function (el) {
+                el.removeAttribute('id');
+            });
+            card.appendChild(n);
+            card.appendChild(body);
+            card.scrollTop = 0;
+            place();
+        }
+
+        marginaliaHide = hide;
+
+        document.addEventListener('mouseover', function (e) {
+            var sup = e.target.closest && e.target.closest('sup.reference');
+
+            if (sup && root.contains(sup)) {
+                show(sup);
+            }
+        });
+        document.addEventListener('focusin', function (e) {
+            var sup = e.target.closest && e.target.closest('sup.reference');
+
+            if (sup && root.contains(sup)) {
+                show(sup);
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && current) {
+                hide();
+            }
+        });
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+    }
+
     function marginHoverCards(root) {
         var watched = [];
 
@@ -5195,6 +5413,10 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         }
 
         function handle(card) {
+            if (isMarginalia() && isCitationCard(card) && window.innerWidth >= MARGIN_CARD_MIN_WIDTH) {
+                return;
+            }
+
             if (!card.classList.contains('wm-card-dismissed') && !isFading(card)) {
                 placeMarginCard(card, root);
             } else {
@@ -5362,6 +5584,7 @@ html.skin-theme-clientpref-night .wm-rt-leader {
             });
         }, true);
         window.addEventListener('resize', function () {
+            fitMarginFigures();
             watched.forEach(handle);
         });
     }
@@ -5493,6 +5716,9 @@ html.skin-theme-clientpref-night .wm-rt-leader {
         enhanceBibliographies(root);
         quietCitations(root);
         marginHoverCards(root);
+        marginaliaCards(root);
+        fitMarginFigures();
+        window.addEventListener('load', fitMarginFigures);
         enhanceInlineTags(root);
         buildOutline(root);
         addArticleEnd(root, minutes);
