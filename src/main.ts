@@ -11,6 +11,7 @@ import { initKeyboardShortcuts } from './adapters/keyboard';
 import { initMarginaliaCards, initMarginaliaToggle, initMarginFigures, initMarginHoverCards } from './adapters/margin';
 import { getArticleRoot, onReady } from './adapters/platform';
 import { initReadingTime } from './adapters/readingTime';
+import { initQuietCitations, initReferences } from './adapters/references';
 
 const ROOT_FLAG = 'wikipediaModernJs';
 
@@ -42,6 +43,9 @@ function init(): void {
     // reading time, marginalia toggle, heading copy links, references, hashchange/target page,
     // bibliographies, quiet citations, margin hover cards, marginalia cards, margin figures,
     // inline tags, outline, article end, keyboard shortcuts, Vector TOC (roomy/back matter/tracking), banner killer.
+    initReferences(root); // references + hashchange/target page
+    // bibliographies go here, then:
+    initQuietCitations(root);
 }
 
 // The banner killer starts at once (legacy ran it at load, before the article exists)
