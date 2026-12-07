@@ -2,6 +2,10 @@
 import type { SiteProfile } from '../../src/core/siteProfile';
 
 export const acme: SiteProfile = {
+    backMatter: {
+        strong: /^(endnotes|sources_list|more_links)$/i,
+        weak: /^(extras|goodies)$/i
+    },
     banner: {
         text: /pledge today|remind me|fund us/i,
         organisation: /acme society|pledge\.acme\.test/i,

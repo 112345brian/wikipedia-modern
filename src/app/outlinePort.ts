@@ -124,6 +124,8 @@ export interface OutlinePort {
     tocWidthVar(): string;
     applyTocWidth(rem: string): void;
     tocLevel1Ids(): string[];
+    /** Index of the first back-matter entry among section ids, or -1 (the site decides which names count). */
+    backMatterStart(ids: readonly string[]): number;
     markTocMeta(from: number): void;
     watchToc(isVisible: () => boolean): void;
     /** Window resize, and (with `visual`) the visual viewport's resize too. */

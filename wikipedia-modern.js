@@ -97,6 +97,10 @@
 
   // src/adapters/wikipedia/profile.ts
   var wikipedia = {
+    backMatter: {
+      strong: /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|external_links|external_resources|external_sources|web_links|weblinks|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|explanatory_notes|general_references|reference_list|endnotes|notes_and_references|references_and_notes|footnotes_and_references|notes_and_sources|sources_and_notes|bibliography_and_sources|related_(articles|pages))$/i,
+      weak: /^(works|publications|discography|filmography|further_information|links|resources)$/i
+    },
     banner: {
       text: /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i,
       organisation: /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i,
@@ -261,29 +265,27 @@
   }
 
   // src/core/backMatter.ts
-  var STRONG = /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|external_links|external_resources|external_sources|web_links|weblinks|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|explanatory_notes|general_references|reference_list|endnotes|notes_and_references|references_and_notes|footnotes_and_references|notes_and_sources|sources_and_notes|bibliography_and_sources|related_(articles|pages))$/i;
-  var WEAK = /^(works|publications|discography|filmography|further_information|links|resources)$/i;
   function normalizeSectionId(id) {
     return String(id || "").replace(/[\s-]+/g, "_");
   }
-  function isStrongBackMatterId(id) {
-    return STRONG.test(normalizeSectionId(id));
+  function isStrongBackMatterId(id, names) {
+    return names.strong.test(normalizeSectionId(id));
   }
-  function isBackMatterId(id) {
-    return isStrongBackMatterId(id) || WEAK.test(normalizeSectionId(id));
+  function isBackMatterId(id, names) {
+    return isStrongBackMatterId(id, names) || names.weak.test(normalizeSectionId(id));
   }
-  function backMatterStart(ids) {
+  function backMatterStart(ids, names) {
     let start = ids.length;
     for (let i2 = 0; i2 < ids.length; i2++) {
       const id = ids[i2];
-      if (id && isStrongBackMatterId(id)) {
+      if (id && isStrongBackMatterId(id, names)) {
         start = i2;
         break;
       }
     }
     while (start > 0) {
       const prev = ids[start - 1];
-      if (!prev || !isBackMatterId(prev)) {
+      if (!prev || !isBackMatterId(prev, names)) {
         break;
       }
       start--;
@@ -551,7 +553,7 @@
         return;
       }
       const kind = classifySection(normalizeSectionId(id), wikipedia.bibliography);
-      if (!isBackMatterId(id) || kind.skip) {
+      if (!isBackMatterId(id, wikipedia.backMatter) || kind.skip) {
         return;
       }
       for (let sib = block.nextElementSibling; sib; sib = sib.nextElementSibling) {
@@ -2099,6 +2101,7 @@
       items[i2].classList.add("wm-toc-meta");
     }
   }
+  var wikipediaBackMatterStart = (ids) => backMatterStart(ids, wikipedia.backMatter);
   var tocObserver = null;
   var tocFallbackOn = false;
   var tocForeignChanges = 0;
@@ -2764,6 +2767,7 @@
       tocWidthVar: () => root4().style.getPropertyValue("--wm-toc-width").trim(),
       applyTocWidth: (rem) => root4().style.setProperty("--wm-toc-width", rem),
       tocLevel1Ids,
+      backMatterStart: wikipediaBackMatterStart,
       markTocMeta,
       watchToc: improveTocTracking,
       onViewportResize(callback, visual) {
@@ -3949,7 +3953,7 @@
         this.sections = [];
         return;
       }
-      const metaFrom = backMatterStart(seeds.map((s2) => s2.id));
+      const metaFrom = this.port.backMatterStart(seeds.map((s2) => s2.id));
       this.metaFrom = metaFrom > 0 ? metaFrom : -1;
       this.sections = seeds.map((s2, i2) => ({
         id: s2.id,
@@ -4403,7 +4407,7 @@
     // Split Vector's own list: from the first back-matter entry on, mark the entries
     // and put a heading ahead of them. Safe to run again.
     markTocBackMatter() {
-      const from = backMatterStart(this.port.tocLevel1Ids());
+      const from = this.port.backMatterStart(this.port.tocLevel1Ids());
       if (from > 0) {
         this.port.markTocMeta(from);
       }

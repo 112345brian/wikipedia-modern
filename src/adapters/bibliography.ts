@@ -293,7 +293,7 @@ export function initBibliographies(root: Element, buildCard: RefCardFactory = no
 
         const kind = classifySection(normalizeSectionId(id), wikipedia.bibliography);
 
-        if (!isBackMatterId(id) || kind.skip) {
+        if (!isBackMatterId(id, wikipedia.backMatter) || kind.skip) {
             return;
         }
 

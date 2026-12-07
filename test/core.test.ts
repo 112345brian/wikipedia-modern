@@ -1,24 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { backMatterStart } from '../src/core/backMatter';
+import { acme } from './helpers/acmeProfile';
 import { readingMinutes } from '../src/core/readingTime';
 import { validTocWidth } from '../src/core/tocWidth';
 
 describe('backMatterStart', () => {
+    const names = acme.backMatter;
     it('finds the first strong name', () => {
-        expect(backMatterStart(['', 'History', 'See_also', 'References'])).toBe(2);
+        expect(backMatterStart(['', 'History', 'More_links', 'Endnotes'], names)).toBe(2);
     });
     it('pulls weak names just before it in', () => {
-        expect(backMatterStart(['History', 'Works', 'References'])).toBe(1);
+        expect(backMatterStart(['History', 'Extras', 'Endnotes'], names)).toBe(1);
     });
     it('ignores a weak name in the middle', () => {
-        expect(backMatterStart(['History', 'Resources', 'Legacy', 'References'])).toBe(3);
+        expect(backMatterStart(['History', 'Goodies', 'Legacy', 'Endnotes'], names)).toBe(3);
     });
     it('returns -1 with no back matter and on empty input', () => {
-        expect(backMatterStart(['History', 'Legacy'])).toBe(-1);
-        expect(backMatterStart([])).toBe(-1);
+        expect(backMatterStart(['History', 'Legacy'], names)).toBe(-1);
+        expect(backMatterStart([], names)).toBe(-1);
     });
     it('treats spaces and hyphens like underscores', () => {
-        expect(backMatterStart(['A', 'External links'])).toBe(1);
+        expect(backMatterStart(['A', 'More links'], names)).toBe(1);
+    });
+    it('does not know another site\'s names', () => {
+        expect(backMatterStart(['History', 'References'], names)).toBe(-1);
     });
 });
 

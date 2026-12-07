@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { initOutline, initVectorToc, outlineApi } from '../src/app/outline';
+import { backMatterStart } from '../src/core/backMatter';
+import { acme } from './helpers/acmeProfile';
 import type { OutlineHandlers, OutlinePort, PanelHandlers, ResizerHandlers } from '../src/app/outlinePort';
 
 interface Fake {
@@ -49,7 +51,7 @@ function makeFake(ids: string[]): Fake {
         hasTocWidth: () => !!f.state.widthVar,
         tocWidthVar: () => f.state.widthVar,
         applyTocWidth: (r) => { f.state.widthVar = r; },
-        tocLevel1Ids: () => ids.slice(1), markTocMeta: (n) => f.log.push('meta:' + n),
+        tocLevel1Ids: () => ids.slice(1), backMatterStart: (xs) => backMatterStart(xs, acme.backMatter), markTocMeta: (n) => f.log.push('meta:' + n),
         watchToc: noop, onViewportResize: noop,
         viewportWidth: () => f.state.viewportW, rem: () => 16,
         storageGet: (k) => f.store[k] ?? null, storageSet: (k, v) => { f.store[k] = v; },
@@ -60,7 +62,7 @@ function makeFake(ids: string[]): Fake {
     return f;
 }
 
-const ids = ['', 'History', 'Geography', 'References'];
+const ids = ['', 'History', 'Geography', 'Endnotes'];
 let fake: Fake;
 
 beforeEach(() => {

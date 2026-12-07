@@ -1,7 +1,7 @@
 // Vector's TOC element: where it sits, its width variable, viewport listeners, and the environment.
 import type { OutlinePort } from '../app/outlinePort';
 import { rootEl } from './outlineDomState';
-import { improveTocTracking, markTocMeta, tocLevel1Ids } from './outlineToc';
+import { improveTocTracking, markTocMeta, tocLevel1Ids, wikipediaBackMatterStart } from './outlineToc';
 import { getRem, getViewportWidth, storageGet, storageSet } from './platform';
 
 const root = rootEl;
@@ -28,6 +28,7 @@ export function createVectorDom() {
         tocWidthVar: () => root().style.getPropertyValue('--wm-toc-width').trim(),
         applyTocWidth: (rem) => root().style.setProperty('--wm-toc-width', rem),
         tocLevel1Ids,
+        backMatterStart: wikipediaBackMatterStart,
         markTocMeta,
         watchToc: improveTocTracking,
 
