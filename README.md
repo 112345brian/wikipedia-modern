@@ -5,6 +5,8 @@ Personal Wikipedia CSS and JS for a quieter, more modern reading experience.
 - `wikipedia-modern.css`: paste into `User:YourName/common.css` or `User:YourName/vector-2022.css`.
 - `wikipedia-modern.js`: paste into `User:YourName/common.js`.
 
+Use both together: the JS builds elements (outline, margin cards, copy-link buttons) that the CSS styles, and no longer injects any CSS of its own.
+
 
 ## Checking that the layout follows window resizes
 
