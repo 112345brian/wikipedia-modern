@@ -41,9 +41,30 @@ export function stackSidenotes(boxes: SidenoteBox[], obstacles: Span[], gap: num
     return tops;
 }
 
-/** The column is as wide as the figures, but stays inside the window. */
-export function sidenoteWidth(figRem: number, rem: number, viewportWidth: number, left: number): number {
-    return Math.min((figRem || 17) * rem, viewportWidth - left - 12);
+export interface MarginSplit {
+    /** Width for the figures' share of the right column, in rem (quarters). */
+    figureRem: number;
+    left: number;
+    width: number;
+}
+
+/**
+ * The right column, from `left` to the window edge, shared: figures narrowed on its inner side,
+ * sidenotes beside them. Nothing here reaches left of `left`, so the body text is untouched.
+ * Null when there is not room for both.
+ */
+export function splitMargin(left: number, viewportWidth: number, rem: number): MarginSplit | null {
+    const gap = 0.75 * rem;
+    const room = viewportWidth - 8 - left - gap;
+
+    if (room < 18 * rem) {
+        return null;
+    }
+
+    const figureRem = Math.floor((Math.min(13, Math.max(9, (room * 0.45) / rem))) * 4) / 4;
+    const noteLeft = left + figureRem * rem + gap;
+
+    return { figureRem, left: noteLeft, width: Math.min(22 * rem, viewportWidth - 8 - noteLeft) };
 }
 
 /** For each target in order: has it been shown already? */

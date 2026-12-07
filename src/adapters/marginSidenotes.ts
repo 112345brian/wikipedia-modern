@@ -1,13 +1,13 @@
 // Marginalia mode: every source and explanatory note stands in the right margin, level with its
 // marker. Placement maths is in src/core/sidenotes.ts; this file builds, measures and places.
-import { MARGIN_CARD_MIN_WIDTH, marginLeft } from '../core/margin';
+import { FIGURE_COLUMN_MIN_WIDTH } from '../core/margin';
 import { isNoteMarker, markerText, noteLabel } from '../core/notes';
-import { excerpt, repeats, sidenoteWidth, stackSidenotes, type Span } from '../core/sidenotes';
+import { excerpt, repeats, splitMargin, stackSidenotes, type Span } from '../core/sidenotes';
 import { hooks, isMarginalia, MARGIN_OBSTACLES, page, setStyle } from './marginDom';
+import { columnStart, fitMarginFigures } from './marginFigures';
 import { wikipedia } from './wikipedia/profile';
 
 const GAP = 6;
-const GUTTER = 16;
 
 interface Source {
     marker: Element;
@@ -162,7 +162,10 @@ export function initSidenotes(root: Element): () => void {
 
         const rootRight = page.rootRight();
 
-        if (!isMarginalia() || window.innerWidth < MARGIN_CARD_MIN_WIDTH || rootRight === null) {
+        // the figures give up (or take back) their share of the column before anything is measured
+        fitMarginFigures();
+
+        if (!isMarginalia() || window.innerWidth < FIGURE_COLUMN_MIN_WIDTH || rootRight === null) {
             return remove();
         }
 
@@ -171,9 +174,11 @@ export function initSidenotes(root: Element): () => void {
         }
 
         const rem = page.rem();
-        // the text ends where the margin begins: leave a gutter
-        const left = marginLeft(rootRight, rem) + GUTTER;
-        const width = sidenoteWidth(page.figureRem(), rem, page.viewportWidth(), left);
+        const start = columnStart(rootRight);
+        const viewport = page.viewportWidth();
+        // too thin to share: one column, and the notes go below whatever is in it
+        const { left, width } = splitMargin(start, viewport, rem) ??
+            { left: start, width: viewport - 8 - start };
         const box = layer as HTMLElement;
 
         setStyle(box, '--wm-sn-width', width + 'px');

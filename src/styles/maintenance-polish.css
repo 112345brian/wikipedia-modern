@@ -1,0 +1,108 @@
+/* ==========================================================================
+   FILE: maintenance-polish.css
+   Maintenance notices and general polish — Ambox, heading/list spacing, selection, transitions, scrollbars, reduced motion.
+   Order: Its prefers-reduced-motion block must stay after the transitions it switches off.
+   ========================================================================== */
+
+/* ==========================================================================
+   10. AMBOX / MAINTENANCE NOTICES
+   ========================================================================== */
+
+.ambox {
+    border-radius: 6px !important;
+    overflow: hidden !important;
+}
+
+html.skin-theme-clientpref-night .ambox {
+    background-color: #181818 !important;
+    border-color: #343434 !important;
+}
+
+
+/* ==========================================================================
+   11. SPACING & POLISH
+   ========================================================================== */
+
+/* The H2 rule lives on the heading wrapper: size it to the text measure so it
+   doesn't run on into the empty gutter (the wrapper also holds the pencil / # buttons) */
+.mw-body-content .mw-heading2 {
+    max-width: var(--wm-measure) !important;
+}
+
+/* Headings — more breathing room */
+.mw-body-content h2 {
+    margin-top: 2rem !important;
+    padding-bottom: 0.35rem !important;
+}
+
+.mw-body-content h3 {
+    margin-top: 1.5rem !important;
+}
+
+/* Lists — slightly tighter */
+.mw-body-content ul,
+.mw-body-content ol {
+    padding-left: 1.5em !important;
+}
+
+.mw-body-content li {
+    margin-bottom: 0.2em !important;
+}
+
+/* Horizontal rules */
+.mw-body-content hr {
+    margin: 1.5rem 0 !important;
+}
+
+/* Selection color */
+::selection {
+    background: rgba(107, 158, 255, 0.25) !important;
+}
+
+/* Smooth transitions on interactive bits */
+a,
+.cdx-button,
+.cdx-text-input__input,
+.vector-menu-tabs .mw-list-item a {
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.cdx-button:focus-visible {
+    outline: 2px solid var(--color-progressive, #36c) !important;
+    outline-offset: 2px !important;
+}
+
+/* Slim scrollbar (Webkit browsers) */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+}
+
+html.skin-theme-clientpref-night ::-webkit-scrollbar-thumb {
+    background-color: #3a3a3a;
+}
+
+/* Respect the OS "reduce motion" setting: drop every transition/animation
+   defined above and any smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+    /* :not(#wm-rm) only raises specificity so this beats the !important
+       transition rules above (e.g. sup.reference, .vector-menu-tabs a). */
+    html:not(#wm-rm) *,
+    html:not(#wm-rm) *::before,
+    html:not(#wm-rm) *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+

@@ -1,0 +1,55 @@
+/* ==========================================================================
+   FILE: keys-dialog.css
+   "?" keyboard-help dialog — The #wm-keys dialog.
+   ========================================================================== */
+
+/* "?" shortcut list */
+#wm-keys {
+    background: var(--background-color-base, #fff);
+    border: 1px solid var(--border-color-subtle, #eaecf0);
+    border-radius: 8px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    color: var(--color-base, #202122);
+    display: none;
+    font: 500 0.875rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
+    left: 50%;
+    max-width: calc(100vw - 2rem);
+    padding: 1rem 1.25rem;
+    position: fixed;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 20rem;
+    z-index: 30;
+}
+#wm-keys.is-open {
+    display: block;
+}
+html.skin-theme-clientpref-night #wm-keys {
+    background: #1a1a1a;
+    border-color: #343434;
+}
+#wm-keys .wm-keys-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin: 0 0 0.6rem;
+    text-transform: uppercase;
+}
+#wm-keys dl {
+    display: grid;
+    gap: 0.35rem 1rem;
+    grid-template-columns: 4.5rem 1fr;
+    margin: 0;
+}
+#wm-keys dt,
+#wm-keys dd {
+    margin: 0;
+}
+#wm-keys kbd {
+    background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.05));
+    border: 1px solid var(--border-color-base, #a2a9b1);
+    border-radius: 4px;
+    font: 600 0.8125rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
+    padding: 0.15rem 0.4rem;
+}
+

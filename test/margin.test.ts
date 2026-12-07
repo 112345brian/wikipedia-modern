@@ -10,28 +10,26 @@ const rect = (left: number, top: number, w: number, h: number): Rect => ({
 
 describe('figure width', () => {
     it('steps by window width', () => {
-        expect(figureFloorRem(1039)).toBe(13);
-        expect(figureFloorRem(1200)).toBe(17);
+        expect(figureFloorRem(1280)).toBe(13);
+        expect(figureFloorRem(1400)).toBe(17);
         expect(figureFloorRem(1500)).toBe(20);
     });
-    it('is null below the margin breakpoint or with no article', () => {
-        expect(marginFigureRem(1039, 1024, 700, 16)).toBeNull();
+    it('is null with no room for a column beside the text, or with no article', () => {
+        expect(marginFigureRem(1279, 1264, 700, 16)).toBeNull();
         expect(marginFigureRem(1300, 1285, null, 16)).toBeNull();
     });
     it('uses the free room within floor and 26rem, in quarters', () => {
-        // left = 800-176 = 624; room = (1285-24-624)/16 = 39.8 -> capped 26
+        // left = 800-64 = 736; room = (1285-24-736)/16 = 32.8 -> capped 26
         expect(marginFigureRem(1300, 1285, 800, 16)).toBe(26);
-        // room = (1100-24-624)/16 = 28.25 -> 26 ; narrower: viewport 900 floor
-        expect(marginFigureRem(1100, 1085, 800, 16)).toBe(26);
-        expect(marginFigureRem(1100, 700, 800, 16)).toBe(13);
-        // room = (1000-24-624)/16 = 22 exactly
-        expect(marginFigureRem(1300, 1000, 800, 16)).toBe(22);
+        expect(marginFigureRem(1300, 700, 800, 16)).toBe(13);
+        // room = (1112-24-736)/16 = 22 exactly
+        expect(marginFigureRem(1300, 1112, 800, 16)).toBe(22);
     });
 });
 
 describe('card placement', () => {
-    it('margin starts 11rem inside the article edge', () => {
-        expect(marginLeft(800, 16)).toBe(624);
+    it('margin starts 4rem inside the article edge', () => {
+        expect(marginLeft(800, 16)).toBe(736);
     });
     it('citation width follows figures (default 17rem); preview takes the margin up to 40rem', () => {
         expect(cardWidth(true, 0, 16, 1300, 624)).toBe(272);
@@ -102,7 +100,7 @@ describe('figures and card decisions', () => {
     });
     it('card action', () => {
         expect(cardAction(true, 1300, false, false)).toBe('ignore');
-        expect(cardAction(true, 1000, false, false)).toBe('place');
+        expect(cardAction(true, 1279, false, false)).toBe('place');
         expect(cardAction(false, 1300, true, false)).toBe('restore');
         expect(cardAction(false, 1300, false, true)).toBe('restore');
         expect(cardAction(false, 1300, false, false)).toBe('place');

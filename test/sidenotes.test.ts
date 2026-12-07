@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerpt, repeats, sidenoteWidth, stackSidenotes } from '../src/core/sidenotes';
+import { excerpt, repeats, splitMargin, stackSidenotes } from '../src/core/sidenotes';
 
 const box = (anchor: number, height = 50) => ({ anchor, height });
 
@@ -33,9 +33,16 @@ describe('stackSidenotes', () => {
 });
 
 describe('column and repeats', () => {
-    it('fits the window', () => {
-        expect(sidenoteWidth(0, 16, 1300, 624)).toBe(272);
-        expect(sidenoteWidth(26, 16, 900, 624)).toBe(264);
+    it('splits the column between figures and sidenotes, right of where it starts', () => {
+        // room = 1600 - 8 - 1096 - 12 = 484 -> figures 13rem (cap), notes the rest
+        expect(splitMargin(1096, 1600, 16)).toEqual({ figureRem: 13, left: 1316, width: 276 });
+        // room = 300 -> figures at the 9rem floor
+        expect(splitMargin(940, 1260, 16)).toEqual({ figureRem: 9, left: 1096, width: 156 });
+        expect(splitMargin(100, 2000, 16)?.width).toBe(352);
+    });
+    it('does not split a column too thin for both', () => {
+        expect(splitMargin(980, 1265, 16)).toBeNull();
+        expect(splitMargin(2000, 1000, 16)).toBeNull();
     });
     it('marks later citations of the same target', () => {
         expect(repeats(['a', 'b', 'a', 'a'])).toEqual([false, false, true, true]);

@@ -3,6 +3,8 @@
 
 export const MARGIN_CARD_MIN_WIDTH = 1040;
 export const RESTORE_DELAY_MS = 40;
+/** Narrowest window with room for a figure column beside the full text measure (matches toc.css). */
+export const FIGURE_COLUMN_MIN_WIDTH = 1280;
 
 export interface Rect {
     left: number;
@@ -13,14 +15,14 @@ export interface Rect {
     height: number;
 }
 
-/** The margin begins 11rem inside the article's right edge. */
+/** The margin begins 4rem inside the article's right edge (48rem column - 42rem text - 2rem gap). */
 export function marginLeft(rootRight: number, rem: number): number {
-    return rootRight - 11 * rem;
+    return rootRight - 4 * rem;
 }
 
 /** Narrowest the margin column may get at this window width (rem). */
 export function figureFloorRem(innerWidth: number): number {
-    return innerWidth >= 1500 ? 20 : innerWidth >= 1200 ? 17 : 13;
+    return innerWidth >= 1500 ? 20 : innerWidth >= 1400 ? 17 : 13;
 }
 
 /**
@@ -34,7 +36,7 @@ export function marginFigureRem(
     rootRight: number | null,
     rem: number
 ): number | null {
-    if (rootRight === null || innerWidth < MARGIN_CARD_MIN_WIDTH) {
+    if (rootRight === null || innerWidth < FIGURE_COLUMN_MIN_WIDTH) {
         return null;
     }
 
@@ -153,7 +155,7 @@ export type CardAction = 'ignore' | 'place' | 'restore';
 
 /** In marginalia mode the margin belongs to the sidenotes: no hover card is moved into it. */
 export function cardAction(marginalia: boolean, innerWidth: number, dismissed: boolean, fading: boolean): CardAction {
-    if (marginalia && innerWidth >= MARGIN_CARD_MIN_WIDTH) {
+    if (marginalia && innerWidth >= FIGURE_COLUMN_MIN_WIDTH) {
         return 'ignore';
     }
 

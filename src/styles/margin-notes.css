@@ -59,22 +59,12 @@
     text-transform: none;
 }
 
-@media (min-width: 1040px) {
-    /* The margin is the sidenotes' alone: the text keeps out of it at every width, and the
-       infobox and pictures come back into the text column (undoing main.css's margin
-       figures), so every sidenote can stand level with its line */
-    html.wm-marginalia #mw-content-text > .mw-parser-output {
-        box-sizing: border-box;
-        padding-right: 11rem;
-    }
-    html.wm-marginalia #mw-content-text > .mw-parser-output :is(.infobox, .infobox_v2, .infobox_v3, .sidebar,
-        .sistersitebox, .sister-box, .side-box-right,
-        figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center),
-        figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center),
-        .thumb.tright, .thumb.tleft, .tmulti.tright, .tmulti.tleft, .floatright, .floatleft) {
-        margin-left: 1rem !important;
-        margin-right: 0 !important;
-        width: min(16rem, 45%) !important;
+@media (min-width: 1280px) {
+    /* narrowed to share the column: what is too wide for its box scrolls inside it, never
+       out into the sidenotes */
+    html.wm-marginalia .mw-parser-output :is(.infobox, .sidebar, .sistersitebox, .side-box-right,
+        table.wikitable.floatright, .tmulti, .mw-stack) {
+        overflow-x: auto !important;
     }
     /* the sidenote is already there: no popup for a marker */
     html.wm-marginalia .rt-tooltip,

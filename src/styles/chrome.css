@@ -1,0 +1,167 @@
+/* ==========================================================================
+   FILE: chrome.css
+   UI chrome — Sidebar nav, menu headers and the search tube.
+   ========================================================================== */
+
+/* ==========================================================================
+   2. UI CHROME — Sidebar, tabs, menus, search
+   ========================================================================== */
+
+/* Sidebar nav */
+.vector-main-menu,
+.vector-column-start,
+.vector-toc,
+.vector-pinnable-header-label,
+nav.vector-menu-tabs,
+.vector-menu-heading,
+.mw-portlet-lang,
+#p-personal,
+#pt-userpage,
+.cdx-text-input__input {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+}
+
+/* Menu section headers — subtle uppercase labels */
+.vector-menu-heading,
+.vector-pinnable-header-label {
+    font-weight: 600 !important;
+    font-size: 0.72rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+}
+
+/* Hide search magnifying glass icon */
+.cdx-text-input__start-icon,
+.searchButton .cdx-icon,
+.vector-search-box-icon,
+.cdx-text-input .cdx-icon {
+    display: none !important;
+}
+
+/* Remove Codex's own wrappers/borders around search; the form becomes the tube */
+.vector-search-box,
+.vector-search-box-vue,
+.cdx-search-input__input-wrapper,
+.cdx-search-input .cdx-text-input,
+.cdx-search-input .cdx-text-input__input {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+/* Single tube: ONE rounded container, ONE 1px border. No overflow:hidden, so
+   the focus ring and the suggestions dropdown are never clipped. */
+.cdx-search-input {
+    --wm-tube-border: var(--border-color-base, #a2a9b1);
+    --wm-tube-border-hover: var(--border-color-interactive, #72777d);
+    --wm-tube-bg: var(--background-color-base, #fff);
+    --wm-tube-pill-bg: var(--background-color-interactive, #eaecf0);
+    --wm-tube-pill-bg-hover: var(--background-color-interactive-subtle, #dde0e6);
+    --wm-tube-text: var(--color-base, #202122);
+    --wm-tube-placeholder: #636a73;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+    padding: 3px !important;               /* inset: tube and inner pill stay concentric */
+    border: 1px solid var(--wm-tube-border) !important;
+    border-radius: 999px !important;
+    background: var(--wm-tube-bg) !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html.skin-theme-clientpref-night .cdx-search-input {
+    --wm-tube-border: #72777d;
+    --wm-tube-border-hover: #a2a9b1;
+    --wm-tube-bg: #1a1a1a;
+    --wm-tube-pill-bg: #2f3338;
+    --wm-tube-pill-bg-hover: #3c4148;
+    --wm-tube-text: #eaecf0;
+    --wm-tube-placeholder: #a2a9b1;
+}
+.cdx-search-input:hover {
+    border-color: var(--wm-tube-border-hover) !important;
+}
+.cdx-search-input:focus-within {
+    border-color: var(--color-progressive, #36c) !important;
+    box-shadow: 0 0 0 3px rgba(51, 102, 204, 0.35) !important;
+}
+html.skin-theme-clientpref-night .cdx-search-input:focus-within {
+    box-shadow: 0 0 0 3px rgba(123, 164, 255, 0.5) !important;
+}
+
+.cdx-search-input .cdx-search-input__input-wrapper {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    position: static !important;   /* suggestions menu anchors to the tube, not the inner wrapper */
+}
+.cdx-search-input .cdx-text-input {
+    position: static !important;
+}
+.cdx-search-input {
+    position: relative !important;
+}
+
+/* Input fills the tube with no border of its own */
+.cdx-search-input .cdx-text-input__input {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--wm-tube-text) !important;
+    border-radius: 999px !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 12px 0 14px !important;
+    font-size: 14px !important;
+}
+.cdx-search-input .cdx-text-input__input::placeholder {
+    color: var(--wm-tube-placeholder) !important;
+    opacity: 1 !important;
+}
+/* The tube's :focus-within ring replaces the input's own ring */
+.cdx-search-input .cdx-text-input__input:focus {
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Search button: smaller filled pill inside the tube */
+.cdx-search-input .cdx-search-input__end-button {
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: none !important;
+    border-radius: 999px !important;
+    background: var(--wm-tube-pill-bg) !important;
+    color: var(--wm-tube-text) !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    transition: background-color 0.15s ease !important;
+}
+.cdx-search-input .cdx-search-input__end-button:hover {
+    background: var(--wm-tube-pill-bg-hover) !important;
+}
+.cdx-search-input .cdx-search-input__end-button:focus-visible {
+    outline: 2px solid var(--color-progressive, #36c) !important;
+    outline-offset: 1px !important;
+}
+
+/* Search suggestions dropdown — rounded */
+.cdx-search-result-title,
+.cdx-menu {
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+
+html.skin-theme-clientpref-night .cdx-menu,
+html.skin-theme-clientpref-night .vector-typeahead-search .cdx-menu {
+    background-color: #1a1a1a !important;
+    border-color: #343434 !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+

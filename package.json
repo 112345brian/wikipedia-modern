@@ -9,6 +9,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test",
     "check-resize": "node scripts/check-resize.mjs",
+    "check-column": "node scripts/check-column.mjs",
     "parity": "node scripts/parity.mjs"
   },
   "devDependencies": {

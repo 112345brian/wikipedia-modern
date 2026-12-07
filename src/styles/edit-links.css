@@ -1,0 +1,59 @@
+/* ==========================================================================
+   FILE: edit-links.css
+   Section edit links — Pencil icon shown when a heading is hovered.
+   ========================================================================== */
+
+/* ==========================================================================
+   Section edit links: a pencil that appears when the heading is hovered
+   ========================================================================== */
+
+.mw-editsection-bracket,
+.mw-editsection-divider {
+    display: none !important;
+}
+
+.mw-editsection {
+    margin-left: 0.5rem !important;
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
+.mw-heading:hover .mw-editsection,
+.mw-editsection:focus-within,
+.mw-editsection:hover {
+    opacity: 1;
+}
+
+/* The link keeps its text for screen readers; the pencil is drawn over it */
+.mw-editsection a {
+    border-radius: 4px;
+    display: inline-block;
+    font-size: 0 !important;
+    height: 1.5rem;
+    position: relative;
+    vertical-align: middle;
+    width: 1.5rem;
+}
+
+.mw-editsection a::before {
+    background-color: var(--color-subtle, #54595d);
+    content: "";
+    inset: 0.275rem;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.77 8l1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M16.77 8l1.94-2a1 1 0 000-1.41l-3.34-3.3a1 1 0 00-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E") center / contain no-repeat;
+    position: absolute;
+}
+
+.mw-editsection a:hover::before,
+.mw-editsection a:focus-visible::before {
+    background-color: var(--color-progressive, #36c);
+}
+
+/* No hover on touch screens: keep the pencil visible, but quiet */
+@media (hover: none) {
+    .mw-editsection {
+        opacity: 0.5;
+    }
+}
+
+
