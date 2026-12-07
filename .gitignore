@@ -1,3 +1,5 @@
 node_modules/
 *.png
 dist/
+.playwright-mcp/
+.impeccable/hook.cache.json

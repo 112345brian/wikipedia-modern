@@ -6,7 +6,7 @@ await build({
     bundle: true,
     format: 'iife',
     target: 'es2017',
-    outfile: process.env.WM_OUT || 'dist/wikipedia-modern.js',
+    outfile: process.env.WM_OUT || 'wikipedia-modern.js',
     legalComments: 'none',
     logLevel: 'info'
 });

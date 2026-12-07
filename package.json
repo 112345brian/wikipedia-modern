@@ -7,12 +7,15 @@
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "check-resize": "node scripts/check-resize.mjs",
+    "parity": "node scripts/parity.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "esbuild": "^0.25.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "playwright": "^1.50.0"
   }
 }

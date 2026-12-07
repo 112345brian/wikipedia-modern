@@ -3,26 +3,33 @@
 Personal Wikipedia CSS and JS for a quieter, more modern reading experience.
 
 - `wikipedia-modern.css`: paste into `User:YourName/common.css` or `User:YourName/vector-2022.css`.
-- `wikipedia-modern.js`: paste into `User:YourName/common.js`.
+- `wikipedia-modern.js`: paste into `User:YourName/common.js`. **Generated** from `src/` by `npm run build`; don't edit it by hand.
 
-Use both together: the JS builds elements (outline, margin cards, copy-link buttons) that the CSS styles, and no longer injects any CSS of its own.
+Use both together: the JS builds elements (outline, margin cards, copy-link buttons) that the CSS styles, and injects no CSS of its own.
 
+## Source layout
 
-## Checking that the layout follows window resizes
-
-`scripts/check-resize.mjs` loads an article fresh at several window sizes, then resizes one live page through the same sizes without reloading, and fails if the live page's layout differs from a fresh load (stale pinned panel, rail ticks, figure placement, overflow). It needs network access to Wikipedia.
-
-```bash
-cd scripts && npm install && npm run check-resize
-```
-
-## Source layout (TypeScript rewrite, in progress)
-
-`src/` is being ported from the legacy `wikipedia-modern.js` into layers, bundled to one pasteable file by esbuild (`npm run build` → `dist/wikipedia-modern.js`). `npm run check` runs `tsc` and the tests.
+`src/` is TypeScript in clean-architecture layers, bundled by esbuild into the single pasteable `wikipedia-modern.js`.
 
 - `src/core/`: pure logic on plain data. No DOM, no storage.
-- `src/app/`: features written against core types only. No DOM.
+- `src/app/`: features written against core types and ports. No DOM.
 - `src/adapters/`: the only code that touches `document`, `window`, `localStorage`, `fetch`.
-- `src/main.ts`: composition root.
+- `src/main.ts`: composition root. Wires every feature, in the order the page needs them.
+- `test/`: unit tests, plus two rules enforced as tests: `boundaries.test.ts` (core and app never reach for the DOM or an outer layer) and `size.test.ts` (no source file over 500 lines).
+- `scripts/`: developer checks that load real Wikipedia pages (need network access).
+- `assets/example-page/`: a saved article for local testing.
 
-`test/boundaries.test.ts` fails if core or app reach for the DOM or an outer layer.
+```bash
+npm install
+npm run build          # src/ -> wikipedia-modern.js
+npm run check          # tsc + tests
+```
+
+## Checks against live pages
+
+```bash
+npm run check-resize   # layout after live window resizes must equal a fresh load
+npm run parity -- old.js new.js [article-url]   # diff the wm-* DOM footprint of two builds
+```
+
+`check-resize` loads an article fresh at several window sizes, then resizes one live page through the same sizes without reloading, and fails if the live page's layout differs from a fresh load (stale pinned panel, rail ticks, figure placement, overflow). `WM_SCRIPT` / `WM_STYLE` point it at other files.

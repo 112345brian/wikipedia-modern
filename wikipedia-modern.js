@@ -1,4409 +1,4208 @@
-(function () {
-    'use strict';
+"use strict";
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defProps = Object.defineProperties;
+  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __propIsEnum = Object.prototype.propertyIsEnumerable;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __spreadValues = (a, b) => {
+    for (var prop in b || (b = {}))
+      if (__hasOwnProp.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    if (__getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(b)) {
+        if (__propIsEnum.call(b, prop))
+          __defNormalProp(a, prop, b[prop]);
+      }
+    return a;
+  };
+  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
-    var ROOT_FLAG = 'wikipediaModernJs';
-    var ARTICLE_SELECTOR = '#mw-content-text .mw-parser-output';
-    var ROOMY_TOC_MIN_WIDTH = 850;
-    var EXCLUDED_TEXT_SELECTOR = [
-        'table',
-        'figure',
-        '.infobox',
-        '.navbox',
-        '.vertical-navbox',
-        '.metadata',
-        '.noprint',
-        '.reflist',
-        '.references',
-        '.reference',
-        '.mw-editsection',
-        '.catlinks'
-    ].join(',');
-
-    // Outline panel width (the only persisted preference)
-    var STORAGE_TOC_W = 'wm-toc-w';
-    var STORAGE_TOC_PIN = 'wm-toc-pin';
-    var STORAGE_MARGINALIA = 'wm-marginalia';
-    var DEFAULT_TOC_REM = 14;
-    var MIN_TOC_PX = 140;
-    var MAX_TOC_PX = 440;
-    var OVERLAY_GAP_PX = 16;
-    var SCROLL_OFFSET_PX = 72;
-    var HOVER_OPEN_MS = 220;
-    var HOVER_CLOSE_MS = 380;
-
-    // Shared state for the outline (tick rail + full titled panel)
-    var sections = [];
-    var outline = { nav: null, handle: null, ticks: null, tip: null, total: 0 };
-    var outlineOpen = false;
-    // Pinned = the titled outline stays beside the text (when there is room for it).
-    // The preference is remembered; whether it applies right now depends on the width.
-    var outlinePinPref = storageGet(STORAGE_TOC_PIN) !== '0';
-    var outlinePinned = false;
-    var outlineHover = false;
-    var outlineResizing = false;
-    var currentIndex = 0;
-    var hoverTimer = 0;
-
-    function onReady(callback) {
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', callback, { once: true });
-            return;
+  // src/adapters/articleEnd.ts
+  var MAX_RELATED = 6;
+  function initArticleEnd(root4, minutes, outline2) {
+    const content = document.getElementById("mw-content-text");
+    if (!content || document.getElementById("wm-article-end") || !outline2.hasSections()) {
+      return;
+    }
+    const block = document.createElement("aside");
+    const line = document.createElement("p");
+    const related = [];
+    block.id = "wm-article-end";
+    block.setAttribute("aria-label", "End of article");
+    line.className = "wm-end-line";
+    line.textContent = minutes ? "Read in about " + minutes + " min." : "End of article.";
+    block.appendChild(line);
+    const seeAlso = root4.querySelector('[id="See_also"]');
+    const seeAlsoHeading = seeAlso ? seeAlso.closest(".mw-heading") || seeAlso.closest("h2") || seeAlso : null;
+    let node = seeAlsoHeading ? seeAlsoHeading.nextElementSibling : null;
+    while (node && !/^H[1-6]$/.test(node.tagName) && !(node.classList && node.classList.contains("mw-heading"))) {
+      node.querySelectorAll("li > a[href]").forEach((a) => {
+        if (related.length < MAX_RELATED && !a.classList.contains("new") && (a.textContent || "").trim()) {
+          related.push(a);
         }
-
-        callback();
+      });
+      node = node.nextElementSibling;
     }
+    if (related.length) {
+      const label = document.createElement("p");
+      const list2 = document.createElement("ul");
+      label.className = "wm-end-label";
+      label.textContent = "See also";
+      related.forEach((a) => {
+        const li = document.createElement("li");
+        const copy = document.createElement("a");
+        copy.href = a.getAttribute("href") || "";
+        copy.textContent = a.textContent;
+        li.appendChild(copy);
+        list2.appendChild(li);
+      });
+      block.appendChild(label);
+      block.appendChild(list2);
+    }
+    const top = document.createElement("button");
+    const topWrap = document.createElement("p");
+    top.type = "button";
+    top.className = "wm-end-top";
+    top.textContent = "Back to top";
+    top.addEventListener("click", () => {
+      outline2.goHome();
+    });
+    topWrap.className = "wm-end-line";
+    topWrap.style.marginTop = "0.9rem";
+    topWrap.appendChild(top);
+    block.appendChild(topWrap);
+    content.insertAdjacentElement("afterend", block);
+  }
 
-    function isEditableElement(element) {
-        if (!element) {
-            return false;
+  // src/core/banner.ts
+  var BANNER_TEXT_RE = /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i;
+  var BANNER_ORG_RE = /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i;
+  var BANNER_ROOT_STOP = /^(html|body|main|header|footer)$/i;
+  var BANNER_MAX_TEXT = 4e3;
+  function bannerTextMatches(text, hasDonateLink) {
+    if (text.length > BANNER_MAX_TEXT) {
+      return false;
+    }
+    if (!BANNER_TEXT_RE.test(text)) {
+      return false;
+    }
+    return BANNER_ORG_RE.test(text) || hasDonateLink;
+  }
+  function isDonateControl(text, href) {
+    return /^\s*donate now\b/i.test(text) || href.includes("donate.wikimedia.org");
+  }
+  function isRootStopTag(tagName) {
+    return BANNER_ROOT_STOP.test(tagName);
+  }
+
+  // src/adapters/banner.ts
+  var DONATE_LINK = 'a[href*="donate.wikimedia.org"]';
+  function inArticleBody(el2) {
+    return !!(el2.closest && el2.closest(".mw-parser-output, #mw-panel, .vector-header-container, .vector-page-toolbar"));
+  }
+  function looksLikeBanner(el2) {
+    return bannerTextMatches(el2.textContent || "", !!el2.querySelector(DONATE_LINK));
+  }
+  function holdsPageContent(el2) {
+    return el2.matches("#content, #bodyContent, #mw-content-text, .mw-body, .mw-body-content, .mw-page-container, .mw-page-container-inner, #mw-page-base, .vector-column-start, .vector-column-end") || !!el2.querySelector("#firstHeading, .mw-parser-output, #mw-content-text, h1");
+  }
+  function climb(from) {
+    let top = from;
+    while (top.parentElement && !isRootStopTag(top.parentElement.tagName) && !holdsPageContent(top.parentElement) && looksLikeBanner(top.parentElement)) {
+      top = top.parentElement;
+    }
+    return top;
+  }
+  function killBanner(el2) {
+    if (el2.nodeType !== 1) {
+      return;
+    }
+    const start = el2;
+    if (start.hasAttribute("data-wm-banner")) {
+      return;
+    }
+    if (start.closest && start.closest("[data-wm-banner]")) {
+      return;
+    }
+    const targets = [];
+    if (!inArticleBody(start) && looksLikeBanner(start)) {
+      targets.push(start);
+    } else if (!start.closest || !start.closest(".mw-parser-output")) {
+      const anchors = start.querySelectorAll ? start.querySelectorAll(DONATE_LINK + ", button, a") : [];
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        if (!isDonateControl(a.textContent || "", a.href || "")) {
+          continue;
         }
-
-        var tagName = element.tagName;
-        return element.isContentEditable ||
-            tagName === 'INPUT' ||
-            tagName === 'TEXTAREA' ||
-            tagName === 'SELECT';
+        if (inArticleBody(a)) {
+          continue;
+        }
+        targets.push(a);
+        break;
+      }
     }
-
-    function getArticleRoot() {
-        return document.querySelector(ARTICLE_SELECTOR);
+    targets.forEach((t) => {
+      let top = climb(t);
+      if (top === t && !looksLikeBanner(t) && t.parentElement) {
+        let p = t.parentElement;
+        while (p && !isRootStopTag(p.tagName) && !holdsPageContent(p) && !looksLikeBanner(p)) {
+          p = p.parentElement;
+        }
+        if (!p || isRootStopTag(p.tagName) || holdsPageContent(p)) {
+          return;
+        }
+        top = climb(p);
+      }
+      if (holdsPageContent(top) || isRootStopTag(top.tagName)) {
+        return;
+      }
+      top.setAttribute("data-wm-banner", "");
+      top.hidden = true;
+    });
+  }
+  function sweepTop() {
+    Array.from(document.body.children).forEach(killBanner);
+    const inner = document.querySelector(".mw-page-container-inner, #content, .mw-body");
+    if (inner) {
+      Array.from(inner.children).forEach((c) => {
+        if (!c.matches(".mw-body-content, #bodyContent")) {
+          killBanner(c);
+        }
+      });
     }
-
-    function getRem() {
-        return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  }
+  var watching = false;
+  function initBannerKiller() {
+    if (watching) {
+      return;
     }
-
-    function prefersReducedMotion() {
-        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    watching = true;
+    let pending = false;
+    const queue = [];
+    function flush() {
+      pending = false;
+      queue.splice(0).forEach((n) => {
+        if (n.isConnected) {
+          killBanner(n);
+        }
+      });
     }
+    new MutationObserver((muts) => {
+      muts.forEach((m) => {
+        m.addedNodes.forEach((n) => {
+          if (n.nodeType === 1) {
+            queue.push(n);
+          }
+        });
+        if (m.type === "characterData" && m.target.parentElement) {
+          queue.push(m.target.parentElement);
+        }
+      });
+      if (queue.length && !pending) {
+        pending = true;
+        (window.requestAnimationFrame || setTimeout)(flush);
+      }
+    }).observe(document, { childList: true, subtree: true });
+    if (document.body) {
+      killBanner(document.body);
+      sweepTop();
+    }
+  }
+  function sweepBannerTop() {
+    if (document.body) {
+      sweepTop();
+    }
+  }
 
-    function storageGet(key) {
+  // src/app/batch.ts
+  function runBatched(queue, size, process, whenIdle2) {
+    function step() {
+      let n = 0;
+      while (queue.length && n < size) {
+        const item = queue.shift();
         try {
-            return window.localStorage.getItem(key);
+          process(item);
         } catch (e) {
-            return null;
         }
+        n++;
+      }
+      if (queue.length) {
+        whenIdle2(step);
+      }
     }
+    if (queue.length) {
+      step();
+    }
+  }
 
-    function storageSet(key, value) {
-        try {
-            window.localStorage.setItem(key, value);
-        } catch (e) {
-            /* storage blocked or full — preference simply isn't persisted */
+  // src/core/backMatter.ts
+  var STRONG = /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|external_links|external_resources|external_sources|web_links|weblinks|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|explanatory_notes|general_references|reference_list|endnotes|notes_and_references|references_and_notes|footnotes_and_references|notes_and_sources|sources_and_notes|bibliography_and_sources|related_(articles|pages))$/i;
+  var WEAK = /^(works|publications|discography|filmography|further_information|links|resources)$/i;
+  function normalizeSectionId(id) {
+    return String(id || "").replace(/[\s-]+/g, "_");
+  }
+  function isStrongBackMatterId(id) {
+    return STRONG.test(normalizeSectionId(id));
+  }
+  function isBackMatterId(id) {
+    return isStrongBackMatterId(id) || WEAK.test(normalizeSectionId(id));
+  }
+  function backMatterStart(ids) {
+    let start = ids.length;
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      if (id && isStrongBackMatterId(id)) {
+        start = i;
+        break;
+      }
+    }
+    while (start > 0) {
+      const prev = ids[start - 1];
+      if (!prev || !isBackMatterId(prev)) {
+        break;
+      }
+      start--;
+    }
+    return start < ids.length ? start : -1;
+  }
+
+  // src/core/bibliography.ts
+  var BIB_SKIP_RE = /^(see_also|related_(articles|pages))$/i;
+  var BIB_LIST_RE = /^(bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|general_references|bibliography_and_sources)$/i;
+  var EXT_ID_RE = /^(external_links|external_resources|external_sources|web_links|weblinks)$/i;
+  var ARCHIVE_HOST_RE = /(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|archive\.md|webcitation\.org|perma\.cc|archive-it\.org)$/;
+  var BIB_SKIP_CLOSEST = "table, .side-box, .sistersitebox, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap";
+  var BIB_BATCH = 30;
+  function classifySection(normalizedId) {
+    return {
+      skip: BIB_SKIP_RE.test(normalizedId),
+      strict: BIB_LIST_RE.test(normalizedId),
+      ext: EXT_ID_RE.test(normalizedId)
+    };
+  }
+  function headingLevel(className, tagName) {
+    const m = /mw-heading(\d)/.exec(className) || /^H(\d)$/.exec(tagName);
+    return m ? Number(m[1]) : 0;
+  }
+  function hostOf(href) {
+    try {
+      return new URL(href).hostname.replace(/^www\./, "");
+    } catch (e) {
+      return "";
+    }
+  }
+  function isArchiveHost(host) {
+    return ARCHIVE_HOST_RE.test(host);
+  }
+  function isCitationFiller(text) {
+    return !/[^\s.,;: ]/.test(text);
+  }
+  function isArchiveLabel(label) {
+    return /^archived?$/i.test(label);
+  }
+  function isOriginalLabel(label) {
+    return /^(archive|original)$/i.test(label);
+  }
+  function archiveDateFromText(text) {
+    const m = /^\s*(.+?)\s+at the\s*$/.exec(text);
+    return m && m[1] !== void 0 ? m[1] : null;
+  }
+  function trimLeadingPunctuation(text) {
+    return text.replace(/^[\s (\[–—\-:;,.|]+/, "");
+  }
+  function trimTrailingPunctuation(text) {
+    return text.replace(/[\s )\]–—\-:;,.|]+$/, "");
+  }
+  function hasMoreClosersThanOpeners(text) {
+    return (text.match(/\)/g) || []).length > (text.match(/\(/g) || []).length;
+  }
+  function dropTrailingCloser(text) {
+    return text.replace(/\)\s*$/, "");
+  }
+  var EXT_CLAMP_LENGTH = 130;
+  function archiveChipLabel(date) {
+    return "archived" + (date ? " " + date : "");
+  }
+
+  // src/adapters/bibliography.ts
+  var noCards = () => null;
+  function whenIdle(fn) {
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(fn, { timeout: 2e3 });
+    } else {
+      window.setTimeout(fn, 60);
+    }
+  }
+  function isCitationOnlyItem(li) {
+    let cites = 0;
+    if (li.querySelector("ul, ol, dl, table, blockquote") || li.querySelectorAll("cite.citation").length !== 1) {
+      return false;
+    }
+    for (const node of Array.from(li.childNodes)) {
+      if (node.nodeType === 3) {
+        if (!isCitationFiller(node.nodeValue || "")) {
+          return false;
         }
-    }
-
-    function getViewportWidth() {
-        return document.documentElement.clientWidth || window.innerWidth || 0;
-    }
-
-    function shouldUseRoomyToc() {
-        return getViewportWidth() >= ROOMY_TOC_MIN_WIDTH;
-    }
-
-    function isRoomy() {
-        return document.documentElement.classList.contains('wm-roomy-vector-toc');
-    }
-
-    // Returns a validated "<n>rem" string; falls back to the default when the
-    // stored value is missing, malformed, or outside MIN/MAX_TOC_PX.
-    function tocWidthStored() {
-        var fallback = DEFAULT_TOC_REM + 'rem';
-        var raw = storageGet(STORAGE_TOC_W);
-        var match = raw && /^\s*(\d+(?:\.\d+)?)rem\s*$/.exec(raw);
-
-        if (!match) {
-            return fallback;
+      } else if (node.nodeType === 1) {
+        const el2 = node;
+        if (el2.matches("cite.citation")) {
+          cites++;
+        } else if (!el2.matches("span.Z3988, link, style")) {
+          return false;
         }
-
-        var rem = parseFloat(match[1]);
-        var px = rem * getRem();
-
-        if (!isFinite(px) || px < MIN_TOC_PX || px > MAX_TOC_PX) {
-            return fallback;
-        }
-
-        return rem + 'rem';
+      }
     }
-
-    function applyTocWidth(remStr) {
-        document.documentElement.style.setProperty('--wm-toc-width', remStr);
+    return cites === 1;
+  }
+  function enhanceBibItem(li, buildCard) {
+    if (li.classList.contains("wm-bib-enhanced") || !isCitationOnlyItem(li)) {
+      return false;
     }
-
-    /* ── Reading time (in the byline) ───────────────────────────────────────── */
-
-    function getArticleText(root) {
-        return Array.prototype.slice.call(root.querySelectorAll('p, li'))
-            .filter(function (node) {
-                return !node.closest(EXCLUDED_TEXT_SELECTOR);
-            })
-            .map(function (node) {
-                return node.textContent || '';
-            })
-            .join(' ');
+    let card;
+    try {
+      card = buildCard(li);
+    } catch (e) {
+      card = null;
     }
-
-    // Returns the estimated minutes, or 0 for articles too short to bother.
-    function getReadingMinutes(root) {
-        var matches = getArticleText(root).match(/\b[\w'-]+\b/g);
-        var wordCount = matches ? matches.length : 0;
-
-        return wordCount < 250 ? 0 : Math.max(1, Math.round(wordCount / 230));
+    if (!card) {
+      return false;
     }
-
-    function addReadingTime(minutes) {
-        var byline = document.querySelector('#siteSub');
-
-        if (!minutes || document.getElementById('wm-reading-time')) {
-            return;
-        }
-
-        var readingTime = document.createElement('span');
-
-        readingTime.id = 'wm-reading-time';
-        readingTime.textContent = minutes + ' min read';
-
-        if (byline) {
-            byline.appendChild(document.createTextNode(' · '));
-            byline.appendChild(readingTime);
-            return;
-        }
-
-        var heading = document.querySelector('#firstHeading');
-
-        if (heading) {
-            readingTime.style.display = 'block';
-            heading.insertAdjacentElement('afterend', readingTime);
-        }
+    const src = document.createElement("span");
+    src.className = "wm-bib-src";
+    while (li.firstChild) {
+      src.appendChild(li.firstChild);
     }
-
-    /* ── Marginalia mode ────────────────────────────────────────────────────── */
-
-    function setMarginalia(on) {
-        var button = document.getElementById('wm-marginalia-toggle');
-
-        document.documentElement.classList.toggle('wm-marginalia', on);
-        storageSet(STORAGE_MARGINALIA, on ? '1' : '0');
-
-        if (button) {
-            button.setAttribute('aria-pressed', on ? 'true' : 'false');
-        }
-
-        if (!on) {
-            marginaliaHide();
-            // put every figure back where the article left it
-            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-shifted'), function (el) {
-                el._wmShift = 0;
-                el.style.setProperty('--wm-shift', '0px');
-                el.classList.remove('wm-margin-shifted');
-            });
-        }
+    li.appendChild(src);
+    li.appendChild(card);
+    li.classList.add("wm-bib-enhanced");
+    return true;
+  }
+  function leadingExternalLink(li) {
+    for (const node of Array.from(li.childNodes)) {
+      if (node.nodeType === 3 && !/\S/.test(node.nodeValue || "")) {
+        continue;
+      }
+      if (node.nodeType === 1 && node.matches("link, style")) {
+        continue;
+      }
+      return node.nodeType === 1 && node.matches("a.external") && /\S/.test(node.textContent || "") ? node : null;
     }
-
-    function addMarginaliaToggle() {
-        var watch = document.querySelector('#p-views .mw-watchlink, #ca-watch, #ca-unwatch');
-        var list = watch ? watch.parentElement : document.querySelector('#p-views .vector-menu-content-list');
-        var item;
-        var button;
-
-        if (!list || document.getElementById('wm-marginalia-toggle')) {
-            return;
-        }
-
-        item = document.createElement('li');
-        item.className = 'wm-marginalia-item mw-list-item';
-        button = document.createElement('button');
-        button.id = 'wm-marginalia-toggle';
-        button.type = 'button';
-        button.textContent = 'Marginalia';
-        button.title = 'Show each citation you point at in the right margin, moving pictures out of its way';
-        item.appendChild(button);
-        list.insertBefore(item, watch ? watch.nextSibling : null);
-        button.addEventListener('click', function () {
-            setMarginalia(!isMarginalia());
-        });
-        setMarginalia(storageGet(STORAGE_MARGINALIA) === '1');
+    return null;
+  }
+  function isExtItem(li) {
+    return !li.querySelector("ul, ol, dl, table, blockquote, cite.citation") && !!leadingExternalLink(li);
+  }
+  function trimEdge(box, atStart) {
+    for (; ; ) {
+      const node = atStart ? box.firstChild : box.lastChild;
+      if (!node || node.nodeType !== 3) {
+        return;
+      }
+      const text = node.nodeValue || "";
+      const next = atStart ? trimLeadingPunctuation(text) : trimTrailingPunctuation(text);
+      if (next) {
+        node.nodeValue = next;
+        return;
+      }
+      box.removeChild(node);
     }
-
-    /* ── Section copy-link buttons ──────────────────────────────────────────── */
-
-    function getHeadingId(heading) {
-        if (heading.id) {
-            return heading.id;
-        }
-
-        var childWithId = heading.querySelector('[id]');
-        return childWithId ? childWithId.id : '';
+  }
+  function enhanceExtItem(li) {
+    var _a, _b;
+    const title = leadingExternalLink(li);
+    if (li.classList.contains("wm-ext-enhanced") || !title || !isExtItem(li)) {
+      return false;
     }
-
-    function copyText(text) {
-        function legacy() {
-            return new Promise(function (resolve, reject) {
-                var textarea = document.createElement('textarea');
-
-                textarea.value = text;
-                textarea.setAttribute('readonly', '');
-                textarea.style.position = 'fixed';
-                textarea.style.left = '-9999px';
-                document.body.appendChild(textarea);
-                textarea.select();
-
-                try {
-                    if (document.execCommand('copy')) {
-                        resolve();
-                    } else {
-                        reject(new Error('copy refused'));
-                    }
-                } catch (error) {
-                    reject(error);
-                } finally {
-                    textarea.remove();
-                }
-            });
+    const titleHost = hostOf(title.href);
+    let archive = null;
+    let original = null;
+    let date = "";
+    Array.from(li.querySelectorAll("a")).filter((a) => a !== title).forEach((a) => {
+      var _a2, _b2;
+      const label = (a.textContent || "").trim();
+      const after = a.nextSibling;
+      if (!archive && isArchiveLabel(label) && isArchiveHost(hostOf(a.href)) && !isArchiveHost(titleHost)) {
+        archive = a;
+        if (after) {
+          const found = archiveDateFromText(after.textContent || "");
+          const next = after.nextSibling;
+          if (found && next && next.nodeType === 1 && next.tagName === "A" && !next.classList.contains("external")) {
+            date = found;
+            (_a2 = after.parentNode) == null ? void 0 : _a2.removeChild(after);
+            (_b2 = next.parentNode) == null ? void 0 : _b2.removeChild(next);
+          }
         }
-
-        if (navigator.clipboard && window.isSecureContext) {
-            return navigator.clipboard.writeText(text).catch(legacy);
+      } else if (!original && isArchiveHost(titleHost) && isOriginalLabel(label) && !isArchiveHost(hostOf(a.href))) {
+        original = a;
+      }
+    });
+    const archiveLink = archive;
+    const originalLink = original;
+    (_a = archiveLink == null ? void 0 : archiveLink.parentNode) == null ? void 0 : _a.removeChild(archiveLink);
+    (_b = originalLink == null ? void 0 : originalLink.parentNode) == null ? void 0 : _b.removeChild(originalLink);
+    const desc = document.createElement("span");
+    desc.className = "wm-ext-desc";
+    Array.from(li.childNodes).forEach((node) => {
+      var _a2;
+      if (node === title || node.nodeType === 1 && node.matches("link, style")) {
+        return;
+      }
+      if (node.nodeType === 1 && node.matches("small")) {
+        while (node.firstChild) {
+          desc.appendChild(node.firstChild);
         }
-
-        return legacy();
+        (_a2 = node.parentNode) == null ? void 0 : _a2.removeChild(node);
+        return;
+      }
+      desc.appendChild(node);
+    });
+    desc.normalize();
+    trimEdge(desc, true);
+    trimEdge(desc, false);
+    if (hasMoreClosersThanOpeners(desc.textContent || "")) {
+      const last = desc.lastChild;
+      if (last && last.nodeType === 3) {
+        last.nodeValue = dropTrailingCloser(last.nodeValue || "");
+      }
     }
-
-    function getHeadingLabel(heading) {
-        var clone = heading.cloneNode(true);
-
-        Array.prototype.forEach.call(clone.querySelectorAll('.mw-editsection, .wm-copy-heading-link'), function (node) {
-            node.remove();
-        });
-
-        return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    const card = document.createElement("span");
+    card.className = "wm-ref-card wm-ext-card";
+    title.classList.add("wm-ref-title");
+    card.appendChild(title);
+    const meta = document.createElement("span");
+    meta.className = "wm-ref-foot";
+    const host = hostOf(originalLink ? originalLink.href : title.href);
+    if (host) {
+      const domain = document.createElement("span");
+      domain.className = "wm-ref-domain";
+      domain.textContent = host;
+      meta.appendChild(domain);
     }
-
-    function addHeadingCopyLinks(root) {
-        var headings = root.querySelectorAll('h2, h3, h4, h5, h6');
-
-        Array.prototype.forEach.call(headings, function (heading) {
-            var id = getHeadingId(heading);
-            var button = document.createElement('button');
-
-            if (!id || heading.querySelector('.wm-copy-heading-link')) {
-                return;
-            }
-
-            heading.classList.add('wm-heading-with-copy');
-            button.type = 'button';
-            button.className = 'wm-copy-heading-link';
-            button.textContent = '#';
-            var label = getHeadingLabel(heading);
-
-            button.setAttribute('aria-label', label ? 'Copy link to section: ' + label : 'Copy section link');
-            button.title = 'Copy section link';
-
-            var copyLink = function () {
-                var url = window.location.origin + window.location.pathname + '#' + encodeURIComponent(id);
-
-                copyText(url).then(function () {
-                    button.textContent = 'Copied';
-                    window.setTimeout(function () {
-                        button.textContent = '#';
-                    }, 1100);
-                }, function () {
-                    /* copy refused (no clipboard permission): leave the hint as it was */
-                });
-            };
-
-            button.addEventListener('click', function (event) {
-                event.preventDefault();
-                event.stopPropagation();
-                copyLink();
-            });
-
-            // Clicking the heading itself copies too, unless the click was on a link or
-            // button, was a modified click, or finished selecting text.
-            heading.addEventListener('click', function (event) {
-                var selection = window.getSelection && window.getSelection();
-
-                if (event.defaultPrevented ||
-                    event.button !== 0 ||
-                    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-                    (event.target.closest && event.target.closest('a, button')) ||
-                    (selection && !selection.isCollapsed)) {
-                    return;
-                }
-
-                copyLink();
-            });
-
-            heading.appendChild(button);
-        });
-    }
-
-    function focusSearch() {
-        var input = document.querySelector('#searchInput, input[name="search"], input[type="search"]');
-
-        if (!input) {
-            return;
-        }
-
-        input.focus();
-        if (typeof input.select === 'function') {
-            input.select();
-        }
-    }
-
-    /* ── Keyboard: t [ ] Home / ? ───────────────────────────────────────────── */
-
-    var KEY_HELP = [
-        ['t', 'Open or close the contents'],
-        ['[', 'Previous section'],
-        [']', 'Next section'],
-        ['Home', 'Top of the article'],
-        ['/', 'Search'],
-        ['?', 'This list']
+    const chips = [
+      [archiveLink, archiveChipLabel(date), "Archived copy"],
+      [originalLink, "original", "Original page"]
     ];
-
-    function getKeysDialog() {
-        var dialog = document.getElementById('wm-keys');
-
-        if (dialog) {
-            return dialog;
-        }
-
-        dialog = document.createElement('div');
-        dialog.id = 'wm-keys';
-        dialog.setAttribute('role', 'dialog');
-        dialog.setAttribute('aria-label', 'Keyboard shortcuts');
-        dialog.tabIndex = -1;
-
-        var title = document.createElement('p');
-        var list = document.createElement('dl');
-
-        title.className = 'wm-keys-title';
-        title.textContent = 'Keyboard shortcuts';
-        dialog.appendChild(title);
-
-        KEY_HELP.forEach(function (row) {
-            var dt = document.createElement('dt');
-            var kbd = document.createElement('kbd');
-            var dd = document.createElement('dd');
-
-            kbd.textContent = row[0];
-            dt.appendChild(kbd);
-            dd.textContent = row[1];
-            list.appendChild(dt);
-            list.appendChild(dd);
+    chips.forEach(([source, text, tip]) => {
+      if (!source) {
+        return;
+      }
+      const chip = document.createElement("a");
+      chip.className = "wm-ref-chip";
+      chip.href = source.href;
+      chip.rel = source.rel || "nofollow";
+      if (source.target) {
+        chip.target = source.target;
+      }
+      chip.textContent = text;
+      chip.title = tip;
+      meta.appendChild(chip);
+    });
+    card.appendChild(meta);
+    if ((desc.textContent || "").trim()) {
+      card.appendChild(desc);
+      if ((desc.textContent || "").length > EXT_CLAMP_LENGTH) {
+        const more = document.createElement("button");
+        desc.classList.add("wm-ext-clamp");
+        more.type = "button";
+        more.className = "wm-ext-more";
+        more.textContent = "More";
+        more.setAttribute("aria-expanded", "false");
+        more.addEventListener("click", () => {
+          const open = desc.classList.toggle("wm-ext-clamp") === false;
+          more.textContent = open ? "Less" : "More";
+          more.setAttribute("aria-expanded", open ? "true" : "false");
         });
-
-        dialog.appendChild(list);
-        dialog.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                toggleKeysDialog(false);
-            }
+        card.appendChild(more);
+      }
+    }
+    li.insertBefore(card, li.firstChild);
+    li.classList.add("wm-ext-enhanced");
+    return true;
+  }
+  function initBibliographies(root4, buildCard = noCards) {
+    const lists = [];
+    const seen = /* @__PURE__ */ new Set();
+    root4.querySelectorAll(".mw-heading, h2, h3, h4").forEach((block) => {
+      var _a;
+      const head = block.matches(".mw-heading") ? block.querySelector("h1, h2, h3, h4, h5, h6") : block;
+      const id = head && head.id;
+      const level = headingLevel(block.className, block.tagName);
+      if (!head || !id || !level || ((_a = block.parentNode) == null ? void 0 : _a.closest(".mw-heading"))) {
+        return;
+      }
+      const kind = classifySection(normalizeSectionId(id));
+      if (!isBackMatterId(id) || kind.skip) {
+        return;
+      }
+      for (let sib = block.nextElementSibling; sib; sib = sib.nextElementSibling) {
+        if (sib.matches(".mw-heading, h1, h2, h3, h4, h5, h6") && headingLevel(sib.className, sib.tagName) <= level) {
+          break;
+        }
+        (sib.matches("ul, ol") ? [sib] : Array.from(sib.querySelectorAll("ul, ol"))).forEach((list2) => {
+          if (!seen.has(list2) && !list2.closest(BIB_SKIP_CLOSEST) && !list2.matches(".references")) {
+            seen.add(list2);
+            lists.push({ list: list2, strict: kind.strict, ext: kind.ext });
+          }
         });
-        document.body.appendChild(dialog);
+      }
+    });
+    const queue = [];
+    lists.forEach((entry) => {
+      const items = Array.from(entry.list.children).filter((el2) => el2.tagName === "LI");
+      const cited = items.some((li) => isCitationOnlyItem(li) || entry.ext && isExtItem(li));
+      if (!cited && !entry.strict) {
+        return;
+      }
+      entry.list.classList.add("wm-bib-list");
+      const holder = entry.list.closest(".div-col, .refbegin");
+      if (holder) {
+        holder.classList.add("wm-bib-holder");
+      }
+      items.forEach((li) => {
+        li.classList.add("wm-bib-item");
+        queue.push({ li, ext: entry.ext });
+      });
+    });
+    runBatched(
+      queue,
+      BIB_BATCH,
+      (job) => {
+        if (!enhanceBibItem(job.li, buildCard) && job.ext) {
+          enhanceExtItem(job.li);
+        }
+      },
+      whenIdle
+    );
+  }
 
-        document.addEventListener('pointerdown', function (event) {
-            if (dialog.classList.contains('is-open') && !dialog.contains(event.target)) {
-                toggleKeysDialog(false);
-            }
-        });
+  // src/core/headings.ts
+  function normalizeHeadingLabel(text) {
+    return (text || "").replace(/\s+/g, " ").trim();
+  }
+  function copyButtonAriaLabel(label) {
+    return label ? "Copy link to section: " + label : "Copy section link";
+  }
+  function sectionUrl(origin, pathname, id) {
+    return origin + pathname + "#" + encodeURIComponent(id);
+  }
 
-        return dialog;
+  // src/adapters/headingLinks.ts
+  function getHeadingId(heading) {
+    if (heading.id) {
+      return heading.id;
     }
-
-    var keysReturnFocus = null;
-
-    function toggleKeysDialog(open) {
-        var dialog = getKeysDialog();
-        var isOpen = dialog.classList.contains('is-open');
-
-        if (open === undefined) {
-            open = !isOpen;
-        }
-
-        if (open === isOpen) {
-            return;
-        }
-
-        dialog.classList.toggle('is-open', open);
-
-        if (open) {
-            keysReturnFocus = document.activeElement;
-            dialog.focus();
-        } else if (keysReturnFocus && keysReturnFocus.focus && keysReturnFocus.isConnected) {
-            keysReturnFocus.focus();
-        }
-    }
-
-    function addKeyboardShortcuts() {
-        document.addEventListener('keydown', function (event) {
-            if (event.defaultPrevented ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.altKey ||
-                isEditableElement(event.target)) {
-                return;
-            }
-
-            // Keys that mean something to the focused control keep that meaning
-            var target = event.target;
-
-            if (target && target.closest && target.closest('[role="separator"], [role="slider"], [role="listbox"], [role="menu"], [role="dialog"]') &&
-                event.key !== '?') {
-                return;
-            }
-
-            switch (event.key) {
-                case '/':
-                    event.preventDefault();
-                    focusSearch();
-                    break;
-                case 't':
-                    if (!isRoomy() || !outline.handle) {
-                        return;
-                    }
-
-                    event.preventDefault();
-                    if (outlinePinned) {
-                        // Already beside the text: `t` moves focus into it, or back out
-                        if (focusInsideOutline()) {
-                            document.activeElement.blur();
-                        } else {
-                            focusOutlinePanel();
-                        }
-                    } else if (outlineOpen) {
-                        closeOutline();
-                    } else {
-                        setOutlineOpen(true, { focus: true });
-                    }
-                    break;
-                case '[':
-                case ']':
-                    if (!sections.length) {
-                        return;
-                    }
-
-                    event.preventDefault();
-                    stepSection(event.key === ']' ? 1 : -1);
-                    break;
-                case 'Home':
-                    if (!sections.length || event.shiftKey) {
-                        return;
-                    }
-
-                    event.preventDefault();
-                    goToSection(0);
-                    break;
-                case '?':
-                    event.preventDefault();
-                    toggleKeysDialog();
-                    break;
-                default:
-                    break;
-            }
-        });
-    }
-
-    /* ── Outline: section model ─────────────────────────────────────────────── */
-
-    function absTop(el) {
-        return el.getBoundingClientRect().top + window.scrollY;
-    }
-
-    // Level-2 headings define the sections; section 0 is everything above the first.
-    // "After the article": the sections editors put behind the prose. From the first
-    // of them on, everything is back matter (it is a trailing run, never a middle one).
-    // Strong names are always back matter and start it. Weak names (the subject's own
-    // works, and generic ones like "Links") only count when they sit right next to it
-    // or make up the very end of the article, so a "Resources" section in the middle of
-    // an article doesn't turn the rest of it into back matter.
-    var BACK_MATTER_STRONG_RE = /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|external_links|external_resources|external_sources|web_links|weblinks|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|explanatory_notes|general_references|reference_list|endnotes|notes_and_references|references_and_notes|footnotes_and_references|notes_and_sources|sources_and_notes|bibliography_and_sources|related_(articles|pages))$/i;
-    var BACK_MATTER_WEAK_RE = /^(works|publications|discography|filmography|further_information|links|resources)$/i;
-
-    function normalizeSectionId(id) {
-        return String(id || '').replace(/[\s-]+/g, '_');
-    }
-
-    function isStrongBackMatterId(id) {
-        return BACK_MATTER_STRONG_RE.test(normalizeSectionId(id));
-    }
-
-    function isBackMatterId(id) {
-        return isStrongBackMatterId(id) || BACK_MATTER_WEAK_RE.test(normalizeSectionId(id));
-    }
-
-    // Index of the first back-matter entry in a list of ids, or -1. From the first
-    // strong name on, everything is back matter; weak names just before it join it.
-    function backMatterStart(ids) {
-        var start = ids.length;
-
-        for (var i = 0; i < ids.length; i++) {
-            if (ids[i] && isStrongBackMatterId(ids[i])) {
-                start = i;
-                break;
-            }
-        }
-
-        while (start > 0 && ids[start - 1] && isBackMatterId(ids[start - 1])) {
-            start--;
-        }
-
-        return start < ids.length ? start : -1;
-    }
-
-    function collectSections(root) {
-        var title = document.querySelector('#firstHeading');
-        var list = [{
-            id: '',
-            label: 'Top',
-            el: title || root,
-            wrap: null,
-            y0: 0,
-            y1: 0,
-            tick: null,
-            subs: []
-        }];
-        var last = null;
-
-        Array.prototype.forEach.call(root.querySelectorAll('h2, h3'), function (heading) {
-            var id = getHeadingId(heading);
-            var label = getHeadingLabel(heading);
-
-            if (!id || !label) {
-                return;
-            }
-
-            var entry = {
-                id: id,
-                label: label,
-                el: heading,
-                wrap: heading.closest('.mw-heading') || heading,
-                y0: 0,
-                y1: 0,
-                tick: null
-            };
-
-            if (heading.tagName === 'H2') {
-                entry.subs = [];
-                list.push(entry);
-                last = entry;
-            } else if (last) {
-                // A subsection: shown on the rail only while its section is the one being read
-                last.subs.push(entry);
-            }
-        });
-
-        return list;
-    }
-
-    function getContentEnd() {
-        var content = document.getElementById('mw-content-text');
-
-        return content ? content.getBoundingClientRect().bottom + window.scrollY : document.documentElement.scrollHeight;
-    }
-
-    // Measure every section in document coordinates and place the ticks.
-    // Called again whenever the page can have changed height.
-    function layoutOutline() {
-        if (!sections.length || !outline.ticks) {
-            return;
-        }
-
-        var total = Math.max(1, getContentEnd());
-
-        sections.forEach(function (section, index) {
-            section.y0 = index === 0 ? 0 : Math.min(total, Math.max(0, absTop(section.wrap || section.el)));
-        });
-        sections.forEach(function (section, index) {
-            section.y1 = index + 1 < sections.length ? sections[index + 1].y0 : total;
-        });
-        sections.forEach(function (section) {
-            section.subs.forEach(function (sub) {
-                sub.y0 = Math.min(section.y1, Math.max(section.y0, absTop(sub.wrap || sub.el)));
-            });
-            section.subs.forEach(function (sub, k) {
-                sub.y1 = k + 1 < section.subs.length ? section.subs[k + 1].y0 : section.y1;
-            });
-        });
-
-        outline.total = total;
-        placeLabels();
-        layoutRailSlots();
-        updateOutline(true);
-    }
-
-    // The rail has two blocks. The article is sized by section length, so you can
-    // see where you are in it. The back matter (References can be most of a page)
-    // would swallow the rail if it were sized the same way, so it is its own small
-    // block at the bottom, under a plain line: one equal slot per entry (taller if
-    // its title wraps).
-    //
-    // In the article block every entry gets at least what its title needs, and the
-    // rest of the height is shared out by length, so a long list of short sections
-    // is still readable. When even that doesn't fit, titles are kept for the section
-    // being read, its neighbours, then the longest ones; the others stay as ticks
-    // (their titles show on hover). The section being read also opens out into its
-    // subsections.
-    function layoutRailSlots() {
-        if (!sections.length || !outline.ticks || !outline.total) {
-            return;
-        }
-
-        var STEP = 18;
-        var DIVIDER_GAP = 12;
-        var root = document.documentElement;
-        var labelsOn = root.classList.contains('wm-labels-on');
-        var height = outline.ticks.clientHeight;
-        var hasMeta = outline.metaFrom > 0 && !!outline.groupEl;
-        var articleCount = hasMeta ? outline.metaFrom : sections.length;
-
-        // A title's height: 18px when it is one line or hidden, more when it wraps
-        function labelHeight(section) {
-            var h = section.labelEl ? section.labelEl.offsetHeight : 0;
-
-            return Math.max(STEP, h);
-        }
-
-        var metaBlock = 0;
-
-        if (hasMeta) {
-            metaBlock = DIVIDER_GAP * 2;
-
-            for (var m = outline.metaFrom; m < sections.length; m++) {
-                metaBlock += labelHeight(sections[m]) + 2;
-            }
-        }
-
-        var firstLabel = sections[0] && sections[0].labelEl;
-        var lineH = (firstLabel && parseFloat(getComputedStyle(firstLabel).lineHeight)) || 16;
-        var articleH = Math.max(STEP * 3, height - metaBlock);
-        var articleEnd = hasMeta ? sections[outline.metaFrom].y0 : outline.total;
-        var nodes = [];
-
-        function setSubHidden(sub, hidden) {
-            if (sub.tick) {
-                sub.tick.classList.toggle('wm-sub-hidden', hidden);
-            }
-
-            if (sub.labelEl) {
-                sub.labelEl.classList.toggle('wm-sub-hidden', hidden);
-            }
-        }
-
-        sections.forEach(function (section) {
-            section.expanded = false;
-            section.subs.forEach(function (sub) {
-                setSubHidden(sub, true);
-            });
-        });
-
-        // What gets a tick: each article section, the one being read as its pieces
-        for (var i = 0; i < articleCount; i++) {
-            var section = sections[i];
-            var secEnd = i + 1 < articleCount ? sections[i + 1].y0 : articleEnd;
-
-            section.expanded = i === currentIndex && section.subs.length > 0;
-
-            if (section.expanded) {
-                nodes.push({ section: i, sub: null, y0: section.y0, y1: Math.max(section.y0, section.subs[0].y0), tick: section.tick, label: section.labelEl });
-
-                section.subs.forEach(function (sub) {
-                    setSubHidden(sub, false);
-                    nodes.push({ section: i, sub: sub, y0: sub.y0, y1: sub.y1, tick: sub.tick, label: sub.labelEl });
-                });
-            } else {
-                nodes.push({ section: i, sub: null, y0: section.y0, y1: secEnd, tick: section.tick, label: section.labelEl });
-            }
-        }
-
-        var n = nodes.length;
-        var tickMin = Math.max(1, Math.min(5, Math.floor(articleH / n)));
-        var minH = Math.ceil(lineH) + 2;
-        var remaining = articleH - n * tickMin;
-
-        nodes.forEach(function (node) {
-            node.len = Math.max(0, node.y1 - node.y0);
-            node.labeled = false;
-        });
-
-        if (labelsOn) {
-            var distance = function (node) {
-                var d = Math.abs(node.section - currentIndex);
-
-                return d === 0 ? 0 : (d === 1 ? 1 : 2);
-            };
-
-            nodes.slice().sort(function (a, b) {
-                return distance(a) - distance(b) || b.len - a.len;
-            }).forEach(function (node) {
-                if (minH - tickMin <= remaining) {
-                    node.labeled = true;
-                    remaining -= minH - tickMin;
-                }
-            });
-        }
-
-        var base = 0;
-        var sumLen = 0;
-
-        nodes.forEach(function (node) {
-            base += node.labeled ? minH : tickMin;
-            sumLen += node.len;
-        });
-
-        var leftover = Math.max(0, articleH - base);
-        var y = 0;
-
-        nodes.forEach(function (node) {
-            var h = (node.labeled ? minH : tickMin) + (sumLen > 0 ? leftover * node.len / sumLen : leftover / n);
-
-            node.top = y;
-            node.h = h;
-            y += h;
-
-            if (node.tick) {
-                node.tick.style.top = Math.round(node.top * 10) / 10 + 'px';
-                node.tick.style.height = Math.round(h * 10) / 10 + 'px';
-                node.tick.__node = node;
-            }
-
-            if (node.label) {
-                node.label.__node = node;
-                node.label.classList.toggle('wm-dropped', !node.labeled);
-                node.label.style.top = Math.round(node.top) + 'px';
-                // Lines that fit in the node's own height, never fewer than one
-                node.label.style.setProperty('--wm-lines', String(Math.max(1, Math.floor(h / lineH))));
-            }
-        });
-
-        if (hasMeta) {
-            var my = articleH + DIVIDER_GAP;
-
-            outline.groupEl.style.top = Math.round(my) + 'px';
-            my += DIVIDER_GAP;
-
-            for (var k2 = outline.metaFrom; k2 < sections.length; k2++) {
-                var meta = sections[k2];
-                var mh = labelHeight(meta);
-                var mnode = { section: k2, sub: null, y0: meta.y0, y1: meta.y1, tick: meta.tick, label: meta.labelEl, labeled: true, top: my, h: mh };
-
-                if (meta.tick) {
-                    meta.tick.style.top = Math.round(my) + 'px';
-                    meta.tick.style.height = mh + 'px';
-                    meta.tick.__node = mnode;
-                }
-
-                if (meta.labelEl) {
-                    meta.labelEl.style.top = Math.round(my) + 'px';
-                    meta.labelEl.classList.remove('wm-dropped');
-                    meta.labelEl.__node = mnode;
-                }
-
-                nodes.push(mnode);
-                my += mh + 2;
-            }
-        }
-
-        outline.nodes = nodes;
-    }
-
-    // Titles sit beside their ticks. They only show
-    // where the gutter is wide enough to hold them (and the panel isn't pinned).
-    function placeLabels() {
-        var root = document.documentElement;
-        var content = document.querySelector('.mw-content-container');
-
-        if (!sections.length || !outline.ticks) {
-            return;
-        }
-
-        var room = content ? content.getBoundingClientRect().left - 8 - 40 - OVERLAY_GAP_PX : 0;
-        var show = isRoomy() && !outlinePinned && room >= 90;
-
-        root.classList.toggle('wm-labels-on', show);
-
-        if (!show || !outline.total) {
-            return;
-        }
-
-        root.style.setProperty('--wm-label-w', Math.floor(room) + 'px');
-        layoutRailSlots();
-    }
-
-    function updateOutline(force) {
-        if (!sections.length || !outline.total) {
-            return;
-        }
-
-        var vh = window.innerHeight;
-        var maxScroll = document.documentElement.scrollHeight - vh;
-        var scrollY = window.scrollY;
-        var f = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
-        // A reading line that sweeps from the top of the viewport to its bottom, so the
-        // rail is empty at the top of the page and exactly full at the very end.
-        var line = scrollY + vh * f;
-        var probe = scrollY + vh * 0.3;
-        var index = 0;
-
-        sections.forEach(function (section, i) {
-            if (section.y0 <= probe) {
-                index = i;
-            }
-        });
-
-        if (maxScroll > 0 && scrollY >= maxScroll - 2) {
-            index = sections.length - 1;
-        }
-
-        var changed = index !== currentIndex;
-
-        if (changed || force) {
-            currentIndex = index;
-            updateHandleLabel();
-        }
-
-        // The section being read opens out into its subsections (and the rest shrink to fit)
-        if (changed && outline.nodes) {
-            layoutRailSlots();
-        }
-
-        var current = sections[index];
-        var curSub = -1;
-
-        current.subs.forEach(function (sub, k) {
-            if (sub.y0 <= probe) {
-                curSub = k;
-            }
-        });
-
-        (outline.nodes || []).forEach(function (node) {
-            if (!node.tick) {
-                return;
-            }
-
-            var span = node.y1 - node.y0;
-            var p = span > 0 ? Math.min(1, Math.max(0, (line - node.y0) / span)) : (line >= node.y0 ? 1 : 0);
-            var pct = Math.round(p * 1000) / 10 + '%';
-            var isCurrent = node.section === index &&
-                (node.sub ? current.subs[curSub] === node.sub : (!current.expanded || curSub < 0));
-
-            if (force || node.tick.__wmP !== pct) {
-                node.tick.__wmP = pct;
-                node.tick.style.setProperty('--p', pct);
-            }
-
-            node.tick.classList.toggle('is-current', isCurrent);
-
-            if (node.label) {
-                node.label.classList.toggle('is-current', isCurrent);
-            }
-        });
-    }
-
-    function updateHandleLabel() {
-        if (!outline.handle || !sections[currentIndex]) {
-            return;
-        }
-
-        var label = sections[currentIndex].label;
-
-        outline.handle.setAttribute('aria-label', 'Contents. Now reading: ' + label);
-        outline.handle.title = 'Contents (t) · ' + label +
-            (pinFits() && !outlinePinned ? ' · click to pin the contents beside the text' : '');
-    }
-
-    function goToSection(index, options) {
-        var section = sections[index];
-
-        if (!section) {
-            return;
-        }
-
-        var top = index === 0 ? 0 : Math.max(0, section.y0 - SCROLL_OFFSET_PX);
-
-        window.scrollTo({ top: top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-
-        try {
-            history.replaceState(null, '', index === 0
-                ? window.location.pathname + window.location.search
-                : '#' + encodeURIComponent(section.id));
-        } catch (e) {
-            /* history unavailable — the jump itself still works */
-        }
-
-        if (options && options.focus && section.el && section.el.focus) {
-            if (!section.el.hasAttribute('tabindex')) {
-                section.el.setAttribute('tabindex', '-1');
-            }
-
-            section.el.focus({ preventScroll: true });
-        }
-    }
-
-    function goToSub(sub, options) {
-        window.scrollTo({ top: Math.max(0, sub.y0 - SCROLL_OFFSET_PX), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-
-        try {
-            history.replaceState(null, '', '#' + encodeURIComponent(sub.id));
-        } catch (e) {
-            /* history unavailable — the jump itself still works */
-        }
-
-        if (options && options.focus && sub.el && sub.el.focus) {
-            if (!sub.el.hasAttribute('tabindex')) {
-                sub.el.setAttribute('tabindex', '-1');
-            }
-
-            sub.el.focus({ preventScroll: true });
-        }
-    }
-
-    function stepSection(direction) {
-        if (!sections.length) {
-            return;
-        }
-
-        var probe = window.scrollY + SCROLL_OFFSET_PX + 4;
-        var target;
-
-        if (direction > 0) {
-            for (target = 0; target < sections.length && sections[target].y0 <= probe; target++) { /* first section below */ }
+    const childWithId = heading.querySelector("[id]");
+    return childWithId ? childWithId.id : "";
+  }
+  function legacyCopy(text) {
+    return new Promise((resolve, reject) => {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        if (document.execCommand("copy")) {
+          resolve();
         } else {
-            // "previous" first returns to the start of the current section
-            for (target = sections.length - 1; target > 0 && sections[target].y0 >= probe - 8; target--) { /* last section above */ }
+          reject(new Error("copy refused"));
         }
-
-        if (target >= 0 && target < sections.length) {
-            goToSection(target, { focus: true });
-        }
+      } catch (error) {
+        reject(error);
+      } finally {
+        textarea.remove();
+      }
+    });
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
     }
+    return legacyCopy(text);
+  }
+  function getHeadingLabel(heading) {
+    const clone = heading.cloneNode(true);
+    clone.querySelectorAll(".mw-editsection, .wm-copy-heading-link").forEach((node) => node.remove());
+    return normalizeHeadingLabel(clone.textContent);
+  }
+  function initHeadingCopyLinks(root4) {
+    root4.querySelectorAll("h2, h3, h4, h5, h6").forEach((heading) => {
+      const id = getHeadingId(heading);
+      if (!id || heading.querySelector(".wm-copy-heading-link")) {
+        return;
+      }
+      const button = document.createElement("button");
+      heading.classList.add("wm-heading-with-copy");
+      button.type = "button";
+      button.className = "wm-copy-heading-link";
+      button.textContent = "#";
+      button.setAttribute("aria-label", copyButtonAriaLabel(getHeadingLabel(heading)));
+      button.title = "Copy section link";
+      const copyLink = () => {
+        const url = sectionUrl(window.location.origin, window.location.pathname, id);
+        copyText(url).then(
+          () => {
+            button.textContent = "Copied";
+            window.setTimeout(() => {
+              button.textContent = "#";
+            }, 1100);
+          },
+          () => {
+          }
+        );
+      };
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        copyLink();
+      });
+      heading.addEventListener("click", (event) => {
+        const e = event;
+        const selection = window.getSelection && window.getSelection();
+        const target = e.target;
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || target && target.closest && target.closest("a, button") || selection && !selection.isCollapsed) {
+          return;
+        }
+        copyLink();
+      });
+      heading.appendChild(button);
+    });
+  }
 
-    /* ── Outline: the rail ──────────────────────────────────────────────────── */
-
-    function nodeOfSection(index) {
-        var found = null;
-
-        (outline.nodes || []).forEach(function (node) {
-            if (!found && node.section === index && !node.sub) {
-                found = node;
-            }
-        });
-
-        return found;
+  // src/core/inlineTags.ts
+  function tagKind(text) {
+    if (/dubious|disputed|failed|unreliable|original research|neutrality|promotional/i.test(text)) {
+      return "warn";
     }
-
-    // The hover title for a tick. Not needed where its title is already printed beside it.
-    function showTip(node) {
-        if (!outline.tip || !node || !node.tick) {
-            return;
-        }
-
-        if (document.documentElement.classList.contains('wm-labels-on') && node.labeled) {
-            return;
-        }
-
-        var rect = node.tick.getBoundingClientRect();
-
-        outline.tip.textContent = node.sub ? node.sub.label : sections[node.section].label;
-        outline.tip.style.display = 'block';
-        outline.tip.style.top = Math.max(56, Math.min(window.innerHeight - 40, rect.top + Math.min(rect.height, 24) / 2 - 14)) + 'px';
+    if (/page|volume|issue|pages|specify/i.test(text)) {
+      return "page";
     }
-
-    function hideTip() {
-        if (outline.tip) {
-            outline.tip.style.display = 'none';
-        }
+    if (/citation|source|verification|attribution|full citation/i.test(text)) {
+      return "cite";
     }
+    return "other";
+  }
+  function tagLabel(text) {
+    return (text || "").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim();
+  }
+  var WORD_JOINER = "\u2060";
+  function endsWithWordJoiner(text) {
+    return /⁠$/.test(text);
+  }
 
-    function buildOutline(root) {
-        if (document.getElementById('wm-outline')) {
-            return;
-        }
+  // src/adapters/inlineTags.ts
+  function initInlineTags(root4) {
+    root4.querySelectorAll("sup.Inline-Template").forEach((sup) => {
+      var _a;
+      const label = tagLabel(sup.textContent);
+      const prev = sup.previousSibling;
+      if (!label || sup.dataset.wmTag) {
+        return;
+      }
+      sup.dataset.wmTag = label;
+      sup.dataset.wmKind = tagKind(label);
+      sup.setAttribute("role", "note");
+      if (!sup.querySelector("a[href]")) {
+        sup.tabIndex = 0;
+        sup.setAttribute("aria-label", label);
+      }
+      if (!prev || prev.nodeType !== 3 || !endsWithWordJoiner(prev.nodeValue || "")) {
+        (_a = sup.parentNode) == null ? void 0 : _a.insertBefore(document.createTextNode(WORD_JOINER), sup);
+      }
+    });
+  }
 
-        sections = collectSections(root);
-
-        if (sections.length < 2) {
-            sections = [];
-            return;
-        }
-
-        var metaFrom = backMatterStart(sections.map(function (section) {
-            return section.id;
-        }));
-
-        sections.forEach(function (section, index) {
-            section.meta = metaFrom > 0 && index >= metaFrom;
-        });
-        outline.metaFrom = metaFrom > 0 ? metaFrom : -1;
-
-        var nav = document.createElement('nav');
-        var handle = document.createElement('button');
-        var ticks = document.createElement('div');
-        var tip = document.createElement('div');
-
-        nav.id = 'wm-outline';
-        nav.setAttribute('aria-label', 'Contents');
-
-        handle.type = 'button';
-        handle.className = 'wm-outline-handle';
-        handle.setAttribute('aria-expanded', 'false');
-        handle.setAttribute('aria-haspopup', 'true');
-        if (document.getElementById('vector-toc')) {
-            handle.setAttribute('aria-controls', 'vector-toc');
-        }
-
-        ticks.className = 'wm-ticks';
-        ticks.setAttribute('aria-hidden', 'true');
-
-        tip.id = 'wm-outline-tip';
-        tip.setAttribute('aria-hidden', 'true');
-
-        sections.forEach(function (section, index) {
-            var tick = document.createElement('div');
-
-            tick.className = 'wm-tick';
-            tick.dataset.index = String(index);
-            section.tick = tick;
-            tick.classList.toggle('is-meta', !!section.meta);
-            tick.classList.toggle('is-meta-start', index === outline.metaFrom);
-            ticks.appendChild(tick);
-
-            var label = document.createElement('div');
-
-            label.className = 'wm-tick-label';
-            label.dataset.index = String(index);
-            label.textContent = section.label;
-            section.labelEl = label;
-            label.classList.toggle('is-meta', !!section.meta);
-            ticks.appendChild(label);
-
-            if (!section.meta) {
-                section.subs.forEach(function (sub) {
-                    var subTick = document.createElement('div');
-                    var subLabel = document.createElement('div');
-
-                    subTick.className = 'wm-tick wm-sub wm-sub-hidden';
-                    subLabel.className = 'wm-tick-label wm-sub wm-sub-hidden';
-                    subLabel.textContent = sub.label;
-                    sub.tick = subTick;
-                    sub.labelEl = subLabel;
-                    ticks.appendChild(subTick);
-                    ticks.appendChild(subLabel);
-                });
-            }
-
-            if (index === outline.metaFrom) {
-                var group = document.createElement('div');
-
-                group.className = 'wm-tick-group';
-                outline.groupEl = group;
-                ticks.appendChild(group);
-            }
-        });
-
-        nav.appendChild(handle);
-        nav.appendChild(ticks);
-        document.body.appendChild(nav);
-        document.body.appendChild(tip);
-
-        outline.nav = nav;
-        outline.handle = handle;
-        outline.ticks = ticks;
-        outline.tip = tip;
-
-        function tickNode(event) {
-            var el = event.target.closest ? event.target.closest('.wm-tick, .wm-tick-label') : null;
-
-            return (el && el.__node) || null;
-        }
-
-        // Moving onto the back-matter block expands it into the full outline
-        var overMeta = false;
-
-        function setOverMeta(over) {
-            if (over === overMeta) {
-                return;
-            }
-
-            overMeta = over;
-            outlineHover = over;
-            window.clearTimeout(hoverTimer);
-
-            if (over) {
-                hoverTimer = window.setTimeout(function () {
-                    setOutlineOpen(true);
-                }, HOVER_OPEN_MS);
-            } else {
-                scheduleOutlineClose();
-            }
-        }
-
-        ticks.addEventListener('mouseover', function (event) {
-            var node = tickNode(event);
-            var onMeta = (!!node && !!sections[node.section].meta) ||
-                (!!event.target.closest && !!event.target.closest('.wm-tick-group'));
-
-            if (node) {
-                showTip(node);
-            }
-
-            setOverMeta(onMeta);
-        });
-        ticks.addEventListener('mouseleave', function () {
-            hideTip();
-            setOverMeta(false);
-        });
-        ticks.addEventListener('click', function (event) {
-            var node = tickNode(event);
-
-            if (!node) {
-                return;
-            }
-
-            if (node.sub) {
-                goToSub(node.sub);
-            } else {
-                goToSection(node.section);
-            }
-        });
-
-        handle.addEventListener('focus', function () {
-            showTip(nodeOfSection(currentIndex));
-        });
-        handle.addEventListener('blur', hideTip);
-        // Where the outline fits beside the text, the button pins it; otherwise it
-        // opens and closes the overlay.
-        handle.addEventListener('click', function () {
-            if (pinFits()) {
-                window.clearTimeout(hoverTimer);
-                setPinned(true);
-                focusOutlinePanel();
-            } else {
-                setOutlineOpen(!outlineOpen, { focus: true });
-            }
-        });
-        handle.addEventListener('mouseenter', function () {
-            outlineHover = true;
-            window.clearTimeout(hoverTimer);
-            hoverTimer = window.setTimeout(function () {
-                setOutlineOpen(true);
-            }, HOVER_OPEN_MS);
-        });
-        handle.addEventListener('mouseleave', function () {
-            outlineHover = false;
-            window.clearTimeout(hoverTimer);
-            scheduleOutlineClose();
-        });
-
-        // Positions change with the window, with images loading and with anything
-        // that grows or shrinks the page; remeasure on each, coalesced to one frame.
-        var scheduled = false;
-
-        function remeasure() {
-            if (scheduled) {
-                return;
-            }
-
-            scheduled = true;
-            window.requestAnimationFrame(function () {
-                scheduled = false;
-                layoutOutline();
-            });
-        }
-
-        window.addEventListener('resize', remeasure);
-        window.addEventListener('load', remeasure);
-        document.addEventListener('load', remeasure, true); /* img load events don't bubble */
-
-        if (typeof ResizeObserver !== 'undefined') {
-            new ResizeObserver(remeasure).observe(document.body);
-        }
-
-        var tickScheduled = false;
-
-        window.addEventListener('scroll', function () {
-            if (tickScheduled) {
-                return;
-            }
-
-            tickScheduled = true;
-            window.requestAnimationFrame(function () {
-                tickScheduled = false;
-                updateOutline(false);
-            });
-        }, { passive: true });
-
-        layoutOutline();
-    }
-
-    /* ── Outline: the titled panel (Vector's TOC, as an overlay) ────────────── */
-
-    function panelEl() {
-        return document.querySelector('.vector-column-start');
-    }
-
-    function focusInsideOutline() {
-        var panel = panelEl();
-        var active = document.activeElement;
-
-        return !!active && ((panel && panel.contains(active)) || (outline.nav && outline.nav.contains(active)));
-    }
-
-    function setOutlineOpen(open, options) {
-        var root = document.documentElement;
-        var panel = panelEl();
-
-        if (open && (!isRoomy() || !panel || !outline.handle)) {
-            return;
-        }
-
-        if (open === outlineOpen) {
-            if (open && options && options.focus) {
-                focusOutlinePanel();
-            }
-
-            return;
-        }
-
-        outlineOpen = open;
-        root.classList.toggle('wm-outline-open', open);
-        outline.handle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        hideTip();
-        positionTocElements();
-
-        if (open) {
-            centerActiveTocItem();
-
-            if (options && options.focus) {
-                focusOutlinePanel();
-            }
-        } else if (focusInsideOutline() || (options && options.restoreFocus)) {
-            outline.handle.focus();
-        }
-    }
-
-    function focusOutlinePanel() {
-        var target = document.querySelector('#vector-toc .vector-toc-list-item-active > .vector-toc-link') ||
-            document.querySelector('#vector-toc .vector-toc-link');
-
-        if (target) {
-            target.focus({ preventScroll: true });
-        }
-    }
-
-    function scheduleOutlineClose() {
-        window.clearTimeout(hoverTimer);
-        hoverTimer = window.setTimeout(function () {
-            if (!outlineOpen || outlineHover || outlineResizing || focusInsideOutline()) {
-                return;
-            }
-
-            setOutlineOpen(false);
-        }, HOVER_CLOSE_MS);
-    }
-
-    function closeOutline() {
-        if (!outlineOpen) {
-            return false;
-        }
-
-        setOutlineOpen(false, { restoreFocus: focusInsideOutline() });
+  // src/app/keyboard.ts
+  function runKeyAction(action, outline2, ui) {
+    switch (action) {
+      case "search":
+        ui.focusSearch();
+        return true;
+      case "toggleOutline":
+        return outline2.toggle();
+      case "prevSection":
+        return outline2.step(-1);
+      case "nextSection":
+        return outline2.step(1);
+      case "home":
+        return outline2.goHome();
+      case "help":
+        ui.toggleHelp();
         return true;
     }
+  }
 
-    function createTocBackdrop() {
-        if (document.getElementById('wm-toc-backdrop')) {
-            return;
-        }
+  // src/app/outlineControls.ts
+  var noOutlineControls = {
+    toggle: () => false,
+    step: () => false,
+    goHome: () => false,
+    hasSections: () => false
+  };
 
-        var backdrop = document.createElement('div');
-
-        backdrop.id = 'wm-toc-backdrop';
-        backdrop.setAttribute('aria-hidden', 'true');
-        backdrop.addEventListener('click', closeOutline);
-        document.body.appendChild(backdrop);
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && !event.defaultPrevented && closeOutline()) {
-                event.preventDefault();
-            }
-        });
-
-        document.addEventListener('pointerdown', function (event) {
-            var panel = panelEl();
-
-            if (outlineOpen &&
-                !(panel && panel.contains(event.target)) &&
-                !(outline.nav && outline.nav.contains(event.target))) {
-                closeOutline();
-            }
-        });
-
-        var panel = panelEl();
-
-        if (panel) {
-            panel.addEventListener('mouseenter', function () {
-                outlineHover = true;
-                window.clearTimeout(hoverTimer);
-            });
-            panel.addEventListener('mouseleave', function () {
-                outlineHover = false;
-                scheduleOutlineClose();
-            });
-            panel.addEventListener('focusout', function () {
-                window.setTimeout(function () {
-                    if (outlineOpen && !focusInsideOutline() && !outlineHover && !outlineResizing) {
-                        setOutlineOpen(false);
-                    }
-                }, 0);
-            });
-            // Jumping to a section from the panel puts it away
-            panel.addEventListener('click', function (event) {
-                if (event.target.closest && event.target.closest('a.vector-toc-link')) {
-                    window.setTimeout(function () {
-                        setOutlineOpen(false);
-                    }, 0);
-                }
-            });
-        }
+  // src/core/keys.ts
+  var KEY_HELP = [
+    ["t", "Open or close the contents"],
+    ["[", "Previous section"],
+    ["]", "Next section"],
+    ["Home", "Top of the article"],
+    ["/", "Search"],
+    ["?", "This list"]
+  ];
+  function keyToAction(e) {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.targetEditable) {
+      return null;
     }
-
-    /* ── Vector TOC placement ───────────────────────────────────────────────── */
-
-    function getVectorTocElements() {
-        var toc = document.getElementById('vector-toc');
-        var pinnedContainer = document.getElementById('vector-toc-pinned-container');
-        var unpinnedContainer = document.getElementById('vector-page-titlebar-toc-unpinned-container') ||
-            document.getElementById('vector-toc-unpinned-container');
-
-        return {
-            pinnedContainer: pinnedContainer,
-            toc: toc,
-            unpinnedContainer: unpinnedContainer
-        };
+    if (e.targetInWidget && e.key !== "?") {
+      return null;
     }
-
-    function placeVectorToc() {
-        var elements = getVectorTocElements();
-        var useRoomyToc = shouldUseRoomyToc();
-        var target = useRoomyToc ? elements.pinnedContainer : elements.unpinnedContainer;
-
-        document.documentElement.classList.toggle('wm-roomy-vector-toc', useRoomyToc);
-
-        if (elements.toc && target && !target.contains(elements.toc)) {
-            target.appendChild(elements.toc);
-        }
-
-        if (useRoomyToc && elements.toc) {
-            initTocEnhancements();
-        } else {
-            // Outside the roomy layout there is no panel, and no resizer to focus or drag.
-            if (outlineOpen) {
-                setOutlineOpen(false);
-            }
-
-            var stale = document.getElementById('wm-toc-resizer');
-
-            if (stale) {
-                stale.remove();
-            }
-
-            document.documentElement.classList.remove('wm-toc-overlay');
-
-            // Drop pinned state left over from the roomy layout (classes and the flag),
-            // so a window shrunk below the breakpoint ends up exactly as a fresh load there
-            positionTocElements();
-        }
-    }
-
-    function keepVectorTocRoomy() {
-        if (!document.getElementById('vector-toc')) {
-            return;
-        }
-
-        placeVectorToc();
-        window.addEventListener('resize', placeVectorToc);
-
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', placeVectorToc);
-        }
-    }
-
-    // Split Vector's own list: from the first back-matter entry on, mark the entries
-    // and put a heading ahead of them. Safe to run again.
-    function markTocBackMatter() {
-        var toc = document.getElementById('vector-toc');
-
-        if (!toc || toc.querySelector('.wm-toc-group')) {
-            return;
-        }
-
-        var items = Array.prototype.slice.call(toc.querySelectorAll('li.vector-toc-level-1'));
-        var ids = items.map(function (li) {
-            var link = li.querySelector('a.vector-toc-link');
-            var href = link ? (link.getAttribute('href') || '') : '';
-
-            try {
-                return href.charAt(0) === '#' ? decodeURIComponent(href.slice(1)) : '';
-            } catch (e) {
-                return '';
-            }
-        });
-        var from = backMatterStart(ids);
-
-        if (from <= 0) {
-            return;
-        }
-
-        var group = document.createElement('li');
-
-        group.className = 'wm-toc-group';
-        group.setAttribute('aria-hidden', 'true');
-        items[from].parentNode.insertBefore(group, items[from]);
-
-        for (var i = from; i < items.length; i++) {
-            items[i].classList.add('wm-toc-meta');
-        }
-    }
-
-    // The current entry must never hide inside a collapsed parent: open the
-    // active item's ancestors (the reader can still collapse them afterwards).
-    function expandActiveTocAncestors() {
-        var toc = document.getElementById('vector-toc');
-        var active = toc && toc.querySelectorAll('.vector-toc-list-item-active');
-
-        if (!active || !active.length) {
-            return;
-        }
-
-        var leaf = active[active.length - 1];
-        var li = leaf.parentElement && leaf.parentElement.closest('li.vector-toc-list-item');
-
-        while (li) {
-            if (!li.classList.contains('vector-toc-list-item-expanded')) {
-                li.classList.add('vector-toc-list-item-expanded');
-
-                var toggle = li.querySelector(':scope > .vector-toc-toggle');
-
-                if (toggle) {
-                    toggle.setAttribute('aria-expanded', 'true');
-                }
-            }
-
-            li = li.parentElement && li.parentElement.closest('li.vector-toc-list-item');
-        }
-
-        // Our own writes are not evidence that MediaWiki tracks the scroll
-        if (tocObserver) {
-            tocObserver.takeRecords();
-        }
-    }
-
-    function centerActiveTocItem() {
-        var activeLink = document.querySelector('.vector-toc-list-item-active > .vector-toc-link');
-
-        if (!activeLink || typeof activeLink.scrollIntoView !== 'function') {
-            return;
-        }
-
-        activeLink.scrollIntoView({ block: 'nearest' });
-    }
-
-    // MediaWiki normally marks the TOC entry for the section being read. Where it does
-    // not (no scrollspy, blocked module, saved page), an IntersectionObserver takes over:
-    // it is switched on only after the reader has moved through a section and MediaWiki
-    // has changed nothing, and switched off again if MediaWiki's own marking appears.
-    var FALLBACK_WAIT_MS = 700;
-    var tocObserver = null;
-    var tocFallbackOn = false;
-    var tocForeignChanges = 0;
-    var tocActiveId;
-
-    function tocLinkFor(id) {
-        var links = document.querySelectorAll('#vector-toc a.vector-toc-link');
-
-        for (var i = 0; i < links.length; i++) {
-            var href = links[i].getAttribute('href') || '';
-            var target = href.charAt(0) === '#' ? href.slice(1) : '';
-
-            try {
-                target = decodeURIComponent(target);
-            } catch (e) {
-                /* keep the raw fragment */
-            }
-
-            if (target === id) {
-                return links[i];
-            }
-        }
-
+    switch (e.key) {
+      case "/":
+        return "search";
+      case "t":
+        return "toggleOutline";
+      case "[":
+        return "prevSection";
+      case "]":
+        return "nextSection";
+      case "Home":
+        return e.shiftKey ? null : "home";
+      case "?":
+        return "help";
+      default:
         return null;
     }
+  }
 
-    function markTocActive(id) {
-        var toc = document.getElementById('vector-toc');
-        // Above the first heading the active entry is the first one, "(Top)"
-        var link = id ? tocLinkFor(id) : (toc && toc.querySelector('a.vector-toc-link'));
+  // src/adapters/platform.ts
+  var ARTICLE_SELECTOR = "#mw-content-text .mw-parser-output";
+  function onReady(callback) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", callback, { once: true });
+      return;
+    }
+    callback();
+  }
+  function getArticleRoot() {
+    return document.querySelector(ARTICLE_SELECTOR);
+  }
+  function getRem() {
+    return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  }
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function getViewportWidth() {
+    return document.documentElement.clientWidth || window.innerWidth || 0;
+  }
+  function storageGet(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+  function storageSet(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (e) {
+    }
+  }
+  function isEditableElement(element) {
+    if (!element) {
+      return false;
+    }
+    const tag = element.tagName;
+    return element.isContentEditable || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
 
-        if (!toc) {
-            return;
+  // src/adapters/keyboard.ts
+  var WIDGET_SELECTOR = '[role="separator"], [role="slider"], [role="listbox"], [role="menu"], [role="dialog"]';
+  function focusSearch() {
+    const input = document.querySelector('#searchInput, input[name="search"], input[type="search"]');
+    if (!input) {
+      return;
+    }
+    input.focus();
+    if (typeof input.select === "function") {
+      input.select();
+    }
+  }
+  var keysReturnFocus = null;
+  function getKeysDialog() {
+    let dialog = document.getElementById("wm-keys");
+    if (dialog) {
+      return dialog;
+    }
+    const created = document.createElement("div");
+    dialog = created;
+    created.id = "wm-keys";
+    created.setAttribute("role", "dialog");
+    created.setAttribute("aria-label", "Keyboard shortcuts");
+    created.tabIndex = -1;
+    const title = document.createElement("p");
+    const list2 = document.createElement("dl");
+    title.className = "wm-keys-title";
+    title.textContent = "Keyboard shortcuts";
+    created.appendChild(title);
+    KEY_HELP.forEach((row) => {
+      const dt = document.createElement("dt");
+      const kbd = document.createElement("kbd");
+      const dd = document.createElement("dd");
+      kbd.textContent = row[0];
+      dt.appendChild(kbd);
+      dd.textContent = row[1];
+      list2.appendChild(dt);
+      list2.appendChild(dd);
+    });
+    created.appendChild(list2);
+    created.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleKeysDialog(false);
+      }
+    });
+    document.body.appendChild(created);
+    document.addEventListener("pointerdown", (event) => {
+      if (created.classList.contains("is-open") && !created.contains(event.target)) {
+        toggleKeysDialog(false);
+      }
+    });
+    return created;
+  }
+  function toggleKeysDialog(open) {
+    const dialog = getKeysDialog();
+    const isOpen = dialog.classList.contains("is-open");
+    const next = open === void 0 ? !isOpen : open;
+    if (next === isOpen) {
+      return;
+    }
+    dialog.classList.toggle("is-open", next);
+    if (next) {
+      keysReturnFocus = document.activeElement;
+      dialog.focus();
+    } else if (keysReturnFocus && keysReturnFocus.focus && keysReturnFocus.isConnected) {
+      keysReturnFocus.focus();
+    }
+  }
+  function initKeyboardShortcuts(outline2 = noOutlineControls) {
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const action = keyToAction({
+        key: event.key,
+        shiftKey: event.shiftKey,
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        defaultPrevented: event.defaultPrevented,
+        targetEditable: isEditableElement(target),
+        targetInWidget: !!(target && target.closest && target.closest(WIDGET_SELECTOR))
+      });
+      if (!action) {
+        return;
+      }
+      if (runKeyAction(action, outline2, { focusSearch, toggleHelp: () => toggleKeysDialog() })) {
+        event.preventDefault();
+      }
+    });
+  }
+
+  // src/core/margin.ts
+  var MARGIN_CARD_MIN_WIDTH = 1040;
+  var RESTORE_DELAY_MS = 40;
+  function marginLeft(rootRight, rem) {
+    return rootRight - 11 * rem;
+  }
+  function figureFloorRem(innerWidth) {
+    return innerWidth >= 1500 ? 20 : innerWidth >= 1200 ? 17 : 13;
+  }
+  function marginFigureRem(innerWidth, viewportWidth, rootRight, rem) {
+    if (rootRight === null || innerWidth < MARGIN_CARD_MIN_WIDTH) {
+      return null;
+    }
+    const room = (viewportWidth - 1.5 * rem - marginLeft(rootRight, rem)) / rem;
+    return Math.round(Math.min(26, Math.max(figureFloorRem(innerWidth), room)) * 4) / 4;
+  }
+  function cardWidth(citation, figRem, rem, viewportWidth, left) {
+    return citation ? (figRem || 17) * rem : Math.min(viewportWidth - 24 - left, 40 * rem);
+  }
+  function cardDoesNotFit(citation, width, left, rem, innerWidth, viewportWidth) {
+    return innerWidth < MARGIN_CARD_MIN_WIDTH || width < (citation ? 0 : 17 * rem) || left + width > viewportWidth - 8;
+  }
+  function pickAnchorRect(rects, pointerY) {
+    var _a;
+    const usable = rects.filter((r) => r.width > 0 && r.height > 0);
+    if (!usable.length) {
+      return null;
+    }
+    if (pointerY !== null) {
+      const hit = usable.find((r) => pointerY >= r.top - 2 && pointerY <= r.bottom + 2);
+      if (hit) {
+        return hit;
+      }
+    }
+    return (_a = usable[0]) != null ? _a : null;
+  }
+  function lineGap(center, lineHeight, rectBottom) {
+    return Math.max(center + lineHeight / 2, rectBottom + 2);
+  }
+  function anchorOutOfPlace(rect, left, innerHeight) {
+    return rect.right > left - 2 || rect.bottom < 0 || rect.top > innerHeight;
+  }
+  function hoverCardTop(gapY, height, innerHeight) {
+    return Math.min(Math.max(gapY - 22, 8), Math.max(8, innerHeight - 8 - height));
+  }
+  function stickyCardTop(markerTop, height, innerHeight) {
+    return Math.min(Math.max(markerTop - 6, 8), Math.max(8, innerHeight - 8 - height));
+  }
+  function stickyCardWidth(figRem, rem, viewportWidth, left) {
+    return Math.min((figRem || 17) * rem, viewportWidth - left - 12);
+  }
+  function stickyShouldHide(rect, left, innerHeight, innerWidth, attached) {
+    return !attached || rect.bottom < 0 || rect.top > innerHeight || innerWidth < MARGIN_CARD_MIN_WIDTH || rect.right > left - 2;
+  }
+  function leaderPath(i) {
+    const attachY = Math.min(Math.max(i.gapY, i.top + 16), i.top + i.height - 16);
+    const elbowX = i.left - 5;
+    const r = i.anchorRect;
+    const sx = i.pointerX === null ? r.left + r.width / 2 : Math.min(Math.max(i.pointerX, r.left + 3), r.right - 3);
+    const sy = r.bottom;
+    const dotX = sx - i.left - 1;
+    const dotY = sy - i.top - 1;
+    const d = "M" + dotX + " " + dotY + " V" + (i.gapY - i.top - 1) + " H" + (elbowX - i.left - 1) + " V" + (attachY - i.top - 1) + " H0";
+    return { d, dotX, dotY };
+  }
+  function planRoom(figures, cardTop, cardHeight, left, width, gap) {
+    const cardEnd = cardTop + cardHeight + gap;
+    const result = figures.map(() => null);
+    const order = figures.map((f, i) => ({ f, i })).filter(({ f }) => f.right > left && f.left < left + width).sort((a, b) => a.f.top - b.f.top);
+    let floor = -Infinity;
+    for (const { f, i } of order) {
+      const hits = f.top < cardEnd && f.top + f.height > cardTop - gap;
+      let shift = 0;
+      if (hits) {
+        shift = cardEnd - f.top;
+      } else if (f.top < floor) {
+        shift = floor - f.top;
+      }
+      if (shift > 0) {
+        floor = f.top + shift + f.height + gap;
+      }
+      result[i] = Math.round(shift);
+    }
+    return result;
+  }
+  function figureCovered(r, cardTop, cardHeight, left, width) {
+    return r.right > left && r.left < left + width && r.bottom > cardTop && r.top < cardTop + cardHeight;
+  }
+  function inMargin(r, left) {
+    return r.width > 0 && r.height > 0 && r.left > left - 24;
+  }
+  function sidelinedBySticky(marginalia, citation, innerWidth) {
+    return marginalia && citation && innerWidth >= MARGIN_CARD_MIN_WIDTH;
+  }
+  function cardAction(marginalia, citation, innerWidth, dismissed, fading) {
+    if (sidelinedBySticky(marginalia, citation, innerWidth)) {
+      return "ignore";
+    }
+    return !dismissed && !fading ? "place" : "restore";
+  }
+  function shouldRestoreFigures(cardLive, stickyUp) {
+    return !cardLive && !stickyUp;
+  }
+
+  // src/adapters/marginDom.ts
+  var CARD_SELECTOR = ".rt-tooltip, .mwe-popups";
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var MARGIN_OBSTACLES = [
+    ".infobox",
+    ".infobox_v2",
+    ".infobox_v3",
+    ".sidebar",
+    ".sistersitebox",
+    ".sister-box",
+    ".side-box-right",
+    'figure[typeof~="mw:File/Thumb"]',
+    'figure[typeof~="mw:File/Frame"]',
+    ".thumb.tright",
+    ".tmulti.tright",
+    ".floatright"
+  ].join(",");
+  function jq() {
+    return window.jQuery;
+  }
+  function isMarginalia() {
+    return document.documentElement.classList.contains("wm-marginalia");
+  }
+  function setStyle(el2, prop, value) {
+    if (el2.style.getPropertyValue(prop) !== value) {
+      el2.style.setProperty(prop, value);
+    }
+  }
+  function toRect(r) {
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  }
+  var pointer = { link: null, point: null };
+  var hooks = { stickyHide: () => {
+  } };
+  var page = {
+    rem: getRem,
+    viewportWidth: () => document.documentElement.clientWidth,
+    innerWidth: () => window.innerWidth,
+    innerHeight: () => window.innerHeight,
+    rootRight: () => {
+      const root4 = getArticleRoot();
+      return root4 ? root4.getBoundingClientRect().right : null;
+    },
+    figureRem: () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wm-margin-fig")) || 0
+  };
+
+  // src/app/margin.ts
+  var MarginCards = class {
+    constructor(page2, figs, timers2, isMarginalia2) {
+      this.page = page2;
+      this.figs = figs;
+      this.timers = timers2;
+      this.isMarginalia = isMarginalia2;
+      this.restoreTimer = 0;
+      this.cardLive = () => false;
+      this.stickyUp = false;
+    }
+    /** Figures stay out of the way for as long as any margin card is up. */
+    setCardLive(fn) {
+      this.cardLive = fn;
+    }
+    setStickyUp(up) {
+      this.stickyUp = up;
+    }
+    // Marginalia mode: figures the card would cover move down; otherwise they fade back.
+    makeRoom(cardTop, cardH, left, width) {
+      this.timers.clear(this.restoreTimer);
+      const list2 = this.figs.figures(left);
+      const shifts2 = planRoom(
+        list2.map((f) => {
+          const r = f.rect();
+          return { top: r.top - f.shift(), height: r.height, left: r.left, right: r.right };
+        }),
+        cardTop,
+        cardH,
+        left,
+        width,
+        this.page.rem()
+      );
+      shifts2.forEach((shift, i) => {
+        if (shift !== null && list2[i]) {
+          this.figs.setShift(list2[i], shift);
         }
+      });
+    }
+    dimFigures(cardTop, cardH, left, width) {
+      this.timers.clear(this.restoreTimer);
+      if (this.isMarginalia()) {
+        return this.makeRoom(cardTop, cardH, left, width);
+      }
+      this.figs.figures(left).forEach((f) => {
+        this.figs.setCovered(f, figureCovered(f.rect(), cardTop, cardH, left, width));
+      });
+    }
+    restoreFigures() {
+      this.timers.clear(this.restoreTimer);
+      this.restoreTimer = this.timers.set(() => {
+        if (shouldRestoreFigures(this.cardLive(), this.stickyUp)) {
+          this.figs.clearAll();
+        }
+      }, RESTORE_DELAY_MS);
+    }
+    resetCard(card) {
+      card.leave();
+      this.restoreFigures();
+    }
+    placeCard(card) {
+      const page2 = this.page;
+      const rootRight = page2.rootRight();
+      const anchor = card.anchor();
+      const rem = page2.rem();
+      const vw = page2.viewportWidth();
+      if (!anchor || rootRight === null) {
+        return this.resetCard(card);
+      }
+      const left = marginLeft(rootRight, rem);
+      const width = cardWidth(card.citation, page2.figureRem(), rem, vw, left);
+      if (cardDoesNotFit(card.citation, width, left, rem, page2.innerWidth(), vw)) {
+        return this.resetCard(card);
+      }
+      const rect = anchor.rect;
+      if (!rect || anchorOutOfPlace(rect, left, page2.innerHeight())) {
+        return this.resetCard(card);
+      }
+      card.enter(width);
+      const h = card.height();
+      const gapY = anchor.gapY();
+      const top = hoverCardTop(gapY, h, page2.innerHeight());
+      card.moveTo(left, top);
+      this.dimFigures(top, h, left, width);
+      const leader = leaderPath({ left, top, height: h, gapY, anchorRect: rect, pointerX: anchor.pointerX });
+      const key = leader.d + "|" + anchor.id;
+      if (card.leaderKey() !== key) {
+        card.setLeader(leader, key);
+      }
+    }
+    /** What to do when a card appeared or changed. */
+    handle(card, dismissed, fading) {
+      const action = cardAction(this.isMarginalia(), card.citation, this.page.innerWidth(), dismissed, fading);
+      if (action === "place") {
+        this.placeCard(card);
+      } else if (action === "restore") {
+        this.restoreFigures();
+      }
+      return action;
+    }
+    /**
+     * Place the sticky source card level with its marker. Returns false when it should be hidden
+     * (marker gone, out of sight, window too narrow, or the marker lies in the text column's gutter).
+     */
+    placeSticky(card) {
+      const page2 = this.page;
+      const rootRight = page2.rootRight();
+      const rect = card.markerRect();
+      if (rootRight === null || !rect) {
+        return false;
+      }
+      const rem = page2.rem();
+      const left = marginLeft(rootRight, rem);
+      if (stickyShouldHide(rect, left, page2.innerHeight(), page2.innerWidth(), true)) {
+        return false;
+      }
+      const width = stickyCardWidth(page2.figureRem(), rem, page2.viewportWidth(), left);
+      card.show();
+      card.setWidth(width);
+      const h = card.height();
+      const top = stickyCardTop(rect.top, h, page2.innerHeight());
+      card.moveTo(left, top);
+      this.makeRoom(top, h, left, width);
+      return true;
+    }
+  };
 
-        Array.prototype.forEach.call(toc.querySelectorAll('.vector-toc-list-item-active, .vector-toc-level-1-active'), function (li) {
-            li.classList.remove('vector-toc-list-item-active', 'vector-toc-level-1-active');
+  // src/adapters/marginFigures.ts
+  var shifts = /* @__PURE__ */ new WeakMap();
+  var ElFigure = class {
+    constructor(el2) {
+      this.el = el2;
+    }
+    rect() {
+      return toRect(this.el.getBoundingClientRect());
+    }
+    shift() {
+      return shifts.get(this.el) || 0;
+    }
+  };
+  function unshift(el2) {
+    shifts.set(el2, 0);
+    el2.style.setProperty("--wm-shift", "0px");
+    el2.classList.remove("wm-margin-shifted");
+  }
+  var figurePort = {
+    // Margin figures (infobox, sidebar, pictures, sister-project box) not inside a card or each other
+    figures(left) {
+      const all = Array.from(document.querySelectorAll(MARGIN_OBSTACLES));
+      return all.filter((el2) => !el2.closest(CARD_SELECTOR) && !all.some((other) => other !== el2 && other.contains(el2))).filter((el2) => inMargin(toRect(el2.getBoundingClientRect()), left)).map((el2) => new ElFigure(el2));
+    },
+    setShift(figure, px) {
+      const el2 = figure.el;
+      shifts.set(el2, px);
+      setStyle(el2, "--wm-shift", px + "px");
+      if (px) {
+        el2.classList.add("wm-margin-shifted");
+      }
+    },
+    setCovered(figure, covered) {
+      const el2 = figure.el;
+      if (el2.classList.contains("wm-margin-covered") !== covered) {
+        el2.classList.toggle("wm-margin-covered", covered);
+      }
+    },
+    clearAll() {
+      document.querySelectorAll(".wm-margin-covered").forEach((el2) => el2.classList.remove("wm-margin-covered"));
+      document.querySelectorAll(".wm-margin-shifted").forEach(unshift);
+    }
+  };
+  function fitMarginFigures() {
+    const style = document.documentElement.style;
+    const rem = marginFigureRem(window.innerWidth, document.documentElement.clientWidth, page.rootRight(), getRem());
+    if (rem === null) {
+      style.removeProperty("--wm-margin-fig");
+      return;
+    }
+    if (style.getPropertyValue("--wm-margin-fig") !== rem + "rem") {
+      style.setProperty("--wm-margin-fig", rem + "rem");
+    }
+  }
+  function initMarginFigures() {
+    fitMarginFigures();
+    window.addEventListener("load", fitMarginFigures);
+  }
+
+  // src/adapters/marginCards.ts
+  var timers = {
+    set: (fn, ms) => window.setTimeout(fn, ms),
+    clear: (id) => window.clearTimeout(id)
+  };
+  var cards = new MarginCards(page, figurePort, timers, isMarginalia);
+
+  // src/adapters/marginHover.ts
+  function isCitationCard(card) {
+    return card.classList.contains("rt-tooltip");
+  }
+  function cardAnchor(card) {
+    var _a;
+    if (isCitationCard(card)) {
+      const data = (_a = jq()) == null ? void 0 : _a(card).data("tooltip");
+      let el2 = data && data.te && data.te.$element && data.te.$element[0];
+      if (!el2 && card.id) {
+        el2 = document.getElementById(card.id.replace(/^rt-/, ""));
+      }
+      return el2 || null;
+    }
+    return pointer.link && document.contains(pointer.link) ? pointer.link : null;
+  }
+  function lineGapY(anchor, rect) {
+    const style = getComputedStyle(anchor.parentElement);
+    const fontSize = parseFloat(style.fontSize) || 16;
+    const lineHeight = parseFloat(style.lineHeight) || fontSize * 1.5;
+    let center = rect.top + rect.height / 2;
+    let prev = anchor.previousSibling;
+    if (anchor.tagName === "SUP") {
+      center += fontSize * 0.25;
+      while (prev && prev.nodeType === 3 && !prev.nodeValue) {
+        prev = prev.previousSibling;
+      }
+      if (prev && prev.nodeType === 3) {
+        const text = prev.nodeValue || "";
+        const range = document.createRange();
+        range.setStart(prev, Math.max(0, text.length - 1));
+        range.setEnd(prev, text.length);
+        const rects = range.getClientRects();
+        const last = rects[rects.length - 1];
+        if (last) {
+          center = last.top + last.height / 2;
+        }
+      }
+    }
+    return lineGap(center, lineHeight, rect.bottom);
+  }
+  function measureAnchor(card) {
+    const anchor = cardAnchor(card);
+    if (!anchor || anchor.closest(CARD_SELECTOR)) {
+      return null;
+    }
+    const pointed = !!pointer.point && anchor === pointer.link;
+    const rect = pickAnchorRect(Array.from(anchor.getClientRects(), toRect), pointed ? pointer.point.y : null);
+    return {
+      rect,
+      gapY: () => lineGapY(anchor, rect),
+      pointerX: anchor.tagName === "SUP" || !pointed ? null : pointer.point.x,
+      id: anchor.id || anchor.getAttribute("href") || ""
+    };
+  }
+  var ElCard = class {
+    constructor(el2) {
+      this.el = el2;
+      this.key = "";
+      this.citation = isCitationCard(el2);
+    }
+    anchor() {
+      return measureAnchor(this.el);
+    }
+    height() {
+      return this.el.offsetHeight;
+    }
+    enter(width) {
+      if (!this.el.classList.contains("wm-card-margin")) {
+        this.el.classList.add("wm-card-margin");
+      }
+      setStyle(this.el, "width", width + "px");
+    }
+    moveTo(left, top) {
+      const el2 = this.el;
+      setStyle(el2, "left", left + window.pageXOffset + "px");
+      setStyle(el2, "top", top + window.pageYOffset + "px");
+      setStyle(el2, "right", "auto");
+      setStyle(el2, "bottom", "auto");
+      const box = el2.getBoundingClientRect();
+      if (Math.abs(box.left - left) > 0.5 || Math.abs(box.top - top) > 0.5) {
+        setStyle(el2, "left", parseFloat(el2.style.left) + (left - box.left) + "px");
+        setStyle(el2, "top", parseFloat(el2.style.top) + (top - box.top) + "px");
+      }
+    }
+    leaderKey() {
+      return this.el.querySelector(":scope > .wm-rt-leader") ? this.key : "";
+    }
+    setLeader(leader, key) {
+      const old = this.el.querySelector(":scope > .wm-rt-leader");
+      const svg = document.createElementNS(SVG_NS, "svg");
+      if (old) {
+        old.remove();
+      }
+      svg.setAttribute("class", "wm-rt-leader");
+      svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = '<path class="wm-rt-hit" d="' + leader.d + '"/><path class="wm-rt-line" pathLength="1" d="' + leader.d + '"/><circle class="wm-rt-dot" r="2" cx="' + leader.dotX + '" cy="' + leader.dotY + '"/>';
+      this.el.appendChild(svg);
+      this.key = key;
+    }
+    leave() {
+      const el2 = this.el;
+      const leader = el2.querySelector(":scope > .wm-rt-leader");
+      if (el2.classList.contains("wm-card-margin")) {
+        el2.classList.remove("wm-card-margin");
+      }
+      if (el2.style.width) {
+        el2.style.removeProperty("width");
+      }
+      if (leader) {
+        leader.remove();
+      }
+      this.key = "";
+    }
+  };
+  var views = /* @__PURE__ */ new WeakMap();
+  function viewOf(el2) {
+    let v = views.get(el2);
+    if (!v) {
+      v = new ElCard(el2);
+      views.set(el2, v);
+    }
+    return v;
+  }
+  function isFading(card) {
+    return /(rt-|mwe-popups-)fade-out/.test(card.className);
+  }
+  function initMarginHoverCards(root4) {
+    const watched = [];
+    const observers = /* @__PURE__ */ new WeakMap();
+    function handle(card) {
+      cards.handle(viewOf(card), card.classList.contains("wm-card-dismissed"), isFading(card));
+    }
+    cards.setCardLive(() => watched.some((card) => card.classList.contains("wm-card-margin") && !isFading(card) && !card.classList.contains("wm-card-dismissed")));
+    function track(card) {
+      if (observers.has(card)) {
+        return;
+      }
+      const obs = new MutationObserver(() => {
+        handle(card);
+        obs.takeRecords();
+      });
+      let size = null;
+      obs.observe(card, { attributes: true, attributeFilter: ["class", "style"] });
+      if (typeof ResizeObserver !== "undefined") {
+        size = new ResizeObserver(() => {
+          handle(card);
+          obs.takeRecords();
         });
-
-        var item = link && link.closest('li');
-
-        if (item) {
-            item.classList.add('vector-toc-list-item-active');
-
-            var top = item;
-
-            while (top.parentElement && top.parentElement.closest && top.parentElement.closest('li.vector-toc-list-item')) {
-                top = top.parentElement.closest('li.vector-toc-list-item');
-            }
-
-            top.classList.add('vector-toc-level-1-active');
+        size.observe(card);
+      }
+      observers.set(card, { obs, size });
+      watched.push(card);
+      handle(card);
+      obs.takeRecords();
+    }
+    function untrack(card) {
+      var _a;
+      const o = observers.get(card);
+      if (o) {
+        o.obs.disconnect();
+        (_a = o.size) == null ? void 0 : _a.disconnect();
+        observers.delete(card);
+        watched.splice(watched.indexOf(card), 1);
+      }
+      cards.resetCard(viewOf(card));
+      card.classList.remove("wm-card-dismissed");
+    }
+    function scan(records) {
+      records.forEach((rec) => {
+        rec.addedNodes.forEach((node) => {
+          if (node.nodeType === 1 && node.matches(CARD_SELECTOR)) {
+            node.classList.remove("wm-card-dismissed");
+            track(node);
+          }
+        });
+        rec.removedNodes.forEach((node) => {
+          if (node.nodeType === 1 && node.matches(CARD_SELECTOR)) {
+            untrack(node);
+          }
+        });
+      });
+    }
+    function leave(card) {
+      var _a;
+      const anchor = cardAnchor(card);
+      if (!anchor) {
+        return;
+      }
+      if (isCitationCard(card)) {
+        (_a = jq()) == null ? void 0 : _a(anchor).trigger("mouseleave");
+      } else {
+        anchor.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+        anchor.dispatchEvent(new FocusEvent("blur"));
+      }
+    }
+    if (typeof MutationObserver === "undefined") {
+      return;
+    }
+    const watchedOverlays = /* @__PURE__ */ new WeakSet();
+    new MutationObserver((records) => {
+      const overlay = document.querySelector(".rt-overlay");
+      scan(records);
+      if (overlay && !watchedOverlays.has(overlay)) {
+        watchedOverlays.add(overlay);
+        new MutationObserver(scan).observe(overlay, { childList: true });
+        overlay.querySelectorAll(".rt-tooltip").forEach(track);
+      }
+    }).observe(document.body, { childList: true });
+    document.addEventListener("mouseover", (e) => {
+      const a = e.target.closest && e.target.closest("a[href]");
+      watched.forEach((card) => card.classList.remove("wm-card-dismissed"));
+      if (a && !a.closest(CARD_SELECTOR) && root4.contains(a)) {
+        pointer.link = a;
+        pointer.point = { x: e.clientX, y: e.clientY };
+      }
+    }, true);
+    document.addEventListener("focusin", (e) => {
+      var _a;
+      const target = e.target;
+      const a = target.closest && target.closest("a[href]");
+      const sup = target.closest && target.closest("sup.reference");
+      if (a && !a.closest(CARD_SELECTOR) && root4.contains(a)) {
+        pointer.link = a;
+        pointer.point = null;
+      }
+      if (sup && target.matches(":focus-visible")) {
+        (_a = jq()) == null ? void 0 : _a(sup).trigger("mouseenter");
+      }
+    });
+    document.addEventListener("focusout", (e) => {
+      var _a;
+      const target = e.target;
+      const sup = target.closest && target.closest("sup.reference");
+      const next = e.relatedTarget;
+      if (sup && !(next && next.closest && next.closest(".rt-tooltip"))) {
+        (_a = jq()) == null ? void 0 : _a(sup).trigger("mouseleave");
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") {
+        return;
+      }
+      watched.slice().forEach((card) => {
+        if (!isFading(card) && !card.classList.contains("wm-card-dismissed") && card.classList.contains("wm-card-margin")) {
+          card.classList.add("wm-card-dismissed");
+          leave(card);
         }
+      });
+    }, true);
+    window.addEventListener("resize", () => {
+      fitMarginFigures();
+      watched.forEach(handle);
+    });
+  }
 
+  // src/adapters/marginSticky.ts
+  function initMarginaliaCards(root4) {
+    let card = null;
+    let current = null;
+    let frame = 0;
+    function refText(sup) {
+      const a = sup.querySelector('a[href^="#"]');
+      const li = a && document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+      const text = li && li.querySelector(":scope > .reference-text, .reference-text");
+      return text ? { label: (a.textContent || "").trim(), node: text } : null;
+    }
+    function hide() {
+      if (current) {
+        current.classList.remove("wm-mg-active");
+      }
+      current = null;
+      cards.setStickyUp(false);
+      if (card) {
+        card.hidden = true;
+      }
+      cards.restoreFigures();
+    }
+    const view = {
+      markerRect: () => current && document.contains(current) ? toRect(current.getBoundingClientRect()) : null,
+      setWidth: (w) => setStyle(card, "width", w + "px"),
+      height: () => card.offsetHeight,
+      show: () => {
+        card.hidden = false;
+      },
+      moveTo: (left, top) => {
+        setStyle(card, "left", left + "px");
+        setStyle(card, "top", top + "px");
+      }
+    };
+    function place() {
+      frame = 0;
+      if (current && !cards.placeSticky(view)) {
+        hide();
+      }
+    }
+    function schedule() {
+      if (current && !frame) {
+        frame = window.requestAnimationFrame(place);
+      }
+    }
+    function show(sup) {
+      if (!isMarginalia() || window.innerWidth < MARGIN_CARD_MIN_WIDTH || sup === current) {
+        return;
+      }
+      const ref = refText(sup);
+      if (!ref) {
+        return;
+      }
+      if (!card) {
+        card = document.createElement("aside");
+        card.className = "wm-mg-card";
+        card.setAttribute("aria-label", "Source");
+        card.hidden = true;
+        document.body.appendChild(card);
+      }
+      if (current) {
+        current.classList.remove("wm-mg-active");
+      }
+      current = sup;
+      sup.classList.add("wm-mg-active");
+      cards.setStickyUp(true);
+      card.textContent = "";
+      const n = document.createElement("span");
+      const body = ref.node.cloneNode(true);
+      n.className = "wm-mg-n";
+      n.textContent = "Source " + ref.label;
+      body.querySelectorAll("[id]").forEach((el2) => el2.removeAttribute("id"));
+      card.appendChild(n);
+      card.appendChild(body);
+      card.scrollTop = 0;
+      place();
+    }
+    hooks.stickyHide = hide;
+    const pointAt = (e) => {
+      const t = e.target;
+      const sup = t.closest && t.closest("sup.reference");
+      if (sup && root4.contains(sup)) {
+        show(sup);
+      }
+    };
+    document.addEventListener("mouseover", pointAt);
+    document.addEventListener("focusin", pointAt);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && current) {
+        hide();
+      }
+    });
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+  }
+
+  // src/adapters/marginToggle.ts
+  var STORAGE_MARGINALIA = "wm-marginalia";
+  function setMarginalia(on) {
+    const button = document.getElementById("wm-marginalia-toggle");
+    document.documentElement.classList.toggle("wm-marginalia", on);
+    storageSet(STORAGE_MARGINALIA, on ? "1" : "0");
+    if (button) {
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    if (!on) {
+      hooks.stickyHide();
+      document.querySelectorAll(".wm-margin-shifted").forEach(unshift);
+    }
+  }
+  function initMarginaliaToggle() {
+    const watch = document.querySelector("#p-views .mw-watchlink, #ca-watch, #ca-unwatch");
+    const list2 = watch ? watch.parentElement : document.querySelector("#p-views .vector-menu-content-list");
+    if (!list2 || document.getElementById("wm-marginalia-toggle")) {
+      return;
+    }
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    item.className = "wm-marginalia-item mw-list-item";
+    button.id = "wm-marginalia-toggle";
+    button.type = "button";
+    button.textContent = "Marginalia";
+    button.title = "Show each citation you point at in the right margin, moving pictures out of its way";
+    item.appendChild(button);
+    list2.insertBefore(item, watch ? watch.nextSibling : null);
+    button.addEventListener("click", () => setMarginalia(!isMarginalia()));
+    setMarginalia(storageGet(STORAGE_MARGINALIA) === "1");
+  }
+
+  // src/adapters/outlineDomState.ts
+  var dom = { nav: null, handle: null };
+  var rootEl = () => document.documentElement;
+  var panelEl = () => document.querySelector(".vector-column-start");
+
+  // src/core/tocWidth.ts
+  var DEFAULT_TOC_REM = 14;
+  var MIN_TOC_PX = 140;
+  var MAX_TOC_PX = 440;
+  function validTocWidth(raw, remPx) {
+    const fallback = DEFAULT_TOC_REM + "rem";
+    const match = raw && /^\s*(\d+(?:\.\d+)?)rem\s*$/.exec(raw);
+    if (!match || !match[1]) {
+      return fallback;
+    }
+    const rem = parseFloat(match[1]);
+    const px = rem * remPx;
+    if (!isFinite(px) || px < MIN_TOC_PX || px > MAX_TOC_PX) {
+      return fallback;
+    }
+    return rem + "rem";
+  }
+
+  // src/core/outlinePanel.ts
+  var ROOMY_TOC_MIN_WIDTH = 850;
+  var OVERLAY_GAP_PX = 16;
+  var HOVER_OPEN_MS = 220;
+  var HOVER_CLOSE_MS = 380;
+  var MIN_TEXT_COLUMN_REM = 30;
+  var MIN_LABEL_ROOM_PX = 90;
+  var shouldUseRoomyToc = (viewportW) => viewportW >= ROOMY_TOC_MIN_WIDTH;
+  function gutterPx(viewportW, remPx) {
+    return viewportW - MIN_TEXT_COLUMN_REM * remPx - 8 - 2 * remPx;
+  }
+  function panelWidthPx(remValue, remPx) {
+    return (isFinite(remValue) ? remValue : DEFAULT_TOC_REM) * remPx;
+  }
+  var pinFits = (panelPx, gutter) => panelPx <= gutter;
+  function decidePin(input) {
+    if (input.resizing && input.wasPinned) {
+      return { pinned: true, fits: true };
+    }
+    return { pinned: input.pref && input.fits, fits: input.fits };
+  }
+  function labelRoom(contentLeft) {
+    return contentLeft === null ? 0 : contentLeft - 8 - 40 - OVERLAY_GAP_PX;
+  }
+  function showLabels(roomy, pinned, room) {
+    return roomy && !pinned && room >= MIN_LABEL_ROOM_PX;
+  }
+  function clampPanelWidth(px, pinned, gutter) {
+    const max = pinned ? Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, gutter)) : MAX_TOC_PX;
+    return Math.max(MIN_TOC_PX, Math.min(max, px));
+  }
+  var remString = (px, remPx) => (px / remPx).toFixed(2) + "rem";
+  function resizeKeyTarget(key, shift, currentPx, remPx) {
+    const step = shift ? 48 : 16;
+    switch (key) {
+      case "ArrowLeft":
+        return currentPx - step;
+      case "ArrowRight":
+        return currentPx + step;
+      case "Home":
+        return DEFAULT_TOC_REM * remPx;
+      case "End":
+        return MAX_TOC_PX;
+      default:
+        return null;
+    }
+  }
+  function needsOverlay(open, pinned, panelRight, contentLeft) {
+    return open && !pinned && contentLeft !== null && panelRight + OVERLAY_GAP_PX > contentLeft;
+  }
+  function tipTop(rectTop, rectHeight, innerHeight) {
+    return Math.max(56, Math.min(innerHeight - 40, rectTop + Math.min(rectHeight, 24) / 2 - 14));
+  }
+  function fragmentId(href) {
+    if (href.charAt(0) !== "#") {
+      return "";
+    }
+    try {
+      return decodeURIComponent(href.slice(1));
+    } catch (e) {
+      return href.slice(1);
+    }
+  }
+  function strictFragmentId(href) {
+    if (href.charAt(0) !== "#") {
+      return "";
+    }
+    try {
+      return decodeURIComponent(href.slice(1));
+    } catch (e) {
+      return "";
+    }
+  }
+  function lastReachedId(ids, reached) {
+    let id = null;
+    ids.forEach((candidate) => {
+      if (reached[candidate]) {
+        id = candidate;
+      }
+    });
+    return id;
+  }
+
+  // src/adapters/outlineHeadings.ts
+  function getHeadingId2(heading) {
+    if (heading.id) {
+      return heading.id;
+    }
+    const childWithId = heading.querySelector("[id]");
+    return childWithId ? childWithId.id : "";
+  }
+  function getHeadingLabel2(heading) {
+    const clone = heading.cloneNode(true);
+    clone.querySelectorAll(".mw-editsection, .wm-copy-heading-link").forEach((node) => node.remove());
+    return (clone.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  // src/adapters/outlineToc.ts
+  var FALLBACK_WAIT_MS = 700;
+  var getToc = () => document.getElementById("vector-toc");
+  function level1Items(toc) {
+    return Array.prototype.slice.call(toc.querySelectorAll("li.vector-toc-level-1"));
+  }
+  function tocLevel1Ids() {
+    const toc = getToc();
+    if (!toc || toc.querySelector(".wm-toc-group")) {
+      return [];
+    }
+    return level1Items(toc).map((li) => {
+      const link = li.querySelector("a.vector-toc-link");
+      return strictFragmentId(link ? link.getAttribute("href") || "" : "");
+    });
+  }
+  function markTocMeta(from) {
+    const toc = getToc();
+    if (!toc || toc.querySelector(".wm-toc-group")) {
+      return;
+    }
+    const items = level1Items(toc);
+    const first = items[from];
+    if (!first || !first.parentNode) {
+      return;
+    }
+    const group = document.createElement("li");
+    group.className = "wm-toc-group";
+    group.setAttribute("aria-hidden", "true");
+    first.parentNode.insertBefore(group, first);
+    for (let i = from; i < items.length; i++) {
+      items[i].classList.add("wm-toc-meta");
+    }
+  }
+  var tocObserver = null;
+  var tocFallbackOn = false;
+  var tocForeignChanges = 0;
+  var tocActiveId;
+  function expandActiveTocAncestors() {
+    const toc = getToc();
+    const active = toc && toc.querySelectorAll(".vector-toc-list-item-active");
+    if (!active || !active.length) {
+      return;
+    }
+    const leaf = active[active.length - 1];
+    let li = leaf.parentElement && leaf.parentElement.closest("li.vector-toc-list-item");
+    while (li) {
+      if (!li.classList.contains("vector-toc-list-item-expanded")) {
+        li.classList.add("vector-toc-list-item-expanded");
+        const toggle = li.querySelector(":scope > .vector-toc-toggle");
+        if (toggle) {
+          toggle.setAttribute("aria-expanded", "true");
+        }
+      }
+      li = li.parentElement && li.parentElement.closest("li.vector-toc-list-item");
+    }
+    if (tocObserver) {
+      tocObserver.takeRecords();
+    }
+  }
+  function centerActiveTocItem() {
+    const activeLink = document.querySelector(".vector-toc-list-item-active > .vector-toc-link");
+    if (!activeLink || typeof activeLink.scrollIntoView !== "function") {
+      return;
+    }
+    activeLink.scrollIntoView({ block: "nearest" });
+  }
+  function tocLinkFor(id) {
+    const links = document.querySelectorAll("#vector-toc a.vector-toc-link");
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i];
+      if (fragmentId(link.getAttribute("href") || "") === id) {
+        return link;
+      }
+    }
+    return null;
+  }
+  function markTocActive(id, isVisible) {
+    const toc = getToc();
+    const link = id ? tocLinkFor(id) : toc && toc.querySelector("a.vector-toc-link");
+    if (!toc) {
+      return;
+    }
+    toc.querySelectorAll(".vector-toc-list-item-active, .vector-toc-level-1-active").forEach((li) => {
+      li.classList.remove("vector-toc-list-item-active", "vector-toc-level-1-active");
+    });
+    const item = link && link.closest("li");
+    if (item) {
+      item.classList.add("vector-toc-list-item-active");
+      let top = item;
+      while (top.parentElement && top.parentElement.closest("li.vector-toc-list-item")) {
+        top = top.parentElement.closest("li.vector-toc-list-item");
+      }
+      top.classList.add("vector-toc-level-1-active");
+    }
+    expandActiveTocAncestors();
+    if (tocObserver) {
+      tocObserver.takeRecords();
+    }
+    if (isVisible()) {
+      centerActiveTocItem();
+    }
+  }
+  function watchSectionsForToc(isVisible) {
+    if (typeof IntersectionObserver === "undefined" || !getToc()) {
+      return;
+    }
+    const headings = [];
+    const reached = {};
+    let enableTimer = 0;
+    document.querySelectorAll(ARTICLE_SELECTOR + " h2, " + ARTICLE_SELECTOR + " h3, " + ARTICLE_SELECTOR + " h4").forEach((heading) => {
+      const id = getHeadingId2(heading);
+      if (id && tocLinkFor(id)) {
+        headings.push({ id, el: heading });
+      }
+    });
+    if (!headings.length) {
+      return;
+    }
+    const ids = headings.map((h) => h.id);
+    function evaluate() {
+      const id = lastReachedId(ids, reached);
+      if (id === tocActiveId) {
+        return;
+      }
+      tocActiveId = id;
+      if (tocFallbackOn) {
+        markTocActive(id, isVisible);
+        return;
+      }
+      if (!enableTimer) {
+        tocForeignChanges = 0;
+        enableTimer = window.setTimeout(() => {
+          enableTimer = 0;
+          if (!tocForeignChanges) {
+            tocFallbackOn = true;
+            markTocActive(tocActiveId === void 0 ? null : tocActiveId, isVisible);
+          }
+        }, FALLBACK_WAIT_MS);
+      }
+    }
+    const byElement = /* @__PURE__ */ new Map();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const bounds = entry.rootBounds;
+        const line = bounds ? bounds.bottom : window.innerHeight * 0.3;
+        const id = byElement.get(entry.target);
+        reached[id] = entry.boundingClientRect.top < line;
+      });
+      evaluate();
+    }, { rootMargin: "1000000px 0px -70% 0px", threshold: [0, 1] });
+    headings.forEach((h) => {
+      byElement.set(h.el, h.id);
+      io.observe(h.el);
+    });
+  }
+  function improveTocTracking(isVisible) {
+    const toc = getToc();
+    if (!toc || typeof MutationObserver === "undefined") {
+      return;
+    }
+    let scheduled = false;
+    tocObserver = new MutationObserver(() => {
+      tocForeignChanges++;
+      if (tocFallbackOn) {
+        tocFallbackOn = false;
+      }
+      if (scheduled) {
+        return;
+      }
+      scheduled = true;
+      window.requestAnimationFrame(() => {
         expandActiveTocAncestors();
-
-        // Our own writes are not evidence that MediaWiki tracks the scroll
-        if (tocObserver) {
-            tocObserver.takeRecords();
+        if (isVisible()) {
+          centerActiveTocItem();
         }
+        scheduled = false;
+      });
+    });
+    tocObserver.observe(toc, { attributes: true, attributeFilter: ["class"], subtree: true });
+    watchSectionsForToc(isVisible);
+  }
 
-        if (outlineVisible()) {
-            centerActiveTocItem();
+  // src/adapters/outlinePanelDom.ts
+  var root = rootEl;
+  function createPanelDom() {
+    return {
+      /* ── panel ────────────────────────────────────────────────────── */
+      panelPresent: () => !!panelEl(),
+      hasHandle: () => !!dom.handle,
+      focusInsideOutline() {
+        const panel = panelEl();
+        const active = document.activeElement;
+        return !!active && (!!panel && panel.contains(active) || !!dom.nav && dom.nav.contains(active));
+      },
+      blurActive() {
+        const active = document.activeElement;
+        if (active && active.blur) {
+          active.blur();
         }
-    }
-
-    function watchSectionsForToc() {
-        if (typeof IntersectionObserver === 'undefined' || !document.getElementById('vector-toc')) {
-            return;
+      },
+      focusOutlinePanel() {
+        const target = document.querySelector("#vector-toc .vector-toc-list-item-active > .vector-toc-link") || document.querySelector("#vector-toc .vector-toc-link");
+        if (target) {
+          target.focus({ preventScroll: true });
         }
-
-        var headings = [];
-        var reached = {};
-        var enableTimer = 0;
-
-        Array.prototype.forEach.call(document.querySelectorAll(ARTICLE_SELECTOR + ' h2, ' + ARTICLE_SELECTOR + ' h3, ' + ARTICLE_SELECTOR + ' h4'), function (heading) {
-            var id = getHeadingId(heading);
-
-            if (id && tocLinkFor(id)) {
-                headings.push({ id: id, el: heading });
-            }
+      },
+      centerActiveItem: centerActiveTocItem,
+      focusHandle() {
+        if (dom.handle) {
+          dom.handle.focus();
+        }
+      },
+      setOpenState(open) {
+        root().classList.toggle("wm-outline-open", open);
+        if (dom.handle) {
+          dom.handle.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+      },
+      wireBackdrop(handlers) {
+        if (document.getElementById("wm-toc-backdrop")) {
+          return;
+        }
+        const backdrop = document.createElement("div");
+        backdrop.id = "wm-toc-backdrop";
+        backdrop.setAttribute("aria-hidden", "true");
+        backdrop.addEventListener("click", () => handlers.closeBackdrop());
+        document.body.appendChild(backdrop);
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !event.defaultPrevented && handlers.escape()) {
+            event.preventDefault();
+          }
         });
-
-        if (!headings.length) {
-            return;
-        }
-
-        function currentId() {
-            var id = null;
-
-            headings.forEach(function (h) {
-                if (reached[h.id]) {
-                    id = h.id;
-                }
-            });
-
-            return id;
-        }
-
-        function evaluate() {
-            var id = currentId();
-
-            if (id === tocActiveId) {
-                return;
-            }
-
-            tocActiveId = id;
-
-            if (tocFallbackOn) {
-                markTocActive(id);
-                return;
-            }
-
-            if (!enableTimer) {
-                // Count only what MediaWiki does from here on, not its setup at load
-                tocForeignChanges = 0;
-                enableTimer = window.setTimeout(function () {
-                    enableTimer = 0;
-
-                    if (!tocForeignChanges) {
-                        tocFallbackOn = true;
-                        markTocActive(tocActiveId);
-                    }
-                }, FALLBACK_WAIT_MS);
-            }
-        }
-
-        var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                var bounds = entry.rootBounds;
-                var line = bounds ? bounds.bottom : window.innerHeight * 0.3;
-                var id = entry.target.__wmId;
-
-                // The root reaches far above the viewport, so a heading is "intersecting" from the
-                // moment it comes up into the top 30% and stays so after it scrolls away; a jump
-                // across several headings therefore still reports each of them.
-                // Reached = its top is above the lower edge of that band
-                reached[id] = entry.boundingClientRect.top < line;
-            });
-
-            evaluate();
-        }, { rootMargin: '1000000px 0px -70% 0px', threshold: [0, 1] });
-
-        headings.forEach(function (h) {
-            h.el.__wmId = h.id;
-            io.observe(h.el);
+        document.addEventListener("pointerdown", (event) => {
+          const panel2 = panelEl();
+          const target = event.target;
+          if (!(panel2 && panel2.contains(target)) && !(dom.nav && dom.nav.contains(target))) {
+            handlers.pointerOutside();
+          }
         });
-    }
-
-    function improveTocTracking() {
-        var toc = document.getElementById('vector-toc');
-
-        if (!toc || typeof MutationObserver === 'undefined') {
-            return;
+        const panel = panelEl();
+        if (panel) {
+          panel.addEventListener("mouseenter", () => handlers.panelEnter());
+          panel.addEventListener("mouseleave", () => handlers.panelLeave());
+          panel.addEventListener("focusout", () => handlers.panelFocusOut());
+          panel.addEventListener("click", (event) => {
+            const target = event.target;
+            if (target && target.closest && target.closest("a.vector-toc-link")) {
+              handlers.panelLinkClick();
+            }
+          });
         }
-
-        var scheduled = false;
-
-        tocObserver = new MutationObserver(function () {
-            // Anything reaching here was not written by us (we flush our own records)
-            tocForeignChanges++;
-
-            if (tocFallbackOn) {
-                // MediaWiki is tracking after all: step aside
-                tocFallbackOn = false;
-            }
-
-            if (scheduled) {
-                return;
-            }
-
-            scheduled = true;
-            window.requestAnimationFrame(function () {
-                expandActiveTocAncestors();
-
-                if (outlineVisible()) {
-                    centerActiveTocItem();
-                }
-
-                scheduled = false;
-            });
-        });
-
-        tocObserver.observe(toc, {
-            attributes: true,
-            attributeFilter: ['class'],
-            subtree: true
-        });
-
-        watchSectionsForToc();
-    }
-
-    /* ── Panel drag-to-resize ───────────────────────────────────────────────── */
-
-    function createTocResizeHandle() {
-        var panel = panelEl();
-
-        if (!panel || document.getElementById('wm-toc-resizer')) {
-            return;
+      },
+      panelRect() {
+        const panel = panelEl();
+        if (!panel) {
+          return null;
         }
-
-        var handle = document.createElement('div');
-        handle.id = 'wm-toc-resizer';
-        handle.setAttribute('role', 'separator');
-        handle.setAttribute('aria-orientation', 'vertical');
-        handle.setAttribute('aria-label', 'Resize contents');
-        handle.setAttribute('aria-valuemin', String(MIN_TOC_PX));
-        handle.setAttribute('aria-valuemax', String(MAX_TOC_PX));
-        handle.setAttribute('aria-valuenow', String(Math.round(DEFAULT_TOC_REM * getRem())));
-        handle.setAttribute('tabindex', '0');
-        panel.appendChild(handle);
-
-        function currentPx() {
-            return panel.getBoundingClientRect().width || DEFAULT_TOC_REM * getRem();
+        const rect = panel.getBoundingClientRect();
+        return { right: rect.right, width: rect.width };
+      },
+      setPinClasses(pinned, fits) {
+        root().classList.toggle("wm-outline-pinned", pinned);
+        root().classList.toggle("wm-pin-fits", fits);
+      },
+      clearPinClasses() {
+        root().classList.remove("wm-toc-overlay", "wm-outline-pinned", "wm-pin-fits");
+      },
+      setOverlay(on) {
+        root().classList.toggle("wm-toc-overlay", on);
+      },
+      setResizerValue(px) {
+        const resizer = document.getElementById("wm-toc-resizer");
+        if (resizer) {
+          resizer.setAttribute("aria-valuenow", String(px));
         }
-
-        function setWidthPx(px, persist) {
-            // A pinned panel can't grow into the text
-            var max = outlinePinned ? Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, gutterPx())) : MAX_TOC_PX;
-            var clamped = Math.max(MIN_TOC_PX, Math.min(max, px));
-
-            applyTocWidth((clamped / getRem()).toFixed(2) + 'rem');
-            positionTocElements();
-
-            if (persist) {
-                storageSet(STORAGE_TOC_W, document.documentElement.style.getPropertyValue('--wm-toc-width').trim());
-            }
-        }
-
-        handle.addEventListener('keydown', function (e) {
-            var step = e.shiftKey ? 48 : 16;
-
-            if (e.key === 'ArrowLeft') {
-                setWidthPx(currentPx() - step, true);
-            } else if (e.key === 'ArrowRight') {
-                setWidthPx(currentPx() + step, true);
-            } else if (e.key === 'Home') {
-                setWidthPx(DEFAULT_TOC_REM * getRem(), true);
-            } else if (e.key === 'End') {
-                setWidthPx(MAX_TOC_PX, true);
-            } else {
-                return;
-            }
-
-            e.preventDefault();
-            e.stopPropagation();
-        });
-
-        handle.addEventListener('dblclick', function () {
-            setWidthPx(DEFAULT_TOC_REM * getRem(), true);
-        });
-
-        handle.addEventListener('pointerdown', function (e) {
-            if (e.button !== 0 || !e.isPrimary) {
-                return;
-            }
-
-            e.preventDefault();
-
-            var pointerId = e.pointerId;
-            var startX = e.clientX;
-            var startPx = currentPx();
-
-            try {
-                handle.setPointerCapture(pointerId);
-            } catch (err) {
-                /* capture unsupported — events still arrive while over the handle */
-            }
-
-            outlineResizing = true;
-            document.documentElement.classList.add('wm-toc-resizing');
-
-            function onMove(ev) {
-                if (ev.pointerId !== pointerId) {
-                    return;
-                }
-
-                setWidthPx(startPx + (ev.clientX - startX), false);
-            }
-
-            function onEnd(ev) {
-                if (ev.pointerId !== pointerId) {
-                    return;
-                }
-
-                // Detach first so a storage failure can never leave the drag stuck.
-                handle.removeEventListener('pointermove', onMove);
-                handle.removeEventListener('pointerup', onEnd);
-                handle.removeEventListener('pointercancel', onEnd);
-                outlineResizing = false;
-                document.documentElement.classList.remove('wm-toc-resizing');
-
-                try {
-                    handle.releasePointerCapture(pointerId);
-                } catch (err) {
-                    /* already released */
-                }
-
-                var val = document.documentElement.style.getPropertyValue('--wm-toc-width').trim();
-                if (val) {
-                    storageSet(STORAGE_TOC_W, val);
-                }
-            }
-
-            handle.addEventListener('pointermove', onMove);
-            handle.addEventListener('pointerup', onEnd);
-            handle.addEventListener('pointercancel', onEnd);
-        });
-    }
-
-    function panelWidthPx() {
-        var rem = parseFloat(document.documentElement.style.getPropertyValue('--wm-toc-width'));
-
-        return (isFinite(rem) ? rem : DEFAULT_TOC_REM) * getRem();
-    }
-
-    // How wide a pinned panel may be: the window minus the least text column worth
-    // reading (30rem) and the panel's margins. The text column makes room for it.
-    function gutterPx() {
-        return getViewportWidth() - 30 * getRem() - 8 - 2 * getRem();
-    }
-
-    function pinFits() {
-        return panelWidthPx() <= gutterPx();
-    }
-
-    function outlineVisible() {
-        return outlineOpen || outlinePinned;
-    }
-
-    function updatePinButton() {
-        var button = document.getElementById('wm-toc-pin');
-
+      },
+      setResizingClass(on) {
+        root().classList.toggle("wm-toc-resizing", on);
+      },
+      updatePinButton(pinned) {
+        const button = document.getElementById("wm-toc-pin");
         if (!button) {
-            return;
+          return;
         }
+        button.setAttribute("aria-pressed", pinned ? "true" : "false");
+        button.textContent = pinned ? "\u2039" : "\u203A";
+        button.title = pinned ? "Unpin the contents (collapse to the rail)" : "Pin the contents beside the text";
+        button.setAttribute("aria-label", button.title);
+      }
+    };
+  }
 
-        button.setAttribute('aria-pressed', outlinePinned ? 'true' : 'false');
-        button.textContent = outlinePinned ? '‹' : '›';
-        button.title = outlinePinned ? 'Unpin the contents (collapse to the rail)' : 'Pin the contents beside the text';
-        button.setAttribute('aria-label', button.title);
-        updateHandleLabel();
+  // src/adapters/outlineRailDom.ts
+  var root2 = rootEl;
+  var round1 = (n) => Math.round(n * 10) / 10 + "px";
+  function createRailDom() {
+    let sectionEls = [];
+    let wrapEls = [];
+    let subEls = [];
+    let subWrapEls = [];
+    let secRail = [];
+    let subRail = [];
+    let groupEl = null;
+    let ticks = null;
+    let tip = null;
+    const refOf = /* @__PURE__ */ new Map();
+    const lastPct = /* @__PURE__ */ new Map();
+    const railOf = (ref) => {
+      if (ref.sub === null) {
+        return secRail[ref.section];
+      }
+      const subs = subRail[ref.section];
+      return subs ? subs[ref.sub] : void 0;
+    };
+    const headingOf = (ref) => {
+      if (ref.sub === null) {
+        return sectionEls[ref.section];
+      }
+      const subs = subEls[ref.section];
+      return subs ? subs[ref.sub] : void 0;
+    };
+    const absTop = (el2) => el2.getBoundingClientRect().top + window.scrollY;
+    function tickRef(event) {
+      const target = event.target;
+      const el2 = target && target.closest ? target.closest(".wm-tick, .wm-tick-label") : null;
+      return el2 && refOf.get(el2) || null;
     }
-
-    function setPinned(pin) {
-        outlinePinPref = pin;
-        storageSet(STORAGE_TOC_PIN, pin ? '1' : '0');
-        positionTocElements();
-        fitMarginFigures();
-
-        if (!pin && outline.handle) {
-            outline.handle.focus();
-        }
-    }
-
-    function createPinButton() {
-        var header = document.querySelector('#vector-toc .vector-pinnable-header');
-
-        if (!header || document.getElementById('wm-toc-pin')) {
+    return {
+      alreadyBuilt: () => !!document.getElementById("wm-outline"),
+      // Level-2 headings define the sections; section 0 is everything above the first.
+      collect(articleRoot) {
+        const base = articleRoot;
+        const title = document.querySelector("#firstHeading");
+        const seeds = [{ id: "", label: "Top", subs: [] }];
+        sectionEls = [title || base];
+        wrapEls = [title || base];
+        subEls = [[]];
+        subWrapEls = [[]];
+        let last = 0;
+        base.querySelectorAll("h2, h3").forEach((heading) => {
+          const id = getHeadingId2(heading);
+          const label = getHeadingLabel2(heading);
+          if (!id || !label) {
             return;
-        }
-
-        var button = document.createElement('button');
-
-        button.id = 'wm-toc-pin';
-        button.type = 'button';
-        button.addEventListener('click', function () {
-            setPinned(!outlinePinned);
+          }
+          const wrap = heading.closest(".mw-heading") || heading;
+          if (heading.tagName === "H2") {
+            seeds.push({ id, label, subs: [] });
+            sectionEls.push(heading);
+            wrapEls.push(wrap);
+            subEls.push([]);
+            subWrapEls.push([]);
+            last = seeds.length - 1;
+          } else if (last) {
+            seeds[last].subs.push({ id, label });
+            subEls[last].push(heading);
+            subWrapEls[last].push(wrap);
+          }
         });
-        header.appendChild(button);
-        updatePinButton();
-    }
+        return seeds;
+      },
+      mount(seeds, metaFrom, handlers) {
+        dom.nav = document.createElement("nav");
+        dom.handle = document.createElement("button");
+        ticks = document.createElement("div");
+        tip = document.createElement("div");
+        secRail = [];
+        subRail = [];
+        dom.nav.id = "wm-outline";
+        dom.nav.setAttribute("aria-label", "Contents");
+        dom.handle.type = "button";
+        dom.handle.className = "wm-outline-handle";
+        dom.handle.setAttribute("aria-expanded", "false");
+        dom.handle.setAttribute("aria-haspopup", "true");
+        if (document.getElementById("vector-toc")) {
+          dom.handle.setAttribute("aria-controls", "vector-toc");
+        }
+        ticks.className = "wm-ticks";
+        ticks.setAttribute("aria-hidden", "true");
+        tip.id = "wm-outline-tip";
+        tip.setAttribute("aria-hidden", "true");
+        seeds.forEach((seed, index) => {
+          const isMeta = metaFrom > 0 && index >= metaFrom;
+          const tick = document.createElement("div");
+          const label = document.createElement("div");
+          tick.className = "wm-tick";
+          tick.dataset.index = String(index);
+          tick.classList.toggle("is-meta", isMeta);
+          tick.classList.toggle("is-meta-start", index === metaFrom);
+          ticks.appendChild(tick);
+          label.className = "wm-tick-label";
+          label.dataset.index = String(index);
+          label.textContent = seed.label;
+          label.classList.toggle("is-meta", isMeta);
+          ticks.appendChild(label);
+          secRail[index] = { tick, label };
+          refOf.set(tick, { section: index, sub: null });
+          refOf.set(label, { section: index, sub: null });
+          subRail[index] = [];
+          if (!isMeta) {
+            seed.subs.forEach((sub, k) => {
+              const subTick = document.createElement("div");
+              const subLabel = document.createElement("div");
+              subTick.className = "wm-tick wm-sub wm-sub-hidden";
+              subLabel.className = "wm-tick-label wm-sub wm-sub-hidden";
+              subLabel.textContent = sub.label;
+              ticks.appendChild(subTick);
+              ticks.appendChild(subLabel);
+              subRail[index][k] = { tick: subTick, label: subLabel };
+              refOf.set(subTick, { section: index, sub: k });
+              refOf.set(subLabel, { section: index, sub: k });
+            });
+          }
+          if (index === metaFrom) {
+            groupEl = document.createElement("div");
+            groupEl.className = "wm-tick-group";
+            ticks.appendChild(groupEl);
+          }
+        });
+        dom.nav.appendChild(dom.handle);
+        dom.nav.appendChild(ticks);
+        document.body.appendChild(dom.nav);
+        document.body.appendChild(tip);
+        ticks.addEventListener("mouseover", (event) => {
+          const target = event.target;
+          handlers.tickOver(tickRef(event), !!target && !!target.closest && !!target.closest(".wm-tick-group"));
+        });
+        ticks.addEventListener("mouseleave", () => handlers.tickLeave());
+        ticks.addEventListener("click", (event) => {
+          const ref = tickRef(event);
+          if (ref) {
+            handlers.tickClick(ref);
+          }
+        });
+        dom.handle.addEventListener("focus", () => handlers.handleFocus());
+        dom.handle.addEventListener("blur", () => handlers.handleBlur());
+        dom.handle.addEventListener("click", () => handlers.handleClick());
+        dom.handle.addEventListener("mouseenter", () => handlers.handleEnter());
+        dom.handle.addEventListener("mouseleave", () => handlers.handleLeave());
+        window.addEventListener("resize", () => handlers.remeasure());
+        window.addEventListener("load", () => handlers.remeasure());
+        document.addEventListener("load", () => handlers.remeasure(), true);
+        if (typeof ResizeObserver !== "undefined") {
+          new ResizeObserver(() => handlers.remeasure()).observe(document.body);
+        }
+        let tickScheduled = false;
+        window.addEventListener("scroll", () => {
+          if (tickScheduled) {
+            return;
+          }
+          tickScheduled = true;
+          window.requestAnimationFrame(() => {
+            tickScheduled = false;
+            handlers.scrolled();
+          });
+        }, { passive: true });
+      },
+      measurePage() {
+        const content = document.getElementById("mw-content-text");
+        const total = content ? content.getBoundingClientRect().bottom + window.scrollY : document.documentElement.scrollHeight;
+        return {
+          tops: wrapEls.map((el2, i) => i === 0 ? 0 : absTop(el2)),
+          subTops: subWrapEls.map((els) => els.map(absTop)),
+          total
+        };
+      },
+      measureRail() {
+        const first = secRail[0];
+        return {
+          height: ticks ? ticks.clientHeight : 0,
+          lineH: first && parseFloat(getComputedStyle(first.label).lineHeight) || 16,
+          labelHeights: secRail.map((r) => r ? r.label.offsetHeight : 0)
+        };
+      },
+      viewport: () => ({
+        scrollY: window.scrollY,
+        height: window.innerHeight,
+        scrollHeight: document.documentElement.scrollHeight
+      }),
+      contentLeft() {
+        const content = document.querySelector(".mw-content-container");
+        return content ? content.getBoundingClientRect().left : null;
+      },
+      /* ── rail ─────────────────────────────────────────────────────── */
+      setLabelsOn(on, roomPx) {
+        root2().classList.toggle("wm-labels-on", on);
+        if (on) {
+          root2().style.setProperty("--wm-label-w", roomPx + "px");
+        }
+      },
+      applyRail(layout) {
+        secRail.forEach((_, i) => {
+          (subRail[i] || []).forEach((r) => {
+            if (r) {
+              r.tick.classList.add("wm-sub-hidden");
+              r.label.classList.add("wm-sub-hidden");
+            }
+          });
+        });
+        layout.nodes.forEach((node) => {
+          const els = railOf({ section: node.section, sub: node.sub });
+          if (!els) {
+            return;
+          }
+          if (node.lines !== void 0) {
+            if (node.sub !== null) {
+              els.tick.classList.remove("wm-sub-hidden");
+              els.label.classList.remove("wm-sub-hidden");
+            }
+            els.tick.style.top = round1(node.top);
+            els.tick.style.height = round1(node.h);
+            els.label.classList.toggle("wm-dropped", !node.labeled);
+            els.label.style.top = Math.round(node.top) + "px";
+            els.label.style.setProperty("--wm-lines", String(node.lines));
+          } else {
+            els.tick.style.top = Math.round(node.top) + "px";
+            els.tick.style.height = node.h + "px";
+            els.label.style.top = Math.round(node.top) + "px";
+            els.label.classList.remove("wm-dropped");
+          }
+        });
+        if (layout.groupTop !== null && groupEl) {
+          groupEl.style.top = Math.round(layout.groupTop) + "px";
+        }
+      },
+      applyTicks(states, force) {
+        states.forEach((state) => {
+          const els = railOf(state.ref);
+          if (!els) {
+            return;
+          }
+          if (force || lastPct.get(els.tick) !== state.pct) {
+            lastPct.set(els.tick, state.pct);
+            els.tick.style.setProperty("--p", state.pct);
+          }
+          els.tick.classList.toggle("is-current", state.current);
+          els.label.classList.toggle("is-current", state.current);
+        });
+      },
+      setHandleLabel(label, pinHint) {
+        if (!dom.handle) {
+          return;
+        }
+        dom.handle.setAttribute("aria-label", "Contents. Now reading: " + label);
+        dom.handle.title = "Contents (t) \xB7 " + label + (pinHint ? " \xB7 click to pin the contents beside the text" : "");
+      },
+      showTip(text, top) {
+        if (!tip) {
+          return false;
+        }
+        tip.textContent = text;
+        tip.style.display = "block";
+        tip.style.top = top + "px";
+        return true;
+      },
+      tickRect(ref) {
+        const els = railOf(ref);
+        if (!els) {
+          return null;
+        }
+        const rect = els.tick.getBoundingClientRect();
+        return { top: rect.top, height: rect.height };
+      },
+      hideTip() {
+        if (tip) {
+          tip.style.display = "none";
+        }
+      },
+      /* ── navigation ───────────────────────────────────────────────── */
+      scrollToY(top) {
+        window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      },
+      replaceHash(id) {
+        try {
+          history.replaceState(null, "", id === null ? window.location.pathname + window.location.search : "#" + encodeURIComponent(id));
+        } catch (e) {
+        }
+      },
+      focusHeading(ref) {
+        const el2 = headingOf(ref);
+        if (el2 && el2.focus) {
+          if (!el2.hasAttribute("tabindex")) {
+            el2.setAttribute("tabindex", "-1");
+          }
+          el2.focus({ preventScroll: true });
+        }
+      }
+    };
+  }
 
+  // src/adapters/outlineResizeDom.ts
+  function createResizeDom(updatePinButton) {
+    return {
+      removeResizer() {
+        const stale = document.getElementById("wm-toc-resizer");
+        if (stale) {
+          stale.remove();
+        }
+      },
+      createResizer(handlers) {
+        const panel = panelEl();
+        if (!panel || document.getElementById("wm-toc-resizer")) {
+          return;
+        }
+        const grip = document.createElement("div");
+        grip.id = "wm-toc-resizer";
+        grip.setAttribute("role", "separator");
+        grip.setAttribute("aria-orientation", "vertical");
+        grip.setAttribute("aria-label", "Resize contents");
+        grip.setAttribute("aria-valuemin", String(MIN_TOC_PX));
+        grip.setAttribute("aria-valuemax", String(MAX_TOC_PX));
+        grip.setAttribute("aria-valuenow", String(Math.round(DEFAULT_TOC_REM * getRem())));
+        grip.setAttribute("tabindex", "0");
+        panel.appendChild(grip);
+        const currentPx = () => panel.getBoundingClientRect().width || DEFAULT_TOC_REM * getRem();
+        grip.addEventListener("keydown", (e) => {
+          const target = resizeKeyTarget(e.key, e.shiftKey, currentPx(), getRem());
+          if (target === null) {
+            return;
+          }
+          handlers.setWidthPx(target, true);
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        grip.addEventListener("dblclick", () => {
+          handlers.setWidthPx(DEFAULT_TOC_REM * getRem(), true);
+        });
+        grip.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || !e.isPrimary) {
+            return;
+          }
+          e.preventDefault();
+          const pointerId = e.pointerId;
+          const startX = e.clientX;
+          const startPx = currentPx();
+          try {
+            grip.setPointerCapture(pointerId);
+          } catch (e2) {
+          }
+          handlers.dragStart();
+          const onMove = (ev) => {
+            if (ev.pointerId !== pointerId) {
+              return;
+            }
+            handlers.setWidthPx(startPx + (ev.clientX - startX), false);
+          };
+          const onEnd = (ev) => {
+            if (ev.pointerId !== pointerId) {
+              return;
+            }
+            grip.removeEventListener("pointermove", onMove);
+            grip.removeEventListener("pointerup", onEnd);
+            grip.removeEventListener("pointercancel", onEnd);
+            try {
+              grip.releasePointerCapture(pointerId);
+            } catch (e2) {
+            }
+            handlers.dragEnd();
+          };
+          grip.addEventListener("pointermove", onMove);
+          grip.addEventListener("pointerup", onEnd);
+          grip.addEventListener("pointercancel", onEnd);
+        });
+      },
+      createPinButton(handlers) {
+        const header = document.querySelector("#vector-toc .vector-pinnable-header");
+        if (!header || document.getElementById("wm-toc-pin")) {
+          return;
+        }
+        const button = document.createElement("button");
+        button.id = "wm-toc-pin";
+        button.type = "button";
+        button.addEventListener("click", () => handlers.pinClicked());
+        header.appendChild(button);
+        updatePinButton(false);
+      }
+    };
+  }
+
+  // src/adapters/outlineVectorDom.ts
+  var root3 = rootEl;
+  function createVectorDom() {
+    return {
+      hasVectorToc: () => !!document.getElementById("vector-toc"),
+      placeVectorToc(roomy) {
+        const toc = document.getElementById("vector-toc");
+        const pinnedContainer = document.getElementById("vector-toc-pinned-container");
+        const unpinnedContainer = document.getElementById("vector-page-titlebar-toc-unpinned-container") || document.getElementById("vector-toc-unpinned-container");
+        const target = roomy ? pinnedContainer : unpinnedContainer;
+        root3().classList.toggle("wm-roomy-vector-toc", roomy);
+        if (toc && target && !target.contains(toc)) {
+          target.appendChild(toc);
+        }
+      },
+      hasTocWidth: () => !!root3().style.getPropertyValue("--wm-toc-width"),
+      tocWidthVar: () => root3().style.getPropertyValue("--wm-toc-width").trim(),
+      applyTocWidth: (rem) => root3().style.setProperty("--wm-toc-width", rem),
+      tocLevel1Ids,
+      markTocMeta,
+      watchToc: improveTocTracking,
+      onViewportResize(callback, visual) {
+        window.addEventListener("resize", callback);
+        if (visual && window.visualViewport) {
+          window.visualViewport.addEventListener("resize", callback);
+        }
+      },
+      /* ── environment ──────────────────────────────────────────────── */
+      viewportWidth: getViewportWidth,
+      rem: getRem,
+      storageGet,
+      storageSet,
+      after: (ms, callback) => window.setTimeout(callback, ms),
+      cancel: (timer) => window.clearTimeout(timer),
+      frame: (callback) => {
+        window.requestAnimationFrame(callback);
+      }
+    };
+  }
+
+  // src/adapters/outlineDom.ts
+  function createOutlinePort() {
+    const panel = createPanelDom();
+    return __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, createRailDom()), panel), createResizeDom(panel.updatePinButton)), createVectorDom());
+  }
+
+  // src/core/readingTime.ts
+  function readingMinutes(text) {
+    const matches = text.match(/\b[\w'-]+\b/g);
+    const words = matches ? matches.length : 0;
+    return words < 250 ? 0 : Math.max(1, Math.round(words / 230));
+  }
+
+  // src/adapters/readingTime.ts
+  var EXCLUDED_TEXT_SELECTOR = [
+    "table",
+    "figure",
+    ".infobox",
+    ".navbox",
+    ".vertical-navbox",
+    ".metadata",
+    ".noprint",
+    ".reflist",
+    ".references",
+    ".reference",
+    ".mw-editsection",
+    ".catlinks"
+  ].join(",");
+  function getArticleText(root4) {
+    return Array.from(root4.querySelectorAll("p, li")).filter((node) => !node.closest(EXCLUDED_TEXT_SELECTOR)).map((node) => node.textContent || "").join(" ");
+  }
+  function initReadingTime(root4) {
+    const minutes = readingMinutes(getArticleText(root4));
+    if (!minutes || document.getElementById("wm-reading-time")) {
+      return minutes;
+    }
+    const byline = document.querySelector("#siteSub");
+    const readingTime = document.createElement("span");
+    readingTime.id = "wm-reading-time";
+    readingTime.textContent = minutes + " min read";
+    if (byline) {
+      byline.appendChild(document.createTextNode(" \xB7 "));
+      byline.appendChild(readingTime);
+      return minutes;
+    }
+    const heading = document.querySelector("#firstHeading");
+    if (heading) {
+      readingTime.style.display = "block";
+      heading.insertAdjacentElement("afterend", readingTime);
+    }
+    return minutes;
+  }
+
+  // src/core/references.ts
+  var REF_ID_LINKS = [
+    [/(^|\.)doi\.org$/, "doi"],
+    [/(^|\.)jstor\.org$/, "JSTOR"],
+    [/(^|\.)(pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov|europepmc\.org)$/, "PubMed"],
+    [/(^|\.)arxiv\.org$/, "arXiv"],
+    [/(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|webcitation\.org)$/, "archive"]
+  ];
+  function parseCoins(raw) {
+    const data = {};
+    raw.split("&").forEach((pair) => {
+      const i = pair.indexOf("=");
+      if (i < 1) {
+        return;
+      }
+      let key;
+      let value;
+      try {
+        key = decodeURIComponent(pair.slice(0, i).replace(/\+/g, " "));
+        value = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, " ")).trim();
+      } catch (e) {
+        return;
+      }
+      if (value) {
+        (data[key] = data[key] || []).push(value);
+      }
+    });
+    return data;
+  }
+  function coinsFirst(data, keys) {
+    var _a;
+    for (const key of keys) {
+      const values = data[key];
+      if (values) {
+        return (_a = values[0]) != null ? _a : "";
+      }
+    }
+    return "";
+  }
+  function joinAuthors(names) {
+    if (names.length > 3) {
+      return names[0] + " et al.";
+    }
+    if (names.length > 1) {
+      return names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
+    }
+    return names[0] || "";
+  }
+  function refAuthors(data) {
+    let names = (data["rft.aulast"] || []).slice(0, 1).concat((data["rft.au"] || []).map((name) => {
+      var _a;
+      return ((_a = name.split(",")[0]) != null ? _a : "").trim();
+    })).filter((name, i, all) => name && all.indexOf(name) === i);
+    if (!names.length) {
+      names = (data["rft.inst"] || []).slice(0, 1);
+    }
+    return joinAuthors(names);
+  }
+  function refUrl(data, firstExternalHref) {
+    var _a;
+    const ids = data["rft_id"] || [];
+    const urls = ids.filter((id) => /^https?:\/\//i.test(id));
+    const doi = ids.filter((id) => /^info:doi\//i.test(id))[0];
+    if (urls.length) {
+      return (_a = urls[0]) != null ? _a : "";
+    }
+    if (doi) {
+      return "https://doi.org/" + doi.slice(9);
+    }
+    return firstExternalHref;
+  }
+  function refHost(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch (e) {
+      return "";
+    }
+  }
+  function refIdLabel(href) {
+    const host = refHost(href);
+    for (const [re, label] of REF_ID_LINKS) {
+      if (re.test(host)) {
+        return label;
+      }
+    }
+    return "";
+  }
+  function refChips(hrefs, titleUrl) {
+    const seen = {};
+    const chips = [];
+    hrefs.forEach((href) => {
+      if (href === titleUrl) {
+        return;
+      }
+      const label = refIdLabel(href);
+      if (!label || seen[label]) {
+        return;
+      }
+      seen[label] = true;
+      chips.push({ href, label });
+    });
+    return chips;
+  }
+  function refTranslation(foreign, textContent, title) {
+    const full = textContent.replace(/\s+/g, " ");
+    const at = full.indexOf(title);
+    const rest = at < 0 ? full : full.slice(at + title.length);
+    const trans = foreign ? (/^[\s"”’']*\[([^\]]{3,})\]/.exec(rest) || [])[1] : "";
+    const lang = foreign ? (/\(in ([A-Z][^()]{1,60})\)/.exec(rest) || [])[1] : "";
+    const parts = [];
+    if (trans) {
+      parts.push(trans.trim());
+    }
+    if (lang) {
+      parts.push(lang);
+    }
+    if (!parts.length) {
+      return null;
+    }
+    return {
+      text: parts.join(" \xB7 "),
+      tooltip: trans ? "Translated title" + (lang ? ", language: " + lang : "") : "Language: " + lang
+    };
+  }
+  function refCardModel(data, url) {
+    var _a;
+    let title = coinsFirst(data, ["rft.atitle", "rft.btitle", "rft.title"]);
+    if (!title) {
+      return null;
+    }
+    if (/\)$/.test(title) && title.indexOf("(") < 0) {
+      title = title.replace(/\s*\)+$/, "");
+    }
+    let container = data["rft.atitle"] ? coinsFirst(data, ["rft.jtitle", "rft.btitle"]) : coinsFirst(data, ["rft.jtitle", "rft.pub"]);
+    if (container === title) {
+      container = "";
+    }
+    if (container && /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(container) && container.replace(/^www\./i, "").toLowerCase() === refHost(url).toLowerCase()) {
+      container = "";
+    }
+    const volume = data["rft.volume"];
+    const issue = data["rft.issue"];
+    if (container && data["rft.atitle"] && volume) {
+      container += " " + volume[0] + (issue ? "(" + issue[0] + ")" : "");
+    }
+    const year = (coinsFirst(data, ["rft.date"]).match(/\d{4}/) || [""])[0];
+    const spage = data["rft.spage"];
+    const epage = data["rft.epage"];
+    const pagesField = data["rft.pages"];
+    const pages = pagesField ? (_a = pagesField[0]) != null ? _a : "" : spage ? spage[0] + (epage ? "\u2013" + epage[0] : "") : "";
+    const authors = refAuthors(data);
+    const all = [
+      { name: "au", text: authors },
+      { name: "pub", text: container },
+      { name: "yr", text: year },
+      { name: "pp", text: pages ? (/[–-]/.test(pages) ? "pp.\xA0" : "p.\xA0") + pages : "" }
+    ];
+    return { title, url, host: refHost(url), cells: all.filter((c) => c.text), noAuthor: !authors };
+  }
+
+  // src/core/doi.ts
+  var DOI_CACHE_KEY = "wm-doi-cache";
+  var DOI_TTL_MS = 30 * 24 * 3600 * 1e3;
+  var DOI_FAIL_TTL_MS = 24 * 3600 * 1e3;
+  var DOI_MAX_ACTIVE = 4;
+  var DOI_START_GAP_MS = 220;
+  var DOI_RETRY_BASE_MS = 2500;
+  var DOI_MAX_TRIES = 3;
+  var DOI_RE = /^10\.\d{4,9}\/\S+$/;
+  function isTrackableDoi(doi) {
+    return DOI_RE.test(doi) && doi.length <= 200;
+  }
+  function doiUrl(doi) {
+    return "/api/rest_v1/data/citation/mediawiki/" + encodeURIComponent(doi);
+  }
+  function cardDoi(data, hrefs) {
+    const id = (data["rft_id"] || []).filter((v) => /^info:doi\//i.test(v))[0];
+    if (id) {
+      return id.slice(9);
+    }
+    const link = hrefs.find((href) => /(^|\.)doi\.org$/.test(refHost(href)));
+    if (link) {
+      try {
+        return decodeURIComponent(new URL(link).pathname.slice(1));
+      } catch (e) {
+        return "";
+      }
+    }
+    return "";
+  }
+  function doiName(name) {
+    return name.length > 3 && name === name.toUpperCase() && /[A-Z]/.test(name) ? name.toLowerCase().replace(new RegExp("(^|[\\s'\u2019-])(\\p{L})", "gu"), (_m, a, b) => a + b.toUpperCase()) : name;
+  }
+  function plainText(value, decode) {
+    let s = typeof value === "string" ? value : "";
+    if (s.indexOf("<") >= 0 || s.indexOf("&") >= 0) {
+      s = decode(s);
+    }
+    return s.replace(/\s+/g, " ").replace(/\s+([:;,?!])/g, "$1").trim();
+  }
+  function list(v) {
+    return Array.isArray(v) ? v : [];
+  }
+  function doiRecord(json, decode) {
+    var _a;
+    const m = Array.isArray(json) ? json[0] : null;
+    if (!m || typeof m !== "object" || typeof m["itemType"] !== "string") {
+      return null;
+    }
+    const text = (v) => plainText(v, decode);
+    const people = (list(m["author"]).length ? list(m["author"]) : list(m["editor"])).map((p) => Array.isArray(p) ? doiName(text(p[1] || p[0])) : "").filter(Boolean);
+    const date = m["date"];
+    const year = typeof date === "string" ? (_a = (/\b(\d{4})\b/.exec(date) || [])[1]) != null ? _a : "" : "";
+    const rec = {
+      title: text(m["title"]),
+      au: people.slice(0, 4),
+      cont: text(m["publicationTitle"] || m["bookTitle"] || m["proceedingsTitle"] || m["encyclopediaTitle"] || m["websiteTitle"]),
+      pub: text(m["publisher"]),
+      vol: text(m["volume"]),
+      iss: text(m["issue"]),
+      yr: year && Number(year) > 1e3 && Number(year) < 3e3 ? year : "",
+      pg: typeof m["pages"] === "string" ? text(m["pages"]).replace(/\s*-\s*/g, "\u2013") : "",
+      art: /^(journalArticle|conferencePaper|bookSection|encyclopediaArticle|magazineArticle|newspaperArticle)$/.test(
+        m["itemType"]
+      )
+    };
+    return rec.title || rec.au.length || rec.cont || rec.pub ? rec : null;
+  }
+  function doiSameTitle(page2, record) {
+    const key = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    return key(page2) === key(record) || key(record).length > 8 && key(page2).indexOf(key(record)) === 0;
+  }
+  function classifyDoiStatus(status) {
+    if (status === 429 || status >= 500 && status !== 520) {
+      return "retry";
+    }
+    return status === 200 ? "ok" : "missing";
+  }
+  function loadDoiCache(raw, now) {
+    let saved;
+    try {
+      saved = JSON.parse(raw || "{}");
+    } catch (e) {
+      saved = {};
+    }
+    const store = {};
+    if (saved && typeof saved === "object") {
+      const entries = saved;
+      Object.keys(entries).forEach((doi) => {
+        const e = entries[doi];
+        if (e && typeof e.t === "number" && now - e.t < DOI_TTL_MS) {
+          store[doi] = e;
+        }
+      });
+    }
+    return store;
+  }
+  function doiCacheEntry(rec, now) {
+    return { t: now - (rec ? 0 : DOI_TTL_MS - DOI_FAIL_TTL_MS), v: rec };
+  }
+  function nextDoiStart(state, now) {
+    if (state.active >= DOI_MAX_ACTIVE || !state.queued || state.off) {
+      return "idle";
+    }
+    const wait = state.lastStart + DOI_START_GAP_MS - now;
+    return wait > 0 ? { waitMs: wait } : "start";
+  }
+  function doiRetryDelay(tries) {
+    return tries < DOI_MAX_TRIES ? DOI_RETRY_BASE_MS * tries : null;
+  }
+  function planDoiApply(view, rec) {
+    const names = rec.au;
+    const container = rec.art ? rec.cont || rec.pub : rec.pub || rec.cont;
+    const cells = [];
+    if (view.pubText !== null && rec.title && (doiSameTitle(view.pubText, rec.title) || doiSameTitle(rec.title, view.pubText))) {
+      return { same: true };
+    }
+    const title = rec.title && view.titleText !== null && !doiSameTitle(view.titleText, rec.title) ? { text: rec.title, tooltip: rec.title.length > 80 ? rec.title : "" } : null;
+    if (names.length) {
+      cells.push({ name: "au", text: joinAuthors(names) });
+    }
+    if (container) {
+      cells.push({
+        name: "pub",
+        text: container + (rec.art && rec.cont && rec.vol ? " " + rec.vol + (rec.iss ? "(" + rec.iss + ")" : "") : "")
+      });
+    }
+    if (rec.yr) {
+      cells.push({ name: "yr", text: rec.yr });
+    }
+    if (rec.pg && rec.art && (/[–-]/.test(rec.pg) || !view.hasPages)) {
+      cells.push({ name: "pp", text: (/[–-]/.test(rec.pg) ? "pp.\xA0" : "p.\xA0") + rec.pg });
+    }
+    return { title, cells };
+  }
+  var CELL_ORDER = ["au", "pub", "yr", "pp"];
+  function cellInsertIndex(existing, name) {
+    const rank = CELL_ORDER.indexOf(name);
+    return existing.findIndex((c) => CELL_ORDER.indexOf(c) > rank);
+  }
+
+  // src/core/plainRef.ts
+  var REF_MONTHS = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+  var REF_DATE_RE = new RegExp("\\b(?:\\d{1,2}\\s+)?" + REF_MONTHS + "\\.?(?:\\s+\\d{1,2},?)?\\s+\\d{4}\\b", "g");
+  var REF_CITIES = /^(New York|London|Oxford|Cambridge|Boston|Chicago|Moscow|Paris|Berlin|Toronto|Stanford|Princeton|Washington|Basingstoke|Abingdon)$/;
+  var REF_PARTICLES = /^(van|von|de|der|den|da|di|du|la|le|del|della|bin|ibn|al|el|ter|ten|zu|y|st\.)$/i;
+  function refCleanTitle(s) {
+    return s.replace(/^[\s"“'‘]+/, "").replace(/[\s"”'’.,;:]+$/, "").replace(/\s+/g, " ");
+  }
+  function refSurnames(head) {
+    const h = head.replace(REF_DATE_RE, " ").replace(/\[[^\]]*\]/g, " ").replace(/\(?\b(?:1[5-9]|20)\d\d[a-z]?\b\)?/g, " ").replace(/^[\s.,;:()"“\[\]]+|[\s.,;:()"“\[\]]+$/g, "").replace(/\s+/g, " ");
+    let ok = true;
+    if (!h) {
+      return [];
+    }
+    if (h.length > 90 || /[\d"“”]/.test(h)) {
+      return null;
+    }
+    const parts = h.split(/\s*(?:;|,?\s+and\s+|\s+&\s+)\s*/).map((p) => p.replace(/^[\s,.]+|[\s,]+$/g, "")).filter(Boolean);
+    parts.forEach((p) => {
+      p.split(/[\s,]+/).forEach((token) => {
+        if (token && !/^[\p{Lu}]/u.test(token) && !REF_PARTICLES.test(token)) {
+          ok = false;
+        }
+      });
+    });
+    if (!ok || !parts.length || parts.length > 8) {
+      return null;
+    }
+    return parts.map((p) => {
+      var _a, _b;
+      const name = p.indexOf(",") > 0 ? (_a = p.split(",")[0]) != null ? _a : "" : (_b = p.replace(/(?:,?\s+(?:Jr|Sr|II|III)\.?)$/, "").split(" ").pop()) != null ? _b : "";
+      return name.trim();
+    }).filter(Boolean);
+  }
+  function parsePlainRef(input) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const plain = input.text.replace(/\s+/g, " ").trim();
+    const isbnLink = input.hasIsbn;
+    const italics = input.italics;
+    let kind;
+    let title;
+    let start;
+    let end;
+    let head;
+    let tail;
+    let names;
+    let container = "";
+    let publisher = "";
+    let volume = "";
+    let m;
+    if (plain.length > 420 || input.blocked) {
+      return null;
+    }
+    const ext = input.links.filter((a) => {
+      const label = a.text.trim();
+      return !/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) && !REF_ID_LINKS.some((rule) => rule[0].test(refHost(a.href)));
+    });
+    let link = (_a = ext[0]) != null ? _a : null;
+    let node = link;
+    if (link && link.italic) {
+      node = link.italic;
+    }
+    const firstItalic = italics[0];
+    if (firstItalic && (!node || !(firstItalic.pos > node.pos) && node.pos !== firstItalic.pos)) {
+      node = firstItalic;
+      link = null;
+    }
+    if (!node) {
+      return null;
+    }
+    const contains = (n, a) => n.pos <= a.pos && a.pos <= n.end;
+    title = refCleanTitle(node.text);
+    if (node.kind === "i") {
+      kind = "book";
+      link = ext.filter((a) => contains(node, a))[0] || link;
+    } else {
+      kind = "article";
+    }
+    if (!title || title.length > 200) {
+      return null;
+    }
+    start = plain.indexOf(title);
+    end = start + title.length;
+    if (kind === "book" && !(link && contains(node, link))) {
+      const q = /(^|[.,:)\]]\s+|^\s*)["“]([^"”]{3,200}?)[.,]?["”]/.exec(plain);
+      const qi = q ? q.index + ((_b = q[1]) != null ? _b : "").length : -1;
+      if (q && qi < start) {
+        title = refCleanTitle((_c = q[2]) != null ? _c : "");
+        start = qi;
+        end = qi + q[0].length - ((_d = q[1]) != null ? _d : "").length;
+        kind = "article";
+        link = null;
+        container = refCleanTitle(node.text);
+      }
+    }
+    if (start < 0) {
+      return null;
+    }
+    head = plain.slice(0, start);
+    tail = plain.slice(end);
+    if (/^\s*[:,]?\s*["“]/.test(tail) && kind === "book") {
+      return null;
+    }
+    names = refSurnames(head);
+    if ((!names || !names.length) && (m = /Wayback Machine by ([^,.]+?)(?:,\s*(\d{4}))?\.?$/.exec(tail))) {
+      names = refSurnames((_e = m[1]) != null ? _e : "");
+      head += " " + (m[2] || "");
+    }
+    if (names === null) {
+      return null;
+    }
+    let year = (head.replace(/\[[^\]]*\]/g, " ").match(/\b(?:1[5-9]|20)\d\d\b/) || [])[0];
+    tail = tail.replace(/\bRetrieved\b.*$/, "").replace(/\bArchived\b.*$/, "");
+    if (!year) {
+      year = (tail.replace(/\[[^\]]*\]/g, " ").match(/\b(?:1[5-9]|20)\d\d\b/) || [])[0];
+    }
+    m = /\bpp?\.\s*(\d+(?:\s*[–-]\s*\d+)?)/.exec(tail);
+    let pages = m ? ((_f = m[1]) != null ? _f : "").replace(/\s+/g, "") : "";
+    if (kind === "article") {
+      let after = tail;
+      if (container) {
+        after = plain.slice(plain.indexOf(container, Math.max(0, end - 1)) + container.length).replace(/\bRetrieved\b.*$/, "");
+      } else {
+        const self = node;
+        const cn = italics.filter((el2) => el2.pos !== self.pos && !contains(self, el2))[0];
+        if (cn) {
+          container = refCleanTitle(cn.text);
+          after = plain.slice(plain.indexOf(container, end) + container.length).replace(/\bRetrieved\b.*$/, "");
+        }
+      }
+      m = /^\s*(\d+(?:[.(]\d+\)?)?)\s*(?:\(\d{4}\))?\s*:\s*(\d+\s*[–-]\s*\d+)/.exec(after);
+      if (m) {
+        volume = (_g = m[1]) != null ? _g : "";
+        pages = pages || ((_h = m[2]) != null ? _h : "").replace(/\s+/g, "");
+      }
+    }
+    let left = tail.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(REF_DATE_RE, " ").replace(/ISBN\s*[\dXx\- ]+/g, " ").replace(/\bdoi\s*:\s*\S+/gi, " ").replace(/\bpp?\.\s*[\d–\-, ]+/g, " ").replace(/\b(?:1[5-9]|20)\d\d\b/g, " ").replace(/\bIn\b[^.]*\./, " ");
+    ext.forEach((a) => {
+      left = left.replace(a.text.trim(), " ");
+    });
+    if (!container || kind === "book") {
+      left.split(/\s*[.;]\s+|\s*[.;]$|,\s+|:\s+(?=[A-Z])/).some((raw) => {
+        const chunk = raw.replace(/^[\s,.:"“”]+|[\s,.:"“”]+$/g, "");
+        if (chunk.length < 2 || chunk.length > 60 || REF_CITIES.test(chunk) || /^(\d|ed\b|vol|ISBN|and\b|by\b)/i.test(chunk) || !/[A-Za-z]/.test(chunk)) {
+          return false;
+        }
+        if (kind === "article") {
+          container = chunk;
+        } else {
+          publisher = chunk;
+        }
+        return true;
+      });
+    }
+    if (!names.length && !year && !publisher && !container && !isbnLink && !pages && !/^[\s.,;]*$/.test(tail)) {
+      return null;
+    }
+    if (kind === "book" && !year && !publisher && !isbnLink && !pages && !/^[\s.,;]*$/.test(tail)) {
+      return null;
+    }
+    const data = {};
+    if (kind === "article") {
+      data["rft.atitle"] = [title];
+      data["rft.jtitle"] = container ? [container] : [];
+      data["rft.volume"] = volume ? [volume] : [];
+    } else {
+      data["rft.btitle"] = [title];
+      data["rft.pub"] = publisher ? [publisher] : [];
+    }
+    data["rft.aulast"] = names.slice(0, 1);
+    data["rft.au"] = names.slice(1);
+    data["rft.date"] = year ? [year] : [];
+    data["rft.pages"] = pages ? [pages] : [];
+    Object.keys(data).forEach((k) => {
+      var _a2;
+      if (!((_a2 = data[k]) != null ? _a2 : []).length) {
+        delete data[k];
+      }
+    });
+    return { data, url: link ? link.href : ext[0] ? ext[0].href : "" };
+  }
+
+  // src/core/shortCite.ts
+  function shortCiteLabel(rest) {
+    var _a, _b;
+    const clean = rest.replace(/ /g, " ");
+    const m = /^[\s,]*(pp?)\.\s*(\S[^]{0,38}?)\s*\.?\s*$/.exec(clean);
+    if (!m && /^[\s,.]*$/.test(clean)) {
+      return { label: "no page", pageless: true };
+    }
+    if (!m) {
+      return null;
+    }
+    return { label: ((_a = m[1]) != null ? _a : "") + ".\xA0" + ((_b = m[2]) != null ? _b : ""), pageless: false };
+  }
+  function shortCiteRuns(hrefs) {
+    const runs = [];
+    let i = 0;
+    while (i < hrefs.length) {
+      const first = hrefs[i];
+      let j = i + 1;
+      if (first != null) {
+        while (j < hrefs.length && hrefs[j] != null && hrefs[j] === first) {
+          j++;
+        }
+        runs.push({ start: i, length: j - i });
+      }
+      i = Math.max(j, i + 1);
+    }
+    return runs;
+  }
+  function shortCiteRange(firstNo, count) {
+    return count > 1 ? firstNo + "\u2013" + (firstNo + count - 1) : String(firstNo);
+  }
+  function unbracketCitation(text) {
+    var _a;
+    const m = /^\[(.+)\]$/.exec(text);
+    return m ? (_a = m[1]) != null ? _a : null : null;
+  }
+  function targetNoteId(hash) {
+    try {
+      return decodeURIComponent((hash || "").slice(1));
+    } catch (e) {
+      return "";
+    }
+  }
+
+  // src/adapters/referencesDom.ts
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== void 0) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  // src/app/references.ts
+  function createDoiService(ports) {
+    let store = null;
+    const waiting = {};
+    const queue = [];
+    const tries = {};
+    let active = 0;
+    let off = false;
+    let lastStart = 0;
+    function load() {
+      return store = store || loadDoiCache(ports.readCache(), ports.now());
+    }
+    function remember(doi, rec) {
+      load()[doi] = doiCacheEntry(rec, ports.now());
+      ports.writeCache(JSON.stringify(store));
+    }
+    function finish(doi, outcome) {
+      var _a;
+      active--;
+      if (outcome.off) {
+        off = true;
+      }
+      const delay = outcome.retry ? doiRetryDelay((_a = tries[doi]) != null ? _a : 0) : null;
+      if (outcome.retry && delay !== null) {
+        ports.setTimer(() => {
+          queue.push(doi);
+          pump();
+        }, delay);
+        pump();
+        return;
+      }
+      if (outcome.rec || outcome.missing) {
+        remember(doi, outcome.rec);
+      }
+      (waiting[doi] || []).forEach((target) => {
+        if (outcome.rec) {
+          ports.apply(target, outcome.rec);
+        }
+      });
+      delete waiting[doi];
+      pump();
+    }
+    function pump() {
+      const next = nextDoiStart({ active, queued: queue.length, off, lastStart }, ports.now());
+      if (next === "idle") {
+        return;
+      }
+      if (next !== "start") {
+        ports.setTimer(pump, next.waitMs);
+        return;
+      }
+      const doi = queue.shift();
+      active++;
+      lastStart = ports.now();
+      tries[doi] = (tries[doi] || 0) + 1;
+      ports.fetchDoi(doi).then(
+        (outcome) => finish(doi, outcome),
+        () => finish(doi, { rec: null, missing: false, off: true })
+      );
+      pump();
+    }
+    return {
+      isCached: (doi) => !!load()[doi],
+      want(target, doi) {
+        const hit = load()[doi];
+        if (hit) {
+          if (hit.v) {
+            ports.apply(target, hit.v);
+          }
+          return;
+        }
+        if (off) {
+          return;
+        }
+        const list2 = waiting[doi];
+        if (list2) {
+          list2.push(target);
+          return;
+        }
+        waiting[doi] = [target];
+        queue.push(doi);
+        pump();
+      }
+    };
+  }
+
+  // src/adapters/referencesDoi.ts
+  function decodeHtml(html) {
+    return new DOMParser().parseFromString(html, "text/html").body.textContent || "";
+  }
+  async function fetchDoi(doi) {
+    if (typeof fetch !== "function") {
+      return { rec: null, missing: false, off: true };
+    }
+    const r = await fetch(doiUrl(doi), { credentials: "omit", headers: { Accept: "application/json" } });
+    const kind = classifyDoiStatus(r.status);
+    if (kind === "retry") {
+      return { rec: null, missing: false, retry: true };
+    }
+    if (kind === "missing") {
+      return { rec: null, missing: true };
+    }
+    return { rec: doiRecord(await r.json(), decodeHtml), missing: true };
+  }
+  function doiCell(card, name, text) {
+    var _a;
+    let meta = card.querySelector(":scope > .wm-ref-meta");
+    if (!text) {
+      return;
+    }
+    if (!meta) {
+      meta = document.createElement("span");
+      meta.className = "wm-ref-meta";
+      card.insertBefore(meta, card.querySelector(":scope > .wm-ref-foot"));
+    }
+    let cell = meta.querySelector(":scope > .wm-ref-" + name);
+    if (!cell) {
+      cell = document.createElement("span");
+      cell.className = "wm-ref-" + name;
+      const kids = Array.from(meta.children);
+      const at = cellInsertIndex(kids.map((c) => c.className.replace("wm-ref-", "")), name);
+      meta.insertBefore(cell, at < 0 ? null : (_a = kids[at]) != null ? _a : null);
+    }
+    cell.textContent = text;
+    cell.title = text;
+    if (name === "au") {
+      meta.classList.remove("wm-no-au");
+    }
+  }
+  function applyDoi(card, rec) {
+    const head = card.querySelector(":scope > .wm-ref-title");
+    const before = card.textContent;
+    const pubCell = card.querySelector(":scope > .wm-ref-meta > .wm-ref-pub");
+    const plan = planDoiApply(
+      {
+        pubText: pubCell ? pubCell.textContent || "" : null,
+        titleText: head ? head.textContent || "" : null,
+        hasPages: !!card.querySelector(":scope > .wm-ref-meta > .wm-ref-pp")
+      },
+      rec
+    );
+    if (plan.same) {
+      card.setAttribute("data-wm-doi-state", "same");
+      return;
+    }
+    if (plan.title && head) {
+      head.textContent = plan.title.text;
+      head.title = plan.title.tooltip;
+    }
+    plan.cells.forEach((c) => doiCell(card, c.name, c.text));
+    card.setAttribute("data-wm-doi-state", card.textContent === before ? "same" : "enriched");
+  }
+  var service = createDoiService({
+    now: () => Date.now(),
+    setTimer: (fn, ms) => {
+      window.setTimeout(fn, ms);
+    },
+    fetchDoi,
+    readCache: () => storageGet(DOI_CACHE_KEY),
+    writeCache: (raw) => storageSet(DOI_CACHE_KEY, raw),
+    apply: applyDoi
+  });
+  var observer = null;
+  function trackDoi(card, doi) {
+    if (!isTrackableDoi(doi)) {
+      return;
+    }
+    card.setAttribute("data-wm-doi", doi);
+    if (service.isCached(doi)) {
+      service.want(card, doi);
+      return;
+    }
+    if (typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const io = observer || (observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            io.unobserve(entry.target);
+            service.want(entry.target, entry.target.getAttribute("data-wm-doi") || "");
+          }
+        });
+      },
+      { rootMargin: "400px 0px" }
+    ));
+    io.observe(card);
+  }
+
+  // src/adapters/shortCites.ts
+  function shortCite(li) {
+    const text = li.querySelector(":scope > .reference-text");
+    if (!text || li.classList.contains("wm-ref-enhanced") || li.classList.contains("wm-ref-merged")) {
+      return null;
+    }
+    const link = text.firstElementChild;
+    const back = li.querySelector(":scope > .mw-cite-backlink");
+    if (!link || link.tagName !== "A" || !/^#CITEREF/.test(link.getAttribute("href") || "") || !back || text.querySelector(':scope > :not(a:first-child):not([typeof~="mw:Entity"])')) {
+      return null;
+    }
+    const parsed = shortCiteLabel((text.textContent || "").replace(link.textContent || "", ""));
+    return parsed ? { li, href: link.getAttribute("href") || "", link, label: parsed.label, back, pageless: parsed.pageless } : null;
+  }
+  function groupShortCites(ol) {
+    const items = Array.from(ol.children).filter((e) => e.tagName === "LI");
+    const cites = items.map(shortCite);
+    const runs = shortCiteRuns(cites.map((c) => c ? c.href : null));
+    runs.forEach((r) => buildShortCiteGroup(ol, cites.slice(r.start, r.start + r.length)));
+  }
+  function buildShortCiteGroup(ol, run) {
+    const first = run[0];
+    const li = first.li;
+    const card = el("span", "wm-ref-card wm-ref-group");
+    const source = el("a", "wm-ref-title", first.link.textContent || "");
+    const pages = el("span", "wm-ref-pages");
+    const firstNo = Number(li.getAttribute("data-mw-footnote-number")) || Array.prototype.indexOf.call(ol.children, li) + (ol.start || 1);
+    source.href = first.href;
+    card.appendChild(source);
+    card.appendChild(pages);
+    run.forEach((item, k) => {
+      const chip = el("span", "wm-ref-pg" + (item.pageless ? " wm-ref-nopage" : ""));
+      const label = el("a", "wm-ref-pgl", item.label);
+      const back = item.back.querySelector("a");
+      chip.setAttribute("data-wm-note", item.li.id);
+      label.href = back ? back.getAttribute("href") || "" : "#";
+      label.title = "Back to where this is cited in the text";
+      chip.appendChild(label);
+      item.back.classList.add("wm-ref-pgback");
+      chip.appendChild(item.back);
+      pages.appendChild(chip);
+      if (k) {
+        item.li.classList.add("wm-ref-merged");
+        item.li.setAttribute("aria-hidden", "true");
+      }
+    });
+    li.classList.add("wm-ref-enhanced", "wm-ref-grouped");
+    li.setAttribute("data-wm-range", shortCiteRange(firstNo, run.length));
+    li.appendChild(card);
+  }
+
+  // src/adapters/references.ts
+  function plainRefInput(text) {
+    const all = Array.from(text.querySelectorAll("a.external, i"));
+    const nodes = /* @__PURE__ */ new Map();
+    all.forEach((node, pos) => {
+      let end = pos;
+      all.forEach((other, i) => {
+        if (i > pos && node.contains(other)) {
+          end = i;
+        }
+      });
+      nodes.set(node, { kind: node.tagName === "I" ? "i" : "a", pos, end, text: node.textContent || "" });
+    });
+    const links = Array.from(text.querySelectorAll("a.external")).map((a) => {
+      var _a;
+      const closest = a.closest("i");
+      return __spreadProps(__spreadValues({}, nodes.get(a)), { href: a.href, italic: closest ? (_a = nodes.get(closest)) != null ? _a : null : null });
+    });
+    const italics = [];
+    text.querySelectorAll("i").forEach((i) => {
+      const parent = i.parentNode;
+      if (!i.closest("a") && !(parent && parent.closest && parent.closest("i"))) {
+        italics.push(nodes.get(i));
+      }
+    });
+    return {
+      text: text.textContent || "",
+      blocked: !!text.querySelector("ul, ol, dl, table, blockquote, cite, span.Z3988"),
+      hasIsbn: !!text.querySelector('a[href*="Special:BookSources"]'),
+      links,
+      italics
+    };
+  }
+  function buildRefCard(li, text) {
+    var _a;
+    const cites = text.querySelectorAll("cite.citation");
+    let cite = cites.length === 1 ? (_a = cites[0]) != null ? _a : null : null;
+    const coins = text.querySelectorAll("span.Z3988");
+    let plain = null;
+    let data;
+    if (!cite && !coins.length) {
+      plain = parsePlainRef(plainRefInput(text));
+    }
+    if (plain) {
+      cite = text;
+      data = plain.data;
+    } else if (!cite || coins.length !== 1) {
+      return null;
+    } else {
+      data = parseCoins(coins[0].getAttribute("title") || "");
+    }
+    const source = cite;
+    const externals = Array.from(source.querySelectorAll("a.external"));
+    const url = plain ? plain.url : refUrl(data, externals[0] ? externals[0].href : "");
+    const model = refCardModel(data, url);
+    if (!model) {
+      return null;
+    }
+    const card = el("span", "wm-ref-card");
+    const head = el(url ? "a" : "span", "wm-ref-title", model.title);
+    if (model.title.length > 80) {
+      head.title = model.title;
+    }
+    if (url) {
+      head.href = url;
+      head.rel = "nofollow";
+    }
+    card.appendChild(head);
+    const second = refTranslation(/cs1-prop-foreign-lang-source/.test(source.className), source.textContent || "", model.title);
+    if (second) {
+      const line = el("span", "wm-ref-trans", second.text);
+      line.title = second.tooltip;
+      card.appendChild(line);
+    }
+    if (source.querySelector(".id-lock-subscription, .id-lock-registration")) {
+      card.appendChild(el("span", "wm-ref-flag", source.querySelector(".id-lock-subscription") ? "paid" : "login"));
+    }
+    const detail = el("span", "wm-ref-meta");
+    model.cells.forEach((cell) => {
+      const item = el("span", "wm-ref-" + cell.name, cell.text);
+      item.title = cell.text;
+      detail.appendChild(item);
+    });
+    if (model.noAuthor) {
+      detail.classList.add("wm-no-au");
+    }
+    if (detail.children.length) {
+      card.appendChild(detail);
+    }
+    const foot = el("span", "wm-ref-foot");
+    if (model.host) {
+      foot.appendChild(el("span", "wm-ref-domain", model.host));
+    }
+    refChips(externals.map((a) => a.href), url).forEach((chip) => {
+      const link = el("a", "wm-ref-chip", chip.label);
+      link.href = chip.href;
+      link.rel = "nofollow";
+      foot.appendChild(link);
+    });
+    const isbn = source.querySelector('a[href*="Special:BookSources"]');
+    if (isbn) {
+      const chip = el("a", "wm-ref-chip", "ISBN");
+      chip.href = isbn.href;
+      chip.title = "ISBN " + (isbn.textContent || "").trim();
+      foot.appendChild(chip);
+    }
+    const toggle = el("button", "wm-ref-more", "Full citation");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", () => {
+      const open = li.classList.toggle("wm-ref-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    foot.appendChild(toggle);
+    card.appendChild(foot);
+    trackDoi(card, cardDoi(data, externals.map((a) => a.href)));
+    return card;
+  }
+  function enhanceReferences(root4) {
+    root4.querySelectorAll("ol.references > li").forEach((li) => {
+      const text = li.querySelector(".reference-text");
+      if (!text || li.classList.contains("wm-ref-enhanced")) {
+        return;
+      }
+      let card;
+      try {
+        card = buildRefCard(li, text);
+      } catch (e) {
+        card = null;
+      }
+      if (!card) {
+        return;
+      }
+      li.classList.add("wm-ref-enhanced");
+      li.appendChild(card);
+    });
+    root4.querySelectorAll("ol.references").forEach(groupShortCites);
+  }
+  function markTargetedPage() {
+    const id = targetNoteId(location.hash);
+    document.querySelectorAll(".wm-ref-pg.wm-ref-hit").forEach((e) => e.classList.remove("wm-ref-hit"));
+    if (!id) {
+      return;
+    }
+    const chip = document.querySelector('.wm-ref-pg[data-wm-note="' + id.replace(/["\\]/g, "\\$&") + '"]');
+    if (chip) {
+      chip.classList.add("wm-ref-hit");
+      chip.scrollIntoView({ block: "center" });
+    }
+  }
+  function initReferences(root4) {
+    enhanceReferences(root4);
+    window.addEventListener("hashchange", markTargetedPage);
+    markTargetedPage();
+  }
+  function initQuietCitations(root4) {
+    root4.querySelectorAll("sup.reference > a").forEach((a) => {
+      const stripped = unbracketCitation(a.textContent || "");
+      if (stripped !== null && !a.children.length) {
+        a.textContent = stripped;
+      }
+    });
+  }
+
+  // src/core/outline.ts
+  var SCROLL_OFFSET_PX = 72;
+  var RAIL_STEP = 18;
+  var RAIL_DIVIDER_GAP = 12;
+  var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  function sectionBounds(tops, total) {
+    const y0 = tops.map((top, i) => i === 0 ? 0 : Math.min(total, Math.max(0, top)));
+    return y0.map((start, i) => ({ y0: start, y1: i + 1 < y0.length ? y0[i + 1] : total }));
+  }
+  function subBounds(tops, parent) {
+    const y0 = tops.map((top) => Math.min(parent.y1, Math.max(parent.y0, top)));
+    return y0.map((start, k) => ({ y0: start, y1: k + 1 < y0.length ? y0[k + 1] : parent.y1 }));
+  }
+  function readingPoint(scrollY, viewportH, maxScroll) {
+    const f = maxScroll > 0 ? clamp(scrollY / maxScroll, 0, 1) : 0;
+    return { line: scrollY + viewportH * f, probe: scrollY + viewportH * 0.3 };
+  }
+  function currentSectionIndex(y0s, probe, scrollY, maxScroll) {
+    let index = 0;
+    y0s.forEach((y0, i) => {
+      if (y0 <= probe) {
+        index = i;
+      }
+    });
+    if (maxScroll > 0 && scrollY >= maxScroll - 2) {
+      index = Math.max(0, y0s.length - 1);
+    }
+    return index;
+  }
+  function currentSubIndex(subY0s, probe) {
+    let cur = -1;
+    subY0s.forEach((y0, k) => {
+      if (y0 <= probe) {
+        cur = k;
+      }
+    });
+    return cur;
+  }
+  function tickProgress(line, y0, y1) {
+    const span = y1 - y0;
+    return span > 0 ? clamp((line - y0) / span, 0, 1) : line >= y0 ? 1 : 0;
+  }
+  function formatPercent(p) {
+    return Math.round(p * 1e3) / 10 + "%";
+  }
+  function stepTarget(y0s, scrollY, direction) {
+    if (!y0s.length) {
+      return -1;
+    }
+    const probe = scrollY + SCROLL_OFFSET_PX + 4;
+    let target;
+    if (direction > 0) {
+      for (target = 0; target < y0s.length && y0s[target] <= probe; target++) {
+      }
+    } else {
+      for (target = y0s.length - 1; target > 0 && y0s[target] >= probe - 8; target--) {
+      }
+    }
+    return target >= 0 && target < y0s.length ? target : -1;
+  }
+  function scrollTop(y0, isTop) {
+    return isTop ? 0 : Math.max(0, y0 - SCROLL_OFFSET_PX);
+  }
+  function layoutRail(input) {
+    const { sections, currentIndex, labelsOn, lineH, metaFrom } = input;
+    const hasMeta = metaFrom > 0 && metaFrom < sections.length;
+    const articleCount = hasMeta ? metaFrom : sections.length;
+    const labelHeight = (s) => Math.max(RAIL_STEP, s.labelH);
+    let metaBlock = 0;
+    if (hasMeta) {
+      metaBlock = RAIL_DIVIDER_GAP * 2;
+      for (let m = metaFrom; m < sections.length; m++) {
+        metaBlock += labelHeight(sections[m]) + 2;
+      }
+    }
+    const articleH = Math.max(RAIL_STEP * 3, input.height - metaBlock);
+    const articleEnd = hasMeta ? sections[metaFrom].y0 : input.total;
+    const nodes = [];
+    let expanded = -1;
+    for (let i = 0; i < articleCount; i++) {
+      const section = sections[i];
+      const secEnd = i + 1 < articleCount ? sections[i + 1].y0 : articleEnd;
+      const open = i === currentIndex && section.subs.length > 0;
+      if (open) {
+        expanded = i;
+        nodes.push({ section: i, sub: null, y0: section.y0, y1: Math.max(section.y0, section.subs[0].y0), len: 0, labeled: false, top: 0, h: 0 });
+        section.subs.forEach((sub, k) => {
+          nodes.push({ section: i, sub: k, y0: sub.y0, y1: sub.y1, len: 0, labeled: false, top: 0, h: 0 });
+        });
+      } else {
+        nodes.push({ section: i, sub: null, y0: section.y0, y1: secEnd, len: 0, labeled: false, top: 0, h: 0 });
+      }
+    }
+    const n = nodes.length;
+    const tickMin = Math.max(1, Math.min(5, Math.floor(articleH / Math.max(1, n))));
+    const minH = Math.ceil(lineH) + 2;
+    let remaining = articleH - n * tickMin;
+    nodes.forEach((node) => {
+      node.len = Math.max(0, node.y1 - node.y0);
+    });
+    if (labelsOn) {
+      const distance = (node) => {
+        const d = Math.abs(node.section - currentIndex);
+        return d === 0 ? 0 : d === 1 ? 1 : 2;
+      };
+      nodes.slice().sort((a, b) => distance(a) - distance(b) || b.len - a.len).forEach((node) => {
+        if (minH - tickMin <= remaining) {
+          node.labeled = true;
+          remaining -= minH - tickMin;
+        }
+      });
+    }
+    let base = 0;
+    let sumLen = 0;
+    nodes.forEach((node) => {
+      base += node.labeled ? minH : tickMin;
+      sumLen += node.len;
+    });
+    const leftover = Math.max(0, articleH - base);
+    let y = 0;
+    nodes.forEach((node) => {
+      const h = (node.labeled ? minH : tickMin) + (sumLen > 0 ? leftover * node.len / sumLen : leftover / Math.max(1, n));
+      node.top = y;
+      node.h = h;
+      node.lines = Math.max(1, Math.floor(h / lineH));
+      y += h;
+    });
+    let groupTop = null;
+    if (hasMeta) {
+      let my = articleH + RAIL_DIVIDER_GAP;
+      groupTop = my;
+      my += RAIL_DIVIDER_GAP;
+      for (let k = metaFrom; k < sections.length; k++) {
+        const meta = sections[k];
+        const mh = labelHeight(meta);
+        nodes.push({ section: k, sub: null, y0: meta.y0, y1: meta.y1, len: Math.max(0, meta.y1 - meta.y0), labeled: true, top: my, h: mh });
+        my += mh + 2;
+      }
+    }
+    return { nodes, expanded, groupTop };
+  }
+
+  // src/app/outlineRail.ts
+  var STORAGE_TOC_W = "wm-toc-w";
+  var STORAGE_TOC_PIN = "wm-toc-pin";
+  var RailModel = class {
+    constructor(port) {
+      this.port = port;
+      this.sections = [];
+      this.metaFrom = -1;
+      this.total = 0;
+      this.layout = null;
+      this.currentIndex = 0;
+      this.open = false;
+      this.pinned = false;
+      this.hover = false;
+      this.resizing = false;
+      this.roomy = false;
+      this.labelsOn = false;
+      this.hoverTimer = 0;
+      this.overMeta = false;
+      this.scheduled = false;
+      this.listenersAdded = false;
+      this.built = false;
+      this.pinPref = port.storageGet(STORAGE_TOC_PIN) !== "0";
+    }
+    /* ── section model ─────────────────────────────────────────────────── */
+    build(root4) {
+      if (this.port.alreadyBuilt()) {
+        return;
+      }
+      const seeds = this.port.collect(root4);
+      if (seeds.length < 2) {
+        this.sections = [];
+        return;
+      }
+      const metaFrom = backMatterStart(seeds.map((s) => s.id));
+      this.metaFrom = metaFrom > 0 ? metaFrom : -1;
+      this.sections = seeds.map((s, i) => ({
+        id: s.id,
+        label: s.label,
+        y0: 0,
+        y1: 0,
+        subs: s.subs.map((sub) => ({ id: sub.id, label: sub.label, y0: 0, y1: 0 })),
+        meta: metaFrom > 0 && i >= metaFrom
+      }));
+      this.port.mount(seeds, this.metaFrom, this.handlers);
+      this.built = true;
+      this.layoutOutline();
+    }
+    layoutOutline() {
+      if (!this.sections.length || !this.built) {
+        return;
+      }
+      const m = this.port.measurePage();
+      const total = Math.max(1, m.total);
+      const bounds = sectionBounds(m.tops, total);
+      this.sections.forEach((section, i) => {
+        const b = bounds[i];
+        section.y0 = b.y0;
+        section.y1 = b.y1;
+      });
+      this.sections.forEach((section, i) => {
+        const sb = subBounds(m.subTops[i] || [], section);
+        section.subs.forEach((sub, k) => {
+          const b = sb[k];
+          sub.y0 = b.y0;
+          sub.y1 = b.y1;
+        });
+      });
+      this.total = total;
+      this.placeLabels();
+      this.layoutRailSlots();
+      this.updateOutline(true);
+    }
+    // Titles sit beside their ticks. They only show where the gutter is wide enough
+    // to hold them (and the panel isn't pinned).
+    placeLabels() {
+      if (!this.sections.length || !this.built) {
+        return;
+      }
+      const room = labelRoom(this.port.contentLeft());
+      const show = showLabels(this.roomy, this.pinned, room);
+      this.labelsOn = show;
+      this.port.setLabelsOn(show, Math.floor(room));
+      if (!show || !this.total) {
+        return;
+      }
+      this.layoutRailSlots();
+    }
+    layoutRailSlots() {
+      if (!this.sections.length || !this.built || !this.total) {
+        return;
+      }
+      const rail = this.port.measureRail();
+      const sections = this.sections.map((s, i) => ({
+        y0: s.y0,
+        y1: s.y1,
+        subs: s.subs.map((sub) => ({ y0: sub.y0, y1: sub.y1 })),
+        labelH: rail.labelHeights[i] || 0
+      }));
+      this.layout = layoutRail({
+        sections,
+        height: rail.height,
+        total: this.total,
+        currentIndex: this.currentIndex,
+        labelsOn: this.labelsOn,
+        lineH: rail.lineH,
+        metaFrom: this.metaFrom
+      });
+      this.port.applyRail(this.layout);
+    }
+    updateOutline(force) {
+      if (!this.sections.length || !this.total) {
+        return;
+      }
+      const v = this.port.viewport();
+      const maxScroll = v.scrollHeight - v.height;
+      const { line, probe } = readingPoint(v.scrollY, v.height, maxScroll);
+      const index = currentSectionIndex(this.sections.map((s) => s.y0), probe, v.scrollY, maxScroll);
+      const changed = index !== this.currentIndex;
+      if (changed || force) {
+        this.currentIndex = index;
+        this.updateHandleLabel();
+      }
+      if (changed && this.layout) {
+        this.layoutRailSlots();
+      }
+      const current = this.sections[index];
+      const curSub = currentSubIndex(current.subs.map((s) => s.y0), probe);
+      const expanded = !!this.layout && this.layout.expanded === index;
+      const nodes = this.layout ? this.layout.nodes : [];
+      this.port.applyTicks(nodes.map((node) => ({
+        ref: { section: node.section, sub: node.sub },
+        pct: formatPercent(tickProgress(line, node.y0, node.y1)),
+        current: node.section === index && (node.sub !== null ? curSub === node.sub : !expanded || curSub < 0)
+      })), force);
+    }
+    updateHandleLabel() {
+      const section = this.sections[this.currentIndex];
+      if (!section || !this.built) {
+        return;
+      }
+      this.port.setHandleLabel(section.label, this.pinFits() && !this.pinned);
+    }
+    goToSection(index, options) {
+      const section = this.sections[index];
+      if (!section) {
+        return;
+      }
+      this.port.scrollToY(scrollTop(section.y0, index === 0));
+      this.port.replaceHash(index === 0 ? null : section.id);
+      if (options && options.focus) {
+        this.port.focusHeading({ section: index, sub: null });
+      }
+    }
+    goToSub(ref) {
+      const sub = this.sections[ref.section].subs[ref.sub];
+      this.port.scrollToY(scrollTop(sub.y0, false));
+      this.port.replaceHash(sub.id);
+    }
+    stepSection(direction) {
+      if (!this.sections.length) {
+        return;
+      }
+      const target = stepTarget(this.sections.map((s) => s.y0), this.port.viewport().scrollY, direction);
+      if (target >= 0) {
+        this.goToSection(target, { focus: true });
+      }
+    }
+  };
+
+  // src/app/outlineEvents.ts
+  var RailEvents = class extends RailModel {
+    /* ── the rail's events ─────────────────────────────────────────────── */
+    // Positions change with the window, with images loading and with anything that
+    // grows or shrinks the page; remeasure on each, coalesced to one frame.
+    remeasure() {
+      if (this.scheduled) {
+        return;
+      }
+      this.scheduled = true;
+      this.port.frame(() => {
+        this.scheduled = false;
+        this.layoutOutline();
+      });
+    }
+    scrolled() {
+      this.updateOutline(false);
+    }
+    nodeFor(ref) {
+      const nodes = this.layout ? this.layout.nodes : [];
+      return nodes.find((n) => n.section === ref.section && n.sub === ref.sub) || null;
+    }
+    // The hover title for a tick. Not needed where its title is already printed beside it.
+    showTip(ref) {
+      if (!ref) {
+        return;
+      }
+      const node = this.nodeFor(ref);
+      const rect = this.port.tickRect(ref);
+      if (!node || !rect) {
+        return;
+      }
+      if (this.labelsOn && node.labeled) {
+        return;
+      }
+      const section = this.sections[ref.section];
+      const text = ref.sub !== null ? section.subs[ref.sub].label : section.label;
+      this.port.showTip(text, tipTop(rect.top, rect.height, this.port.viewport().height), ref);
+    }
+    tickOver(ref, onMetaGroup) {
+      const onMeta = !!ref && this.sections[ref.section].meta || onMetaGroup;
+      this.showTip(ref);
+      this.setOverMeta(onMeta);
+    }
+    tickLeave() {
+      this.port.hideTip();
+      this.setOverMeta(false);
+    }
+    tickClick(ref) {
+      if (ref.sub !== null) {
+        this.goToSub(ref);
+      } else {
+        this.goToSection(ref.section);
+      }
+    }
+    // Moving onto the back-matter block expands it into the full outline
+    setOverMeta(over) {
+      if (over === this.overMeta) {
+        return;
+      }
+      this.overMeta = over;
+      this.hover = over;
+      this.port.cancel(this.hoverTimer);
+      if (over) {
+        this.hoverTimer = this.port.after(HOVER_OPEN_MS, () => this.setOutlineOpen(true));
+      } else {
+        this.scheduleOutlineClose();
+      }
+    }
+    handleFocus() {
+      this.showTip({ section: this.currentIndex, sub: null });
+    }
+    handleBlur() {
+      this.port.hideTip();
+    }
+    // Where the outline fits beside the text, the button pins it; otherwise it
+    // opens and closes the overlay.
+    handleClick() {
+      if (this.pinFits()) {
+        this.port.cancel(this.hoverTimer);
+        this.setPinned(true);
+        this.port.focusOutlinePanel();
+      } else {
+        this.setOutlineOpen(!this.open, { focus: true });
+      }
+    }
+    handleEnter() {
+      this.hover = true;
+      this.port.cancel(this.hoverTimer);
+      this.hoverTimer = this.port.after(HOVER_OPEN_MS, () => this.setOutlineOpen(true));
+    }
+    handleLeave() {
+      this.hover = false;
+      this.port.cancel(this.hoverTimer);
+      this.scheduleOutlineClose();
+    }
+  };
+
+  // src/app/outlineOpen.ts
+  var PanelOpen = class extends RailEvents {
+    /* ── the titled panel ──────────────────────────────────────────────── */
+    setOutlineOpen(open, options) {
+      if (open && (!this.roomy || !this.port.panelPresent() || !this.port.hasHandle())) {
+        return;
+      }
+      if (open === this.open) {
+        if (open && options && options.focus) {
+          this.port.focusOutlinePanel();
+        }
+        return;
+      }
+      this.open = open;
+      this.port.setOpenState(open);
+      this.port.hideTip();
+      this.positionTocElements();
+      if (open) {
+        this.port.centerActiveItem();
+        if (options && options.focus) {
+          this.port.focusOutlinePanel();
+        }
+      } else if (this.port.focusInsideOutline() || options && options.restoreFocus) {
+        this.port.focusHandle();
+      }
+    }
+    scheduleOutlineClose() {
+      this.port.cancel(this.hoverTimer);
+      this.hoverTimer = this.port.after(HOVER_CLOSE_MS, () => {
+        if (!this.open || this.hover || this.resizing || this.port.focusInsideOutline()) {
+          return;
+        }
+        this.setOutlineOpen(false);
+      });
+    }
+    closeOutline() {
+      if (!this.open) {
+        return false;
+      }
+      this.setOutlineOpen(false, { restoreFocus: this.port.focusInsideOutline() });
+      return true;
+    }
+    toggleByKey() {
+      if (!this.roomy || !this.port.hasHandle()) {
+        return false;
+      }
+      if (this.pinned) {
+        if (this.port.focusInsideOutline()) {
+          this.port.blurActive();
+        } else {
+          this.port.focusOutlinePanel();
+        }
+      } else if (this.open) {
+        this.closeOutline();
+      } else {
+        this.setOutlineOpen(true, { focus: true });
+      }
+      return true;
+    }
+    // PanelHandlers
+    closeBackdrop() {
+      this.closeOutline();
+    }
+    escape() {
+      return this.closeOutline();
+    }
+    pointerOutside() {
+      if (this.open) {
+        this.closeOutline();
+      }
+    }
+    panelEnter() {
+      this.hover = true;
+      this.port.cancel(this.hoverTimer);
+    }
+    panelLeave() {
+      this.hover = false;
+      this.scheduleOutlineClose();
+    }
+    panelFocusOut() {
+      this.port.after(0, () => {
+        if (this.open && !this.port.focusInsideOutline() && !this.hover && !this.resizing) {
+          this.setOutlineOpen(false);
+        }
+      });
+    }
+    // Jumping to a section from the panel puts it away
+    panelLinkClick() {
+      this.port.after(0, () => this.setOutlineOpen(false));
+    }
+    pinClicked() {
+      this.setPinned(!this.pinned);
+    }
+  };
+
+  // src/app/outlinePin.ts
+  var pinListeners = [];
+  var PinResize = class extends PanelOpen {
+    /* ── pinning, width, placement ─────────────────────────────────────── */
+    panelWidthPx() {
+      return panelWidthPx(parseFloat(this.port.tocWidthVar()), this.port.rem());
+    }
+    gutterPx() {
+      return gutterPx(this.port.viewportWidth(), this.port.rem());
+    }
+    pinFits() {
+      return pinFits(this.panelWidthPx(), this.gutterPx());
+    }
+    outlineVisible() {
+      return this.open || this.pinned;
+    }
+    updatePinButton() {
+      this.port.updatePinButton(this.pinned);
+      this.updateHandleLabel();
+    }
+    setPinned(pin) {
+      this.pinPref = pin;
+      this.port.storageSet(STORAGE_TOC_PIN, pin ? "1" : "0");
+      this.positionTocElements();
+      pinListeners.forEach((listener) => listener());
+      if (!pin && this.port.hasHandle()) {
+        this.port.focusHandle();
+      }
+    }
+    // ResizerHandlers
+    setWidthPx(px, persist) {
+      const clamped = clampPanelWidth(px, this.pinned, this.gutterPx());
+      this.port.applyTocWidth(remString(clamped, this.port.rem()));
+      this.positionTocElements();
+      if (persist) {
+        this.port.storageSet(STORAGE_TOC_W, this.port.tocWidthVar());
+      }
+    }
+    dragStart() {
+      this.resizing = true;
+      this.port.setResizingClass(true);
+    }
+    dragEnd() {
+      this.resizing = false;
+      this.port.setResizingClass(false);
+      const val = this.port.tocWidthVar();
+      if (val) {
+        this.port.storageSet(STORAGE_TOC_W, val);
+      }
+    }
     // The text column is centered and never moves; if the open panel would reach
     // it, the panel floats above the text on a backdrop instead.
-    function positionTocElements() {
-        var panel = panelEl();
-        var content = document.querySelector('.mw-content-container');
-        var resizer = document.getElementById('wm-toc-resizer');
-        var root = document.documentElement;
-
-        if (!panel || !isRoomy()) {
-            root.classList.remove('wm-toc-overlay', 'wm-outline-pinned', 'wm-pin-fits');
-            outlinePinned = false;
-            return;
-        }
-
-        // Pinning needs room beside the text; the width the panel would have is
-        // known from its CSS variable even while it is hidden.
-        var fits = pinFits();
-        var pinned = outlinePinPref && fits;
-
-        // While the panel is being dragged wider, keep it pinned
-        if (outlineResizing && outlinePinned) {
-            fits = true;
-            pinned = true;
-        }
-
-        if (pinned !== outlinePinned) {
-            outlinePinned = pinned;
-            root.classList.toggle('wm-outline-pinned', pinned);
-
-            if (pinned && outlineOpen) {
-                setOutlineOpen(false);
-            }
-
-            if (pinned) {
-                centerActiveTocItem();
-            }
-        }
-
-        root.classList.toggle('wm-pin-fits', fits);
-        updatePinButton();
-        placeLabels();
-
-        var rect = panel.getBoundingClientRect();
-        var overlay = outlineOpen && !outlinePinned && !!content &&
-            rect.right + OVERLAY_GAP_PX > content.getBoundingClientRect().left;
-
-        root.classList.toggle('wm-toc-overlay', overlay);
-
-        if (resizer) {
-            resizer.setAttribute('aria-valuenow', String(Math.round(rect.width)));
-        }
-    }
-
-    var tocListenersAdded = false;
-
-    function initTocEnhancements() {
-        if (!isRoomy()) {
-            return;
-        }
-
-        // Don't clobber a width the user is mid-drag on, or one already applied.
-        if (!document.documentElement.style.getPropertyValue('--wm-toc-width')) {
-            applyTocWidth(tocWidthStored());
-        }
-
-        createTocResizeHandle();
-        createTocBackdrop();
-        createPinButton();
-        positionTocElements();
-
-        if (!tocListenersAdded) {
-            tocListenersAdded = true;
-            window.addEventListener('resize', positionTocElements);
-        }
-    }
-
-    /* ── End-of-article closing block ───────────────────────────────────────── */
-
-    function addArticleEnd(root, minutes) {
-        var content = document.getElementById('mw-content-text');
-
-        if (!content || document.getElementById('wm-article-end') || !sections.length) {
-            return;
-        }
-
-        var block = document.createElement('aside');
-        var line = document.createElement('p');
-        var related = [];
-
-        block.id = 'wm-article-end';
-        block.setAttribute('aria-label', 'End of article');
-
-        line.className = 'wm-end-line';
-        line.textContent = minutes ? 'Read in about ' + minutes + ' min.' : 'End of article.';
-        block.appendChild(line);
-
-        // "See also" entries are the editors' own answer to "what next"
-        var seeAlso = root.querySelector('[id="See_also"]');
-        var seeAlsoHeading = seeAlso ? (seeAlso.closest('.mw-heading') || seeAlso.closest('h2') || seeAlso) : null;
-        var node = seeAlsoHeading ? seeAlsoHeading.nextElementSibling : null;
-
-        while (node && !/^H[1-6]$/.test(node.tagName) && !(node.classList && node.classList.contains('mw-heading'))) {
-            Array.prototype.forEach.call(node.querySelectorAll('li > a[href]'), function (a) {
-                if (related.length < 6 && !a.classList.contains('new') && a.textContent.trim()) {
-                    related.push(a);
-                }
-            });
-            node = node.nextElementSibling;
-        }
-
-        if (related.length) {
-            var label = document.createElement('p');
-            var list = document.createElement('ul');
-
-            label.className = 'wm-end-label';
-            label.textContent = 'See also';
-            related.forEach(function (a) {
-                var li = document.createElement('li');
-                var copy = document.createElement('a');
-
-                copy.href = a.getAttribute('href');
-                copy.textContent = a.textContent;
-                li.appendChild(copy);
-                list.appendChild(li);
-            });
-            block.appendChild(label);
-            block.appendChild(list);
-        }
-
-        var top = document.createElement('button');
-        var topWrap = document.createElement('p');
-
-        top.type = 'button';
-        top.className = 'wm-end-top';
-        top.textContent = 'Back to top';
-        top.addEventListener('click', function () {
-            goToSection(0, { focus: false });
-        });
-
-        topWrap.className = 'wm-end-line';
-        topWrap.style.marginTop = '0.9rem';
-        topWrap.appendChild(top);
-        block.appendChild(topWrap);
-
-        content.insertAdjacentElement('afterend', block);
-    }
-
-    // References as structured entries ---------------------------------------
-    // CS1 citations carry their fields as COinS (span.Z3988, a URL-encoded
-    // key/value list). For each reference we build a compact card from it:
-    // linked title, then authors · publication · year, then the source domain
-    // and a few identifier links. The original <li> content is left untouched
-    // (hidden, one click away via "Full citation"), so anchors, back-links and
-    // Wikipedia's own reference previews keep working. References that aren't
-    // CS1 (plain text, notes with nested content) just keep their own text.
-    var REF_ID_LINKS = [
-        [/(^|\.)doi\.org$/, 'doi'],
-        [/(^|\.)jstor\.org$/, 'JSTOR'],
-        [/(^|\.)(pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov|europepmc\.org)$/, 'PubMed'],
-        [/(^|\.)arxiv\.org$/, 'arXiv'],
-        [/(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|webcitation\.org)$/, 'archive']
-    ];
-
-    function parseCoins(span) {
-        var data = {};
-        var raw = span.getAttribute('title') || '';
-
-        raw.split('&').forEach(function (pair) {
-            var i = pair.indexOf('=');
-            var key;
-            var value;
-
-            if (i < 1) {
-                return;
-            }
-
-            try {
-                key = decodeURIComponent(pair.slice(0, i).replace(/\+/g, ' '));
-                value = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' ')).trim();
-            } catch (e) {
-                return;
-            }
-
-            if (value) {
-                (data[key] = data[key] || []).push(value);
-            }
-        });
-
-        return data;
-    }
-
-    function coinsFirst(data, keys) {
-        for (var i = 0; i < keys.length; i++) {
-            if (data[keys[i]]) {
-                return data[keys[i]][0];
-            }
-        }
-        return '';
-    }
-
-    function refAuthors(data) {
-        // COinS puts the first author in aulast/aufirst and the rest in au.
-        var names = (data['rft.aulast'] || []).slice(0, 1).concat((data['rft.au'] || []).map(function (name) {
-            return name.split(',')[0].trim();
-        })).filter(function (name, i, all) {
-            return name && all.indexOf(name) === i;
-        });
-
-        if (!names.length) {
-            names = (data['rft.inst'] || []).slice(0, 1);
-        }
-
-        if (names.length > 3) {
-            return names[0] + ' et al.';
-        }
-
-        if (names.length > 1) {
-            return names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
-        }
-
-        return names[0] || '';
-    }
-
-    function refUrl(data, cite) {
-        var ids = data.rft_id || [];
-        var urls = ids.filter(function (id) {
-            return /^https?:\/\//i.test(id);
-        });
-        var doi = ids.filter(function (id) {
-            return /^info:doi\//i.test(id);
-        })[0];
-
-        if (urls.length) {
-            return urls[0];
-        }
-
-        // Cites without a url= have no web address of their own: fall back to the
-        // DOI, or to the first outbound link.
-        if (doi) {
-            return 'https://doi.org/' + doi.slice(9);
-        }
-
-        var link = cite.querySelector('a.external');
-        return link ? link.href : '';
-    }
-
-    function refHost(url) {
-        try {
-            return new URL(url).hostname.replace(/^www\./, '');
-        } catch (e) {
-            return '';
-        }
-    }
-
-    // "Title [Translated title] (in German)" -> a one-line span, or null.
-    function refTranslation(cite, title) {
-        var foreign = /cs1-prop-foreign-lang-source/.test(cite.className);
-        var full = (cite.textContent || '').replace(/\s+/g, ' ');
-        var at = full.indexOf(title);
-        var rest = at < 0 ? full : full.slice(at + title.length);
-        var trans = foreign ? (/^[\s"”’']*\[([^\]]{3,})\]/.exec(rest) || [])[1] : '';
-        var lang = foreign ? (/\(in ([A-Z][^()]{1,60})\)/.exec(rest) || [])[1] : '';
-        var parts = [];
-        var line;
-
-        if (trans) {
-            parts.push(trans.trim());
-        }
-
-        if (lang) {
-            parts.push(lang);
-        }
-
-        if (!parts.length) {
-            return null;
-        }
-
-        line = document.createElement('span');
-        line.className = 'wm-ref-trans';
-        line.textContent = parts.join(' \u00b7 ');
-        line.title = trans ? 'Translated title' + (lang ? ', language: ' + lang : '') : 'Language: ' + lang;
-
-        return line;
-    }
-
-    // Hand-typed citations (no CS1 markup, so no COinS): "Author. 2007. <i>Title</i>.
-    // Publisher. p. 4. ISBN …", "Author (date). "Title"</a>. <i>Paper</i>.", an
-    // archived link plus a name, "Name, <i>Title</i>, Publisher, 1981." This reads
-    // the same fields out of the text. It only answers when the part before the
-    // title looks like names and something citation-like follows; prose, quotations
-    // and notes return null and keep their own text.
-    var REF_MONTHS = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
-    var REF_DATE_RE = new RegExp('\\b(?:\\d{1,2}\\s+)?' + REF_MONTHS + '\\.?(?:\\s+\\d{1,2},?)?\\s+\\d{4}\\b', 'g');
-    var REF_CITIES = /^(New York|London|Oxford|Cambridge|Boston|Chicago|Moscow|Paris|Berlin|Toronto|Stanford|Princeton|Washington|Basingstoke|Abingdon)$/;
-    var REF_PARTICLES = /^(van|von|de|der|den|da|di|du|la|le|del|della|bin|ibn|al|el|ter|ten|zu|y|st\.)$/i;
-
-    function refCleanTitle(s) {
-        return s.replace(/^[\s"“'‘]+/, '').replace(/[\s"”'’.,;:]+$/, '').replace(/\s+/g, ' ');
-    }
-
-    function refSurnames(head) {
-        var h = head.replace(REF_DATE_RE, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\(?\b(?:1[5-9]|20)\d\d[a-z]?\b\)?/g, ' ').replace(/^[\s.,;:()"“\[\]]+|[\s.,;:()"“\[\]]+$/g, '').replace(/\s+/g, ' ');
-        var parts;
-        var ok = true;
-
-        if (!h) {
-            return [];
-        }
-
-        if (h.length > 90 || /[\d"“”]/.test(h)) {
-            return null;
-        }
-
-        parts = h.split(/\s*(?:;|,?\s+and\s+|\s+&\s+)\s*/).map(function (p) {
-            return p.replace(/^[\s,.]+|[\s,]+$/g, '');
-        }).filter(Boolean);
-
-        parts.forEach(function (p) {
-            p.split(/[\s,]+/).forEach(function (token) {
-                if (token && !/^[\p{Lu}]/u.test(token) && !REF_PARTICLES.test(token)) {
-                    ok = false;
-                }
-            });
-        });
-
-        if (!ok || !parts.length || parts.length > 8) {
-            return null;
-        }
-
-        return parts.map(function (p) {
-            var name = p.indexOf(',') > 0 ? p.split(',')[0] : p.replace(/(?:,?\s+(?:Jr|Sr|II|III)\.?)$/, '').split(' ').pop();
-
-            return name.trim();
-        }).filter(Boolean);
-    }
-
-    function parsePlainRef(text) {
-        var plain = (text.textContent || '').replace(/[\s ]+/g, ' ').trim();
-        var isbnLink = text.querySelector('a[href*="Special:BookSources"]');
-        var ext = [];
-        var italics = [];
-        var link = null;
-        var node = null;
-        var kind;
-        var title;
-        var url = '';
-        var start;
-        var end;
-        var head;
-        var tail;
-        var names;
-        var data = {};
-        var year;
-        var pages;
-        var container = '';
-        var publisher = '';
-        var volume = '';
-        var m;
-        var q;
-        var qi;
-
-        if (plain.length > 420 || text.querySelector('ul, ol, dl, table, blockquote, cite, span.Z3988')) {
-            return null;
-        }
-
-        Array.prototype.forEach.call(text.querySelectorAll('a.external'), function (a) {
-            var label = a.textContent.trim();
-
-            if (!/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) &&
-                    !REF_ID_LINKS.some(function (rule) { return rule[0].test(refHost(a.href)); })) {
-                ext.push(a);
-            }
-        });
-        Array.prototype.forEach.call(text.querySelectorAll('i'), function (el) {
-            if (!el.closest('a') && !(el.parentNode && el.parentNode.closest && el.parentNode.closest('i'))) {
-                italics.push(el);
-            }
-        });
-
-        // the title: a quoted string, an external link, or the first italic run - whichever comes first
-        link = ext[0] || null;
-        node = link;
-
-        if (link && link.closest('i')) {
-            node = link.closest('i');
-        }
-
-        if (italics.length && (!node || (node.compareDocumentPosition(italics[0]) & 4) === 0 && node !== italics[0])) {
-            node = italics[0];
-            link = null;
-        }
-
-        if (!node) {
-            return null;
-        }
-
-        if (node.tagName === 'I') {
-            title = refCleanTitle(node.textContent);
-            kind = 'book';
-            link = ext.filter(function (a) { return node.contains(a); })[0] || link;
-        } else {
-            title = refCleanTitle(node.textContent);
-            kind = 'article';
-        }
-
-        if (!title || title.length > 200) {
-            return null;
-        }
-
-        start = plain.indexOf(title);
-        end = start + title.length;
-
-        // an unlinked quoted title that starts before the italic run ("Name, "Title." <i>Paper</i> …")
-        if (kind === 'book' && !(link && node.contains(link))) {
-            q = /(^|[.,:)\]]\s+|^\s*)["“]([^"”]{3,200}?)[.,]?["”]/.exec(plain);
-            qi = q ? q.index + q[1].length : -1;
-
-            if (q && qi < start) {
-                title = refCleanTitle(q[2]);
-                start = qi;
-                end = qi + q[0].length - q[1].length;
-                kind = 'article';
-                link = null;
-                container = refCleanTitle(node.textContent);
-            }
-        }
-
-        if (start < 0) {
-            return null;
-        }
-
-        head = plain.slice(0, start);
-        tail = plain.slice(end);
-
-        // <i>Title</i>: "a long quotation ..." is prose quoting a book, not a citation
-        if (/^\s*[:,]?\s*["“]/.test(tail) && kind === 'book') {
-            return null;
-        }
-
-        names = refSurnames(head);
-
-        // "Title Archived date at the Wayback Machine by Author, 1999."
-        if ((!names || !names.length) && (m = /Wayback Machine by ([^,.]+?)(?:,\s*(\d{4}))?\.?$/.exec(tail))) {
-            names = refSurnames(m[1]);
-            head += ' ' + (m[2] || '');
-        }
-
-        if (names === null) {
-            return null;
-        }
-
-        year = (head.replace(/\[[^\]]*\]/g, ' ').match(/\b(?:1[5-9]|20)\d\d\b/) || [])[0];
-
-        tail = tail.replace(/\bRetrieved\b.*$/, '').replace(/\bArchived\b.*$/, '');
-
-        if (!year) {
-            year = (tail.replace(/\[[^\]]*\]/g, ' ').match(/\b(?:1[5-9]|20)\d\d\b/) || [])[0];
-        }
-
-        m = /\bpp?\.\s*(\d+(?:\s*[–-]\s*\d+)?)/.exec(tail);
-        pages = m ? m[1].replace(/\s+/g, '') : '';
-
-        // journal: <i>Paper</i> 12.4 (2011): 391–411.
-        if (kind === 'article') {
-            var after = tail;
-
-            if (container) {
-                after = plain.slice(plain.indexOf(container, Math.max(0, end - 1)) + container.length).replace(/\bRetrieved\b.*$/, '');
-            } else {
-                var cn = italics.filter(function (el) { return el !== node && !node.contains(el); })[0];
-
-                if (cn) {
-                    container = refCleanTitle(cn.textContent);
-                    after = plain.slice(plain.indexOf(container, end) + container.length).replace(/\bRetrieved\b.*$/, '');
-                }
-            }
-
-            m = /^\s*(\d+(?:[.(]\d+\)?)?)\s*(?:\(\d{4}\))?\s*:\s*(\d+\s*[–-]\s*\d+)/.exec(after);
-
-            if (m) {
-                volume = m[1];
-                pages = pages || m[2].replace(/\s+/g, '');
-            }
-        }
-
-        // publisher / site: the first plain chunk of what is left once identifiers, dates and asides are gone
-        var left = tail.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(REF_DATE_RE, ' ').replace(/ISBN\s*[\dXx\- ]+/g, ' ').replace(/\bdoi\s*:\s*\S+/gi, ' ')
-            .replace(/\bpp?\.\s*[\d–\-, ]+/g, ' ').replace(/\b(?:1[5-9]|20)\d\d\b/g, ' ').replace(/\bIn\b[^.]*\./, ' ');
-
-        ext.forEach(function (a) {
-            left = left.replace(a.textContent.trim(), ' ');
-        });
-
-        if (!container || kind === 'book') {
-            left.split(/\s*[.;]\s+|\s*[.;]$|,\s+|:\s+(?=[A-Z])/).some(function (chunk) {
-                chunk = chunk.replace(/^[\s,.:"“”]+|[\s,.:"“”]+$/g, '');
-
-                if (chunk.length < 2 || chunk.length > 60 || REF_CITIES.test(chunk) || /^(\d|ed\b|vol|ISBN|and\b|by\b)/i.test(chunk) || !/[A-Za-z]/.test(chunk)) {
-                    return false;
-                }
-
-                if (kind === 'article') {
-                    container = chunk;
-                } else {
-                    publisher = chunk;
-                }
-
-                return true;
-            });
-        }
-
-        // "Cambridge: Cambridge University Press" came through the colon rule; anything with a stray colon is not a name
-        if (!names.length && !year && !publisher && !container && !isbnLink && !pages && !/^[\s.,;]*$/.test(tail)) {
-            return null;
-        }
-
-        if (kind === 'book' && !year && !publisher && !isbnLink && !pages && !/^[\s.,;]*$/.test(tail)) {
-            return null;
-        }
-
-        if (kind === 'article') {
-            data['rft.atitle'] = [title];
-            data['rft.jtitle'] = container ? [container] : [];
-            data['rft.volume'] = volume ? [volume] : [];
-        } else {
-            data['rft.btitle'] = [title];
-            data['rft.pub'] = publisher ? [publisher] : [];
-        }
-
-        data['rft.aulast'] = names.slice(0, 1);
-        data['rft.au'] = names.slice(1);
-        data['rft.date'] = year ? [year] : [];
-        data['rft.pages'] = pages ? [pages] : [];
-
-        Object.keys(data).forEach(function (k) {
-            if (!data[k].length) {
-                delete data[k];
-            }
-        });
-
-        url = link ? link.href : (ext[0] ? ext[0].href : '');
-
-        return { data: data, cite: text, isbn: isbnLink, url: url };
-    }
-
-    function buildRefCard(li, text) {
-        var cites = text.querySelectorAll('cite.citation');
-        var cite = cites.length === 1 ? cites[0] : null;
-        var coins = text.querySelectorAll('span.Z3988');
-        var plain = null;
-        var data;
-        var title;
-        var url;
-        var card;
-        var head;
-        var container;
-        var year;
-        var detail;
-        var foot;
-        var host;
-        var seen = {};
-
-        if (!cite && !coins.length) {
-            plain = parsePlainRef(text);
-        }
-
-        if (plain) {
-            cite = plain.cite;
-            data = plain.data;
-        } else if (!cite || coins.length !== 1) {
-            return null;
-        } else {
-            data = parseCoins(coins[0]);
-        }
-
-        title = coinsFirst(data, ['rft.atitle', 'rft.btitle', 'rft.title']);
-
-        if (!title) {
-            return null;
-        }
-
-        // A stray closing bracket the editor typed ("...Assembly)") isn't part of the title
-        if (/\)$/.test(title) && title.indexOf('(') < 0) {
-            title = title.replace(/\s*\)+$/, '');
-        }
-
-        url = plain ? plain.url : refUrl(data, cite);
-        container = data['rft.atitle'] ? coinsFirst(data, ['rft.jtitle', 'rft.btitle']) : coinsFirst(data, ['rft.jtitle', 'rft.pub']);
-
-        if (container === title) {
-            container = '';
-        }
-
-        // A website name that is just the domain: the footer already says it once
-        if (container && /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(container) &&
-                container.replace(/^www\./i, '').toLowerCase() === refHost(url).toLowerCase()) {
-            container = '';
-        }
-
-        if (container && data['rft.atitle'] && data['rft.volume']) {
-            container += ' ' + data['rft.volume'][0] + (data['rft.issue'] ? '(' + data['rft.issue'][0] + ')' : '');
-        }
-
-        year = (coinsFirst(data, ['rft.date']).match(/\d{4}/) || [''])[0];
-
-        card = document.createElement('span');
-        card.className = 'wm-ref-card';
-
-        head = document.createElement(url ? 'a' : 'span');
-        head.className = 'wm-ref-title';
-        head.textContent = title;
-
-        if (title.length > 80) {
-            head.title = title;
-        }
-
-        if (url) {
-            head.href = url;
-            head.rel = 'nofollow';
-        }
-
-        card.appendChild(head);
-
-        // Foreign-language sources: keep the translated title and the language as
-        // a quiet second line instead of dropping them with the rest of the cite.
-        var second = refTranslation(cite, title);
-
-        if (second) {
-            card.appendChild(second);
-        }
-
-        if (cite.querySelector('.id-lock-subscription, .id-lock-registration')) {
-            var lock = document.createElement('span');
-
-            lock.className = 'wm-ref-flag';
-            lock.textContent = cite.querySelector('.id-lock-subscription') ? 'paid' : 'login';
-            card.appendChild(lock);
-        }
-
-        // Fixed columns, always all four, so entries line up and can be skimmed.
-        var pages = data['rft.pages'] ? data['rft.pages'][0] : (data['rft.spage'] ? data['rft.spage'][0] + (data['rft.epage'] ? '–' + data['rft.epage'][0] : '') : '');
-        var cells = [
-            ['au', refAuthors(data)],
-            ['pub', container],
-            ['yr', year],
-            ['pp', pages ? (/[–-]/.test(pages) ? 'pp.\u00a0' : 'p.\u00a0') + pages : '']
-        ];
-
-        detail = document.createElement('span');
-        detail.className = 'wm-ref-meta';
-
-        cells.forEach(function (cell) {
-            var item;
-
-            if (!cell[1]) {
-                return;
-            }
-
-            item = document.createElement('span');
-            item.className = 'wm-ref-' + cell[0];
-            item.textContent = cell[1];
-            item.title = cell[1];
-            detail.appendChild(item);
-        });
-
-        if (!refAuthors(data)) {
-            detail.classList.add('wm-no-au');
-        }
-
-        if (detail.children.length) {
-            card.appendChild(detail);
-        }
-
-        foot = document.createElement('span');
-        foot.className = 'wm-ref-foot';
-        host = refHost(url);
-
-        if (host) {
-            var domain = document.createElement('span');
-
-            domain.className = 'wm-ref-domain';
-            domain.textContent = host;
-            foot.appendChild(domain);
-        }
-
-        cite.querySelectorAll('a.external').forEach(function (a) {
-            var label = '';
-            var link;
-
-            if (a.href === url) {
-                return;
-            }
-
-            REF_ID_LINKS.forEach(function (rule) {
-                if (!label && rule[0].test(refHost(a.href))) {
-                    label = rule[1];
-                }
-            });
-
-            if (!label || seen[label]) {
-                return;
-            }
-
-            seen[label] = true;
-            link = document.createElement('a');
-            link.className = 'wm-ref-chip';
-            link.href = a.href;
-            link.rel = 'nofollow';
-            link.textContent = label;
-            foot.appendChild(link);
-        });
-
-        var isbn = plain ? plain.isbn : cite.querySelector('a[href*="Special:BookSources"]');
-
-        if (isbn) {
-            var isbnChip = document.createElement('a');
-
-            isbnChip.className = 'wm-ref-chip';
-            isbnChip.href = isbn.href;
-            isbnChip.textContent = 'ISBN';
-            isbnChip.title = 'ISBN ' + isbn.textContent.trim();
-            foot.appendChild(isbnChip);
-        }
-
-        var toggle = document.createElement('button');
-
-        toggle.type = 'button';
-        toggle.className = 'wm-ref-more';
-        toggle.textContent = 'Full citation';
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.addEventListener('click', function () {
-            var open = li.classList.toggle('wm-ref-open');
-
-            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-        foot.appendChild(toggle);
-
-        card.appendChild(foot);
-        trackDoi(card, cardDoi(data, cite));
-
-        return card;
-    }
-
-    // DOI records as the source of truth ---------------------------------------
-    // A citation with a DOI gets its title, authors, journal / publisher, year,
-    // volume / issue and pages from the record Wikipedia's own citation service
-    // (Citoid, /api/rest_v1/data/citation/mediawiki/<doi>) returns - same origin,
-    // so the page's Content-Security-Policy allows it, no userscript manager
-    // needed. The card is drawn from the page's own markup first and upgraded
-    // when the record arrives, once it is near the screen. Any failure leaves it as
-    // it was. Only the DOI is sent (no cookies), results are cached 30 days in
-    // localStorage (wm-doi-cache; failures one day) and in memory, at most four
-    // requests run at once, and the JSON is untrusted: everything goes in through
-    // textContent.
-    var DOI_CACHE_KEY = 'wm-doi-cache';
-    var DOI_TTL_MS = 30 * 24 * 3600 * 1000;
-    var DOI_FAIL_TTL_MS = 24 * 3600 * 1000;
-    var DOI_MAX_ACTIVE = 4;
-    var DOI_RE = /^10\.\d{4,9}\/\S+$/;
-    var doiStore = null;
-    var doiWaiting = {};
-    var doiQueue = [];
-    var doiActive = 0;
-    var doiOff = false;
-    var doiObserver = null;
-
-    function doiLoad() {
-        var saved;
-        var now = Date.now();
-
-        if (doiStore) {
-            return doiStore;
-        }
-
-        doiStore = {};
-
-        try {
-            saved = JSON.parse(storageGet(DOI_CACHE_KEY) || '{}');
-        } catch (e) {
-            saved = {};
-        }
-
-        Object.keys(saved || {}).forEach(function (doi) {
-            if (saved[doi] && typeof saved[doi].t === 'number' && now - saved[doi].t < DOI_TTL_MS) {
-                doiStore[doi] = saved[doi];
-            }
-        });
-
-        return doiStore;
-    }
-
-    function doiRemember(doi, rec) {
-        // a failure is remembered for a day only: stamp it as already (TTL - 1 day) old
-        doiLoad()[doi] = { t: Date.now() - (rec ? 0 : DOI_TTL_MS - DOI_FAIL_TTL_MS), v: rec };
-        storageSet(DOI_CACHE_KEY, JSON.stringify(doiStore));
-    }
-
-    function plainText(value) {
-        // Record titles can carry <i>, MathML ... : keep only the text
-        var s = typeof value === 'string' ? value : '';
-
-        if (s.indexOf('<') >= 0 || s.indexOf('&') >= 0) {
-            s = new DOMParser().parseFromString(s, 'text/html').body.textContent || '';
-        }
-
-        return s.replace(/\s+/g, ' ').replace(/\s+([:;,?!])/g, '$1').trim();
-    }
-
-    // "WHEATCROFT" -> "Wheatcroft"
-    function doiName(name) {
-        return name.length > 3 && name === name.toUpperCase() && /[A-Z]/.test(name) ?
-            name.toLowerCase().replace(/(^|[\s'\u2019-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }) : name;
-    }
-
-    function doiRecord(json) {
-        var m = Array.isArray(json) ? json[0] : null;
-        var people;
-        var type;
-        var year;
-        var rec;
-
-        if (!m || typeof m !== 'object' || typeof m.itemType !== 'string') {
-            return null;
-        }
-
-        function list(v) {
-            return Array.isArray(v) ? v : [];
-        }
-
-        // creators are [first, last] pairs (a single-element pair is an institution)
-        people = (list(m.author).length ? list(m.author) : list(m.editor)).map(function (p) {
-            return Array.isArray(p) ? doiName(plainText(p[1] || p[0])) : '';
-        }).filter(Boolean);
-
-        year = typeof m.date === 'string' ? (/\b(\d{4})\b/.exec(m.date) || [])[1] : '';
-        type = m.itemType;
-
-        rec = {
-            title: plainText(m.title),
-            au: people.slice(0, 4),
-            cont: plainText(m.publicationTitle || m.bookTitle || m.proceedingsTitle || m.encyclopediaTitle || m.websiteTitle),
-            pub: plainText(m.publisher),
-            vol: plainText(m.volume),
-            iss: plainText(m.issue),
-            yr: year && Number(year) > 1000 && Number(year) < 3000 ? year : '',
-            pg: typeof m.pages === 'string' ? plainText(m.pages).replace(/\s*-\s*/g, '\u2013') : '',
-            art: /^(journalArticle|conferencePaper|bookSection|encyclopediaArticle|magazineArticle|newspaperArticle)$/.test(type)
-        };
-
-        return rec.title || rec.au.length || rec.cont || rec.pub ? rec : null;
-    }
-
-    function doiFetch(doi, done) {
-        var url = '/api/rest_v1/data/citation/mediawiki/' + encodeURIComponent(doi);
-
-        if (typeof fetch !== 'function') {
-            doiOff = true;
-            done(null, false);
-            return;
-        }
-
-        fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' } }).then(function (r) {
-            if (r.status === 429 || (r.status >= 500 && r.status !== 520)) {
-                done(null, false, true);
-                return null;
-            }
-
-            // 404 / 520: no record; remember that for a day
-            if (r.status !== 200) {
-                done(null, true);
-                return null;
-            }
-
-            return r.json().then(function (json) {
-                done(doiRecord(json), true);
-            });
-        }).catch(function () {
-            // offline or blocked: stop asking on this page
-            doiOff = true;
-            done(null, false);
-        });
-    }
-
-    function doiCell(card, name, text) {
-        var meta = card.querySelector(':scope > .wm-ref-meta');
-        var order = ['au', 'pub', 'yr', 'pp'];
-        var cell;
-        var next = null;
-
-        if (!text) {
-            return;
-        }
-
-        if (!meta) {
-            meta = document.createElement('span');
-            meta.className = 'wm-ref-meta';
-            card.insertBefore(meta, card.querySelector(':scope > .wm-ref-foot'));
-        }
-
-        cell = meta.querySelector(':scope > .wm-ref-' + name);
-
-        if (!cell) {
-            cell = document.createElement('span');
-            cell.className = 'wm-ref-' + name;
-            Array.prototype.forEach.call(meta.children, function (c) {
-                if (!next && order.indexOf(c.className.replace('wm-ref-', '')) > order.indexOf(name)) {
-                    next = c;
-                }
-            });
-            meta.insertBefore(cell, next);
-        }
-
-        cell.textContent = text;
-        cell.title = text;
-
-        if (name === 'au') {
-            meta.classList.remove('wm-no-au');
-        }
-    }
-
-    function doiSameTitle(page, record) {
-        function key(t) {
-            return t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-        }
-
-        return key(page) === key(record) || (key(record).length > 8 && key(page).indexOf(key(record)) === 0);
-    }
-
-    function applyDoi(card, rec) {
-        var head = card.querySelector(':scope > .wm-ref-title');
-        var before = card.textContent;
-        var names = rec.au;
-        var container = rec.art ? (rec.cont || rec.pub) : (rec.pub || rec.cont);
-        var pubCell = card.querySelector(':scope > .wm-ref-meta > .wm-ref-pub');
-
-        // A chapter's DOI can resolve to the whole book: the record is then the page's container, not the cited item
-        if (pubCell && rec.title && (doiSameTitle(pubCell.textContent, rec.title) || doiSameTitle(rec.title, pubCell.textContent))) {
-            card.setAttribute('data-wm-doi-state', 'same');
-            return;
-        }
-
-        // The record wins unless it is the same title with other casing, or the page's title with
-        // its subtitle cut off
-        if (rec.title && head && !doiSameTitle(head.textContent, rec.title)) {
-            head.textContent = rec.title;
-            head.title = rec.title.length > 80 ? rec.title : '';
-        }
-
-        if (names.length) {
-            doiCell(card, 'au', names.length > 3 ? names[0] + ' et al.' :
-                (names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0]));
-        }
-
-        if (container) {
-            doiCell(card, 'pub', container + (rec.art && rec.cont && rec.vol ? ' ' + rec.vol + (rec.iss ? '(' + rec.iss + ')' : '') : ''));
-        }
-
-        doiCell(card, 'yr', rec.yr);
-
-        // Cited pages ("p. 5") belong to the citation, not to the work: only an article's own range replaces them,
-        // and never with a bare first page when the page already shows a range
-        if (rec.pg && rec.art && (/[\u2013-]/.test(rec.pg) || !card.querySelector(':scope > .wm-ref-meta > .wm-ref-pp'))) {
-            doiCell(card, 'pp', (/[–-]/.test(rec.pg) ? 'pp. ' : 'p. ') + rec.pg);
-        }
-
-        card.setAttribute('data-wm-doi-state', card.textContent === before ? 'same' : 'enriched');
-    }
-
-    var doiTries = {};
-    var doiLastStart = 0;
-
-    function doiPump() {
-        var wait = doiLastStart + 220 - Date.now();
-        var doi;
-
-        if (doiActive >= DOI_MAX_ACTIVE || !doiQueue.length || doiOff) {
-            return;
-        }
-
-        // The citation service may throttle bursts: start requests a little apart
-        if (wait > 0) {
-            window.setTimeout(doiPump, wait);
-            return;
-        }
-
-        doi = doiQueue.shift();
-        doiActive++;
-        doiLastStart = Date.now();
-        doiTries[doi] = (doiTries[doi] || 0) + 1;
-
-        doiFetch(doi, function (rec, missing, retry) {
-            doiActive--;
-
-            if (retry && doiTries[doi] < 3) {
-                // rate limited or a server hiccup: once more, later
-                window.setTimeout(function () {
-                    doiQueue.push(doi);
-                    doiPump();
-                }, 2500 * doiTries[doi]);
-                doiPump();
-                return;
-            }
-
-            if (rec || missing) {
-                doiRemember(doi, rec);
-            }
-
-            (doiWaiting[doi] || []).forEach(function (card) {
-                if (rec) {
-                    applyDoi(card, rec);
-                }
-            });
-            delete doiWaiting[doi];
-            doiPump();
-        });
-        doiPump();
-    }
-
-    function doiWant(card) {
-        var doi = card.getAttribute('data-wm-doi');
-        var hit = doiLoad()[doi];
-
-        if (hit) {
-            if (hit.v) {
-                applyDoi(card, hit.v);
-            }
-
-            return;
-        }
-
-        if (doiOff) {
-            return;
-        }
-
-        if (doiWaiting[doi]) {
-            doiWaiting[doi].push(card);
-            return;
-        }
-
-        doiWaiting[doi] = [card];
-        doiQueue.push(doi);
-        doiPump();
-    }
-
-    function trackDoi(card, doi) {
-        if (!DOI_RE.test(doi) || doi.length > 200) {
-            return;
-        }
-
-        card.setAttribute('data-wm-doi', doi);
-
-        if (doiLoad()[doi]) {
-            doiWant(card);
-            return;
-        }
-
-        if (typeof IntersectionObserver === 'undefined') {
-            return;
-        }
-
-        doiObserver = doiObserver || new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    doiObserver.unobserve(entry.target);
-                    doiWant(entry.target);
-                }
-            });
-        }, { rootMargin: '400px 0px' });
-        doiObserver.observe(card);
-    }
-
-    function cardDoi(data, cite) {
-        var id = (data.rft_id || []).filter(function (v) { return /^info:doi\//i.test(v); })[0];
-        var link;
-        var doi = '';
-
-        if (id) {
-            return id.slice(9);
-        }
-
-        Array.prototype.some.call(cite.querySelectorAll('a.external'), function (a) {
-            if (/(^|\.)doi\.org$/.test(refHost(a.href))) {
-                link = a;
-            }
-
-            return !!link;
-        });
-
-        if (link) {
-            try {
-                doi = decodeURIComponent(new URL(link.href).pathname.slice(1));
-            } catch (e) {
-                doi = '';
-            }
-        }
-
-        return doi;
-    }
-
-    function enhanceReferences(root) {
-        root.querySelectorAll('ol.references > li').forEach(function (li) {
-            var text = li.querySelector('.reference-text');
-            var card;
-
-            if (!text || li.classList.contains('wm-ref-enhanced')) {
-                return;
-            }
-
-            try {
-                card = buildRefCard(li, text);
-            } catch (e) {
-                card = null;
-            }
-
-            if (!card) {
-                return;
-            }
-
-            li.classList.add('wm-ref-enhanced');
-            li.appendChild(card);
-        });
-
-        root.querySelectorAll('ol.references').forEach(groupShortCites);
-    }
-
-    // Short cites ("Sandle 1999, p. 209.", sfn-style) --------------------------
-    // A run of consecutive entries pointing at the same bibliography entry
-    // becomes ONE row: the source once, then a chip per page, in the original
-    // order, each chip keeping its own back-link(s). The other <li>s stay in the
-    // list as zero-height anchors (their ids, the list numbering and the
-    // reference previews keep working); the row's marker shows the range, e.g.
-    // "22–26", so the next row still carries the number the page's superscripts
-    // show.
-    function shortCite(li) {
-        var text = li.querySelector(':scope > .reference-text');
-        var link;
-        var rest;
-        var m;
-        var back;
-
-        if (!text || li.classList.contains('wm-ref-enhanced') || li.classList.contains('wm-ref-merged')) {
-            return null;
-        }
-
-        link = text.firstElementChild;
-        back = li.querySelector(':scope > .mw-cite-backlink');
-
-        if (!link || link.tagName !== 'A' || !/^#CITEREF/.test(link.getAttribute('href') || '') || !back ||
-                text.querySelector(':scope > :not(a:first-child):not([typeof~="mw:Entity"])')) {
-            return null;
-        }
-
-        rest = text.textContent.replace(link.textContent, '').replace(/\u00a0/g, ' ');
-        m = /^[\s,]*(pp?)\.\s*(\S[^]{0,38}?)\s*\.?\s*$/.exec(rest);
-
-        // "Gill 1998." with no page: still the same source, chip says so
-        if (!m && /^[\s,.]*$/.test(rest)) {
-            return { li: li, href: link.getAttribute('href'), link: link, label: 'no page', back: back, pageless: true };
-        }
-
-        if (!m) {
-            return null;
-        }
-
-        return { li: li, href: link.getAttribute('href'), link: link, label: m[1] + '.\u00a0' + m[2], back: back };
-    }
-
-    function groupShortCites(ol) {
-        var items = Array.prototype.slice.call(ol.children).filter(function (el) {
-            return el.tagName === 'LI';
-        });
-        var i = 0;
-
-        while (i < items.length) {
-            var first = shortCite(items[i]);
-            var run = first ? [first] : [];
-            var j = i + 1;
-            var next;
-
-            while (first && j < items.length && (next = shortCite(items[j])) && next.href === first.href) {
-                run.push(next);
-                j++;
-            }
-
-            if (run.length) {
-                buildShortCiteGroup(ol, items, i, run);
-            }
-
-            i = Math.max(j, i + 1);
-        }
-    }
-
-    function buildShortCiteGroup(ol, items, start, run) {
-        var li = run[0].li;
-        var card = document.createElement('span');
-        var source = document.createElement('a');
-        var pages = document.createElement('span');
-        var firstNo = Number(li.getAttribute('data-mw-footnote-number')) || (Array.prototype.indexOf.call(ol.children, li) + (ol.start || 1));
-
-        card.className = 'wm-ref-card wm-ref-group';
-        source.className = 'wm-ref-title';
-        source.href = run[0].href;
-        source.textContent = run[0].link.textContent;
-        card.appendChild(source);
-
-        pages.className = 'wm-ref-pages';
-        card.appendChild(pages);
-
-        run.forEach(function (item, k) {
-            var chip = document.createElement('span');
-            var label = document.createElement('a');
-            var first = item.back.querySelector('a');
-
-            chip.className = 'wm-ref-pg' + (item.pageless ? ' wm-ref-nopage' : '');
-            chip.setAttribute('data-wm-note', item.li.id);
-            label.className = 'wm-ref-pgl';
-            label.href = first ? first.getAttribute('href') : '#';
-            label.textContent = item.label;
-            label.title = 'Back to where this is cited in the text';
-            chip.appendChild(label);
-
-            // the original back-link(s), moved (not copied) so ids and hrefs stay as they were
-            item.back.classList.add('wm-ref-pgback');
-            chip.appendChild(item.back);
-            pages.appendChild(chip);
-
-            if (k) {
-                item.li.classList.add('wm-ref-merged');
-                item.li.setAttribute('aria-hidden', 'true');
-            }
-        });
-
-        li.classList.add('wm-ref-enhanced', 'wm-ref-grouped');
-        li.setAttribute('data-wm-range', run.length > 1 ? firstNo + '\u2013' + (firstNo + run.length - 1) : String(firstNo));
-        li.appendChild(card);
-    }
-
-    // Opening #cite_note-… of a merged row (an in-text number clicked, or a link
-    // to it): light up the page chip that stands for it.
-    function markTargetedPage() {
-        var id = decodeURIComponent((location.hash || '').slice(1));
-        var chip;
-
-        document.querySelectorAll('.wm-ref-pg.wm-ref-hit').forEach(function (el) {
-            el.classList.remove('wm-ref-hit');
-        });
-
-        if (!id) {
-            return;
-        }
-
-        chip = document.querySelector('.wm-ref-pg[data-wm-note="' + id.replace(/["\\]/g, '\\$&') + '"]');
-
-        if (chip) {
-            chip.classList.add('wm-ref-hit');
-            chip.scrollIntoView({ block: 'center' });
-        }
-    }
-
-    // Bibliography-style lists ("Sources", "Further reading", "Bibliography",
-    // "Works cited", citations under "Notes" / "External links" ...) -----------
-    // Same cards as the numbered references, minus numbers and back-links. An
-    // item only becomes a card when it is exactly one CS1 citation; prose,
-    // annotated or nested items keep their own markup and just get the quiet
-    // list styling. The original nodes stay in the DOM (clipped, one click away
-    // via "Full citation") because {{sfn}} links point at the id on the <cite>.
-    var BIB_SKIP_RE = /^(see_also|related_(articles|pages))$/i;
-    var BIB_LIST_RE = /^(bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|general_references|bibliography_and_sources)$/i;
-    var BIB_SKIP_CLOSEST = 'table, .side-box, .sistersitebox, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap';
-    var BIB_BATCH = 30;
-
-    function headingLevel(block) {
-        var m = /mw-heading(\d)/.exec(block.className) || /^H(\d)$/.exec(block.tagName);
-
-        return m ? Number(m[1]) : 0;
-    }
-
-    // Plain-list <li> whose only content is one citation (plus punctuation and
-    // template plumbing). Anything else is prose and stays as it is.
-    function isCitationOnlyItem(li) {
-        var cites = 0;
-        var i;
-        var node;
-
-        if (li.querySelector('ul, ol, dl, table, blockquote') || li.querySelectorAll('cite.citation').length !== 1) {
-            return false;
-        }
-
-        for (i = 0; i < li.childNodes.length; i++) {
-            node = li.childNodes[i];
-
-            if (node.nodeType === 3) {
-                if (/[^\s.,;:\u00a0]/.test(node.nodeValue)) {
-                    return false;
-                }
-            } else if (node.nodeType === 1) {
-                if (node.matches('cite.citation')) {
-                    cites++;
-                } else if (!node.matches('span.Z3988, link, style')) {
-                    return false;
-                }
-            }
-        }
-
-        return cites === 1;
-    }
-
-    function enhanceBibItem(li) {
-        var card;
-        var src;
-
-        if (li.classList.contains('wm-bib-enhanced') || !isCitationOnlyItem(li)) {
-            return false;
-        }
-
-        try {
-            card = buildRefCard(li, li);
-        } catch (e) {
-            card = null;
-        }
-
-        if (!card) {
-            return false;
-        }
-
-        src = document.createElement('span');
-        src.className = 'wm-bib-src';
-
-        while (li.firstChild) {
-            src.appendChild(li.firstChild);
-        }
-
-        li.appendChild(src);
-        li.appendChild(card);
-        li.classList.add('wm-bib-enhanced');
-
-        return true;
-    }
-
-    // External links: "link title, then loose extras" -> title, domain, one
-    // archive chip and a quiet description line. The title <a> itself is moved
-    // into the card, so its href, target, rel and focus behaviour are untouched.
-    var EXT_ID_RE = /^(external_links|external_resources|external_sources|web_links|weblinks)$/i;
-    var ARCHIVE_HOST_RE = /(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|archive\.md|webcitation\.org|perma\.cc|archive-it\.org)$/;
-
-    function hostOf(href) {
-        return refHost(href);
-    }
-
-    function leadingExternalLink(li) {
-        var i;
-        var node;
-
-        for (i = 0; i < li.childNodes.length; i++) {
-            node = li.childNodes[i];
-
-            if (node.nodeType === 3 && !/\S/.test(node.nodeValue)) {
-                continue;
-            }
-
-            if (node.nodeType === 1 && node.matches('link, style')) {
-                continue;
-            }
-
-            return node.nodeType === 1 && node.matches('a.external') && /\S/.test(node.textContent) ? node : null;
-        }
-
-        return null;
-    }
-
-    function isExtItem(li) {
-        return !li.querySelector('ul, ol, dl, table, blockquote, cite.citation') && !!leadingExternalLink(li);
-    }
-
-    function trimEdge(box, atStart) {
-        var node;
-        var next;
-        var text;
-
-        for (;;) {
-            node = atStart ? box.firstChild : box.lastChild;
-
-            if (!node || node.nodeType !== 3) {
-                return;
-            }
-
-            text = node.nodeValue;
-            next = atStart ? text.replace(/^[\s (\[–—\-:;,.|]+/, '') : text.replace(/[\s )\]–—\-:;,.|]+$/, '');
-
-            if (next) {
-                node.nodeValue = next;
-                return;
-            }
-
-            box.removeChild(node);
-        }
-    }
-
-    function enhanceExtItem(li) {
-        var title = leadingExternalLink(li);
-        var titleHost;
-        var archive = null;
-        var date = '';
-        var original = null;
-        var desc;
-        var card;
-        var meta;
-        var chip;
-        var host;
-        var nodes;
-        var links;
-
-        if (li.classList.contains('wm-ext-enhanced') || !isExtItem(li)) {
-            return false;
-        }
-
-        titleHost = hostOf(title.href);
-        links = Array.prototype.slice.call(li.querySelectorAll('a')).filter(function (a) {
-            return a !== title;
-        });
-
-        links.forEach(function (a) {
-            var label = a.textContent.trim();
-            var after = a.nextSibling;
-            var m;
-            var next;
-
-            if (!archive && /^archived?$/i.test(label) && ARCHIVE_HOST_RE.test(hostOf(a.href)) && !ARCHIVE_HOST_RE.test(titleHost)) {
-                archive = a;
-
-                // "Archived <date> at the Wayback Machine": fold date and service into the chip
-                if (after) {
-                    m = /^\s*(.+?)\s+at the\s*$/.exec(after.textContent);
-                    next = after.nextSibling;
-
-                    if (m && next && next.nodeType === 1 && next.tagName === 'A' && !next.classList.contains('external')) {
-                        date = m[1];
-                        after.parentNode.removeChild(after);
-                        next.parentNode.removeChild(next);
-                    }
-                }
-            } else if (!original && ARCHIVE_HOST_RE.test(titleHost) && /^(archive|original)$/i.test(label) && !ARCHIVE_HOST_RE.test(hostOf(a.href))) {
-                original = a;
-            }
-        });
-
-        if (archive) {
-            archive.parentNode.removeChild(archive);
-        }
-
-        if (original) {
-            original.parentNode.removeChild(original);
-        }
-
-        // whatever is left (besides the title and markers) is the description
-        desc = document.createElement('span');
-        desc.className = 'wm-ext-desc';
-        nodes = Array.prototype.slice.call(li.childNodes);
-
-        nodes.forEach(function (node) {
-            if (node === title || (node.nodeType === 1 && node.matches('link, style'))) {
-                return;
-            }
-
-            if (node.nodeType === 1 && node.matches('small')) {
-                while (node.firstChild) {
-                    desc.appendChild(node.firstChild);
-                }
-                node.parentNode.removeChild(node);
-                return;
-            }
-
-            desc.appendChild(node);
-        });
-
-        desc.normalize();
-        trimEdge(desc, true);
-        trimEdge(desc, false);
-
-        if ((desc.textContent.match(/\)/g) || []).length > (desc.textContent.match(/\(/g) || []).length) {
-            desc.lastChild && desc.lastChild.nodeType === 3 && (desc.lastChild.nodeValue = desc.lastChild.nodeValue.replace(/\)\s*$/, ''));
-        }
-
-        card = document.createElement('span');
-        card.className = 'wm-ref-card wm-ext-card';
-        title.classList.add('wm-ref-title');
-        card.appendChild(title);
-
-        meta = document.createElement('span');
-        meta.className = 'wm-ref-foot';
-        host = hostOf(original ? original.href : title.href);
-
-        if (host) {
-            var domain = document.createElement('span');
-
-            domain.className = 'wm-ref-domain';
-            domain.textContent = host;
-            meta.appendChild(domain);
-        }
-
-        [[archive, 'archived' + (date ? ' ' + date : ''), 'Archived copy'], [original, 'original', 'Original page']].forEach(function (entry) {
-            if (!entry[0]) {
-                return;
-            }
-
-            chip = document.createElement('a');
-            chip.className = 'wm-ref-chip';
-            chip.href = entry[0].href;
-            chip.rel = entry[0].rel || 'nofollow';
-
-            if (entry[0].target) {
-                chip.target = entry[0].target;
-            }
-
-            chip.textContent = entry[1];
-            chip.title = entry[2];
-            meta.appendChild(chip);
-        });
-
-        card.appendChild(meta);
-
-        if (desc.textContent.trim()) {
-            card.appendChild(desc);
-
-            if (desc.textContent.length > 130) {
-                var more = document.createElement('button');
-
-                desc.classList.add('wm-ext-clamp');
-                more.type = 'button';
-                more.className = 'wm-ext-more';
-                more.textContent = 'More';
-                more.setAttribute('aria-expanded', 'false');
-                more.addEventListener('click', function () {
-                    var open = desc.classList.toggle('wm-ext-clamp') === false;
-
-                    more.textContent = open ? 'Less' : 'More';
-                    more.setAttribute('aria-expanded', open ? 'true' : 'false');
-                });
-                card.appendChild(more);
-            }
-        }
-
-        li.insertBefore(card, li.firstChild);
-        li.classList.add('wm-ext-enhanced');
-
-        return true;
-    }
-
-    function whenIdle(fn) {
-        if (window.requestIdleCallback) {
-            window.requestIdleCallback(fn, { timeout: 2000 });
-        } else {
-            window.setTimeout(fn, 60);
-        }
-    }
-
-    function enhanceBibliographies(root) {
-        var lists = [];
-        var seen = new Set();
-
-        root.querySelectorAll('.mw-heading, h2, h3, h4').forEach(function (block) {
-            var head = block.matches('.mw-heading') ? block.querySelector('h1, h2, h3, h4, h5, h6') : block;
-            var id = head && head.id;
-            var level = headingLevel(block);
-            var strict;
-            var sib;
-
-            if (!head || !id || !level || block.parentNode.closest('.mw-heading')) {
-                return;
-            }
-
-            if (!isBackMatterId(id) || BIB_SKIP_RE.test(normalizeSectionId(id))) {
-                return;
-            }
-
-            strict = BIB_LIST_RE.test(normalizeSectionId(id));
-
-            for (sib = block.nextElementSibling; sib; sib = sib.nextElementSibling) {
-                if (sib.matches('.mw-heading, h1, h2, h3, h4, h5, h6') && headingLevel(sib) <= level) {
-                    break;
-                }
-
-                (sib.matches('ul, ol') ? [sib] : Array.prototype.slice.call(sib.querySelectorAll('ul, ol'))).forEach(function (list) {
-                    if (!seen.has(list) && !list.closest(BIB_SKIP_CLOSEST) && !list.matches('.references')) {
-                        seen.add(list);
-                        lists.push({ list: list, strict: strict, ext: EXT_ID_RE.test(normalizeSectionId(id)) });
-                    }
-                });
-            }
-        });
-
-        // Lists are claimed up front (cheap); cards are built a few at a time when
-        // the browser is idle, so very citation-heavy articles stay responsive.
-        var queue = [];
-
-        lists.forEach(function (entry) {
-            var items = Array.prototype.filter.call(entry.list.children, function (el) {
-                return el.tagName === 'LI';
-            });
-            var cited = items.some(function (li) {
-                return isCitationOnlyItem(li) || (entry.ext && isExtItem(li));
-            });
-
-            if (!cited && !entry.strict) {
-                return;
-            }
-
-            entry.list.classList.add('wm-bib-list');
-
-            var holder = entry.list.closest('.div-col, .refbegin');
-
-            if (holder) {
-                holder.classList.add('wm-bib-holder');
-            }
-
-            items.forEach(function (li) {
-                li.classList.add('wm-bib-item');
-                queue.push({ li: li, ext: entry.ext });
-            });
-        });
-
-        function step() {
-            var n = 0;
-            var job;
-
-            while (queue.length && n < BIB_BATCH) {
-                try {
-                    job = queue.shift();
-
-                    if (!enhanceBibItem(job.li) && job.ext) {
-                        enhanceExtItem(job.li);
-                    }
-                } catch (e) {
-                    // an odd item stays as plain text
-                }
-                n++;
-            }
-
-            if (queue.length) {
-                whenIdle(step);
-            }
-        }
-
-        if (queue.length) {
-            // the first screenful straight away, the rest when idle
-            step();
-            if (queue.length) {
-                whenIdle(step);
-            }
-        }
-    }
-
-    // In-text citation markers: "[80][77][81]" is visual static, so drop the
-    // brackets (the link, id and href are untouched); CSS separates runs.
-    function quietCitations(root) {
-        root.querySelectorAll('sup.reference > a').forEach(function (a) {
-            var m = /^\[(.+)\]$/.exec(a.textContent);
-
-            if (m && !a.children.length) {
-                a.textContent = m[1];
-            }
-        });
-    }
-
-    // Inline maintenance tags: label each with its own text, keep it glued to
-    // the word before it, and make it reachable from the keyboard.
-    function tagKind(text) {
-        if (/dubious|disputed|failed|unreliable|original research|neutrality|promotional/i.test(text)) {
-            return 'warn';
-        }
-        if (/page|volume|issue|pages|specify/i.test(text)) {
-            return 'page';
-        }
-        if (/citation|source|verification|attribution|full citation/i.test(text)) {
-            return 'cite';
-        }
-        return 'other';
-    }
-
-    function enhanceInlineTags(root) {
-        root.querySelectorAll('sup.Inline-Template').forEach(function (sup) {
-            var label = (sup.textContent || '').replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim();
-            var prev = sup.previousSibling;
-
-            if (!label || sup.dataset.wmTag) {
-                return;
-            }
-
-            sup.dataset.wmTag = label;
-            sup.dataset.wmKind = tagKind(label);
-            sup.setAttribute('role', 'note');
-
-            if (!sup.querySelector('a[href]')) {
-                sup.tabIndex = 0;
-                sup.setAttribute('aria-label', label);
-            }
-
-            // word joiner: no line break between the word and the badge
-            if (!prev || prev.nodeType !== 3 || !/\u2060$/.test(prev.nodeValue)) {
-                sup.parentNode.insertBefore(document.createTextNode('\u2060'), sup);
-            }
-        });
-    }
-
-    /* ── Hover cards in the right margin ─────────────────────────────────────
-       Wikipedia floats two kinds of card over the text being read: the citation card
-       (Reference Tooltips gadget, .rt-tooltip) and the page preview (Popups extension,
-       .mwe-popups). From 1040px, where the margin exists, either is moved beside the
-       paragraph, level with its link, and tied to the link by a thin leader line. The
-       gadgets keep owning show/hide timing and content; this only re-places their element
-       (one code path for both kinds). */
-
-    var MARGIN_CARD_MIN_WIDTH = 1040;
-    var MARGIN_OBSTACLES = [
-        '.infobox', '.infobox_v2', '.infobox_v3', '.sidebar', '.sistersitebox', '.sister-box',
-        '.side-box-right',
-        'figure[typeof~="mw:File/Thumb"]', 'figure[typeof~="mw:File/Frame"]',
-        '.thumb.tright', '.tmulti.tright', '.floatright'
-    ].join(',');
-    var RESTORE_DELAY_MS = 40;
-    var restoreTimer = 0;
-    var cardIsLive = function () { return false; };
-    var CARD_SELECTOR = '.rt-tooltip, .mwe-popups';
-    var SVG_NS = 'http://www.w3.org/2000/svg';
-
-    var lastLink = null;
-    var lastPoint = null;
-    var marginaliaCard = null;
-    var marginaliaHide = function () {};
-
-    function isCitationCard(card) {
-        return card.classList.contains('rt-tooltip');
-    }
-
-    // The element a card belongs to: the citation or the link the pointer/focus last rested on
-    function cardAnchor(card) {
-        var data;
-        var el;
-
-        if (isCitationCard(card)) {
-            data = window.jQuery && window.jQuery(card).data('tooltip');
-            el = data && data.te && data.te.$element && data.te.$element[0];
-
-            if (!el && card.id) {
-                el = document.getElementById(card.id.replace(/^rt-/, ''));
-            }
-
-            return el || null;
-        }
-
-        return lastLink && document.contains(lastLink) ? lastLink : null;
-    }
-
-    // The client rect of the anchor to hang the line from (the right line of a wrapped link)
-    function anchorRect(anchor) {
-        var rects = Array.prototype.slice.call(anchor.getClientRects()).filter(function (r) {
-            return r.width > 0 && r.height > 0;
-        });
-        var hit;
-
-        if (!rects.length) {
-            return null;
-        }
-
-        if (lastPoint && anchor === lastLink) {
-            hit = rects.filter(function (r) {
-                return lastPoint.y >= r.top - 2 && lastPoint.y <= r.bottom + 2;
-            })[0];
-        }
-
-        return hit || rects[0];
-    }
-
-    // The gap just under the anchor's line of text, where the leader runs
-    function lineGapY(anchor, rect) {
-        var block = anchor.parentElement;
-        var style = getComputedStyle(block);
-        var fontSize = parseFloat(style.fontSize) || 16;
-        var lineHeight = parseFloat(style.lineHeight) || fontSize * 1.5;
-        var center = rect.top + rect.height / 2;
-        var prev = anchor.previousSibling;
-        var range;
-        var rects;
-
-        if (anchor.tagName === 'SUP') {
-            // a raised numeral: take the line from the text beside it
-            center += fontSize * 0.25;
-
-            while (prev && prev.nodeType === 3 && !prev.nodeValue) {
-                prev = prev.previousSibling;
-            }
-
-            if (prev && prev.nodeType === 3) {
-                range = document.createRange();
-                range.setStart(prev, Math.max(0, prev.nodeValue.length - 1));
-                range.setEnd(prev, prev.nodeValue.length);
-                rects = range.getClientRects();
-
-                if (rects.length) {
-                    center = rects[rects.length - 1].top + rects[rects.length - 1].height / 2;
-                }
-            }
-        }
-
-        return Math.max(center + lineHeight / 2, rect.bottom + 2);
-    }
-
-    // Margin figures (infobox, sidebar, pictures, sister-project box) that the open card
-    // lies over fade back while it's open, and can't be clicked through it. Nothing moves:
-    // they return, in place and at full strength, the moment the card goes.
-    function marginFigures(left) {
-        var all = Array.prototype.slice.call(document.querySelectorAll(MARGIN_OBSTACLES));
-
-        return all.filter(function (el) {
-            return !el.closest(CARD_SELECTOR) && !all.some(function (other) {
-                return other !== el && other.contains(el);
-            });
-        }).filter(function (el) {
-            var r = el.getBoundingClientRect();
-
-            return r.width > 0 && r.height > 0 && r.left > left - 24;
-        });
-    }
-
-    function isMarginalia() {
-        return document.documentElement.classList.contains('wm-marginalia');
-    }
-
-    // Marginalia mode: figures the card would cover move down, in order, until none touches
-    // it or another. Positions come from the figures' resting place (less any shift now
-    // applied), so the result doesn't depend on where they happen to be mid-transition.
-    function makeRoom(cardTop, cardH, left, width) {
-        window.clearTimeout(restoreTimer);
-        var gap = getRem();
-        var cardEnd = cardTop + cardH + gap;
-        var figs = marginFigures(left).map(function (el) {
-            var r = el.getBoundingClientRect();
-            var now = el._wmShift || 0;
-
-            return { el: el, top: r.top - now, h: r.height, right: r.right, left: r.left };
-        }).filter(function (f) {
-            return f.right > left && f.left < left + width;
-        }).sort(function (a, b) {
-            return a.top - b.top;
-        });
-        var floor = -Infinity;
-
-        figs.forEach(function (f) {
-            var hits = f.top < cardEnd && f.top + f.h > cardTop - gap;
-            var shift = 0;
-
-            if (hits) {
-                shift = cardEnd - f.top;
-            } else if (f.top < floor) {
-                shift = floor - f.top;
-            }
-
-            if (shift > 0) {
-                floor = f.top + shift + f.h + gap;
-            }
-
-            shift = Math.round(shift);
-            f.el._wmShift = shift;
-
-            if (shift) {
-                setStyle(f.el, '--wm-shift', shift + 'px');
-                f.el.classList.add('wm-margin-shifted');
-            } else {
-                setStyle(f.el, '--wm-shift', '0px');
-            }
-        });
-    }
-
-    function dimFigures(cardTop, cardH, left, width) {
-        window.clearTimeout(restoreTimer);
-
-        if (isMarginalia()) {
-            return makeRoom(cardTop, cardH, left, width);
-        }
-
-        marginFigures(left).forEach(function (el) {
-            var r = el.getBoundingClientRect();
-            var covered = r.right > left && r.left < left + width &&
-                r.bottom > cardTop && r.top < cardTop + cardH;
-
-            if (el.classList.contains('wm-margin-covered') !== covered) {
-                el.classList.toggle('wm-margin-covered', covered);
-            }
-        });
-    }
-
-    function restoreFigures() {
-        window.clearTimeout(restoreTimer);
-        // a beat, so moving straight from one link to the next doesn't blink
-        restoreTimer = window.setTimeout(function () {
-            if (cardIsLive() || marginaliaCard) {
-                return;
-            }
-
-            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-covered'), function (el) {
-                el.classList.remove('wm-margin-covered');
-            });
-
-            Array.prototype.forEach.call(document.querySelectorAll('.wm-margin-shifted'), function (el) {
-                el._wmShift = 0;
-                el.style.setProperty('--wm-shift', '0px');
-                el.classList.remove('wm-margin-shifted');
-            });
-        }, RESTORE_DELAY_MS);
-    }
-
-    function resetMarginCard(card) {
-        var leader = card.querySelector(':scope > .wm-rt-leader');
-
-        if (card.classList.contains('wm-card-margin')) {
-            card.classList.remove('wm-card-margin');
-        }
-
-        if (card.style.width) {
-            card.style.removeProperty('width');
-        }
-
-        if (leader) {
-            leader.remove();
-        }
-
-        card._wmKey = '';
-        restoreFigures();
-    }
-
-    function setStyle(card, prop, value) {
-        if (card.style.getPropertyValue(prop) !== value) {
-            card.style.setProperty(prop, value);
-        }
-    }
-
-    function placeMarginCard(card, root) {
-        var anchor = cardAnchor(card);
-        var rem = getRem();
-        var vw = document.documentElement.clientWidth;
-        var left = root.getBoundingClientRect().right - 11 * rem;
-        var citation = isCitationCard(card);
-        var figVar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wm-margin-fig'));
-        // A citation card lines up with the figures; a page preview takes all the margin
-        var width = citation ? (figVar || 17) * rem : Math.min(vw - 24 - left, 40 * rem);
-        var rect;
-        var h;
-        var top;
-        var gapY;
-        var attachY;
-        var elbowX;
-        var sx;
-        var sy;
-        var d;
-        var key;
-        var leader;
-        var box;
-
-        if (!anchor || anchor.closest(CARD_SELECTOR) || window.innerWidth < MARGIN_CARD_MIN_WIDTH ||
-                width < (citation ? 0 : 17 * rem) || left + width > vw - 8) {
-            return resetMarginCard(card);
-        }
-
-        rect = anchorRect(anchor);
-
-        if (!rect || rect.right > left - 2 || rect.bottom < 0 || rect.top > window.innerHeight) {
-            return resetMarginCard(card);
-        }
-
-        if (!card.classList.contains('wm-card-margin')) {
-            card.classList.add('wm-card-margin');
-        }
-
-        setStyle(card, 'width', width + 'px');
-        h = card.offsetHeight;
-
-        gapY = lineGapY(anchor, rect);
-        // The card stays level with its link; margin figures under it make way instead
-        top = Math.min(Math.max(gapY - 22, 8), Math.max(8, window.innerHeight - 8 - h));
-
-        setStyle(card, 'left', left + window.pageXOffset + 'px');
-        setStyle(card, 'top', top + window.pageYOffset + 'px');
-        setStyle(card, 'right', 'auto');
-        setStyle(card, 'bottom', 'auto');
-
-        // Land exactly where intended whatever the card's offset parent is
-        box = card.getBoundingClientRect();
-
-        if (Math.abs(box.left - left) > 0.5 || Math.abs(box.top - top) > 0.5) {
-            setStyle(card, 'left', parseFloat(card.style.left) + (left - box.left) + 'px');
-            setStyle(card, 'top', parseFloat(card.style.top) + (top - box.top) + 'px');
-        }
-
-        dimFigures(top, h, left, width);
-
-        // Leader: down from the link into the gap under its line, along the gap to the gutter
-        // beside the text, down or up the gutter to the card's height, into the card
-        attachY = Math.min(Math.max(gapY, top + 16), top + h - 16);
-        elbowX = left - 5;
-        sx = anchor.tagName === 'SUP' || !lastPoint || anchor !== lastLink ?
-            rect.left + rect.width / 2 :
-            Math.min(Math.max(lastPoint.x, rect.left + 3), rect.right - 3);
-        sy = rect.bottom;
-        d = 'M' + (sx - left - 1) + ' ' + (sy - top - 1) +
-            ' V' + (gapY - top - 1) +
-            ' H' + (elbowX - left - 1) +
-            ' V' + (attachY - top - 1) +
-            ' H0';
-        key = d + '|' + (anchor.id || anchor.getAttribute('href') || '');
-        leader = card.querySelector(':scope > .wm-rt-leader');
-
-        if (leader && card._wmKey === key) {
-            return;
-        }
-
-        if (leader) {
-            leader.remove();
-        }
-
-        leader = document.createElementNS(SVG_NS, 'svg');
-        leader.setAttribute('class', 'wm-rt-leader');
-        leader.setAttribute('aria-hidden', 'true');
-        leader.innerHTML =
-            '<path class="wm-rt-hit" d="' + d + '"/>' +
-            '<path class="wm-rt-line" pathLength="1" d="' + d + '"/>' +
-            '<circle class="wm-rt-dot" r="2" cx="' + (sx - left - 1) + '" cy="' + (sy - top - 1) + '"/>';
-        card.appendChild(leader);
-        card._wmKey = key;
-    }
-
-    // The margin column takes the room the window really has: from where the figures start
-    // to the right edge (less a gutter), never narrower than the stylesheet's step for this
-    // width and never wider than 26rem, where pictures and infoboxes stop gaining anything
-    function fitMarginFigures() {
-        var root = getArticleRoot();
-        var rem = getRem();
-        var vw = document.documentElement.clientWidth;
-        var floor = window.innerWidth >= 1500 ? 20 : window.innerWidth >= 1200 ? 17 : 13;
-        var room;
-        var want;
-        var style = document.documentElement.style;
-
-        if (!root || window.innerWidth < MARGIN_CARD_MIN_WIDTH) {
-            style.removeProperty('--wm-margin-fig');
-            return;
-        }
-
-        room = (vw - 1.5 * rem - (root.getBoundingClientRect().right - 11 * rem)) / rem;
-        want = Math.round(Math.min(26, Math.max(floor, room)) * 4) / 4;
-
-        if (style.getPropertyValue('--wm-margin-fig') !== want + 'rem') {
-            style.setProperty('--wm-margin-fig', want + 'rem');
-        }
-    }
-
-    // Marginalia mode: the citation you last pointed at (or tabbed to) keeps its source in
-    // the right margin, level with it, until you point at another, press Escape, or scroll
-    // it out of sight. Reads the reference list entry the marker links to.
-    function marginaliaCards(root) {
-        var card = null;
-        var current = null;
-        var frame = 0;
-
-        function refText(sup) {
-            var a = sup.querySelector('a[href^="#"]');
-            var li = a && document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
-            var text = li && li.querySelector(':scope > .reference-text, .reference-text');
-
-            return text ? { label: (a.textContent || '').trim(), node: text } : null;
-        }
-
-        function hide() {
-            if (current) {
-                current.classList.remove('wm-mg-active');
-            }
-
-            current = null;
-            marginaliaCard = null;
-
-            if (card) {
-                card.hidden = true;
-            }
-
-            restoreFigures();
-        }
-
-        function place() {
-            var rem = getRem();
-            var left;
-            var width;
-            var rect;
-            var top;
-            var h;
-            var figVar;
-
-            frame = 0;
-
-            if (!current) {
-                return;
-            }
-
-            rect = current.getBoundingClientRect();
-            left = root.getBoundingClientRect().right - 11 * rem;
-            figVar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wm-margin-fig')) || 17;
-            width = Math.min(figVar * rem, document.documentElement.clientWidth - left - 12);
-
-            if (!document.contains(current) || rect.bottom < 0 || rect.top > window.innerHeight ||
-                    window.innerWidth < MARGIN_CARD_MIN_WIDTH || rect.right > left - 2) {
-                return hide();
-            }
-
-            card.hidden = false;
-            setStyle(card, 'width', width + 'px');
-            h = card.offsetHeight;
-            top = Math.min(Math.max(rect.top - 6, 8), Math.max(8, window.innerHeight - 8 - h));
-            setStyle(card, 'left', left + 'px');
-            setStyle(card, 'top', top + 'px');
-            makeRoom(top, h, left, width);
-        }
-
-        function schedule() {
-            if (current && !frame) {
-                frame = window.requestAnimationFrame(place);
-            }
-        }
-
-        function show(sup) {
-            var ref;
-
-            if (!isMarginalia() || window.innerWidth < MARGIN_CARD_MIN_WIDTH || sup === current) {
-                return;
-            }
-
-            ref = refText(sup);
-
-            if (!ref) {
-                return;
-            }
-
-            if (!card) {
-                card = document.createElement('aside');
-                card.className = 'wm-mg-card';
-                card.setAttribute('aria-label', 'Source');
-                card.hidden = true;
-                document.body.appendChild(card);
-            }
-
-            if (current) {
-                current.classList.remove('wm-mg-active');
-            }
-
-            current = sup;
-            sup.classList.add('wm-mg-active');
-            marginaliaCard = card;
-            card.textContent = '';
-
-            var n = document.createElement('span');
-            var body = ref.node.cloneNode(true);
-
-            n.className = 'wm-mg-n';
-            n.textContent = 'Source ' + ref.label;
-            Array.prototype.forEach.call(body.querySelectorAll('[id]'), function (el) {
-                el.removeAttribute('id');
-            });
-            card.appendChild(n);
-            card.appendChild(body);
-            card.scrollTop = 0;
-            place();
-        }
-
-        marginaliaHide = hide;
-
-        document.addEventListener('mouseover', function (e) {
-            var sup = e.target.closest && e.target.closest('sup.reference');
-
-            if (sup && root.contains(sup)) {
-                show(sup);
-            }
-        });
-        document.addEventListener('focusin', function (e) {
-            var sup = e.target.closest && e.target.closest('sup.reference');
-
-            if (sup && root.contains(sup)) {
-                show(sup);
-            }
-        });
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && current) {
-                hide();
-            }
-        });
-        window.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('resize', schedule);
-    }
-
-    function marginHoverCards(root) {
-        var watched = [];
-
-        function isFading(card) {
-            return /(rt-|mwe-popups-)fade-out/.test(card.className);
-        }
-
-        function handle(card) {
-            if (isMarginalia() && isCitationCard(card) && window.innerWidth >= MARGIN_CARD_MIN_WIDTH) {
-                return;
-            }
-
-            if (!card.classList.contains('wm-card-dismissed') && !isFading(card)) {
-                placeMarginCard(card, root);
-            } else {
-                restoreFigures();
-            }
-        }
-
-        // Figures stay out of the way for as long as any margin card is up
-        cardIsLive = function () {
-            return watched.some(function (card) {
-                return card.classList.contains('wm-card-margin') && !isFading(card) &&
-                    !card.classList.contains('wm-card-dismissed');
-            });
-        };
-
-        function track(card) {
-            var obs;
-
-            if (card._wmObs) {
-                return;
-            }
-
-            // Re-place whenever the gadget moves or re-classes it; drop our own records
-            obs = new MutationObserver(function () {
-                handle(card);
-                obs.takeRecords();
-            });
-            obs.observe(card, { attributes: true, attributeFilter: ['class', 'style'] });
-            card._wmObs = obs;
-
-            // A picture arriving late changes the card's height: place it again
-            if (typeof ResizeObserver !== 'undefined') {
-                card._wmSize = new ResizeObserver(function () {
-                    handle(card);
-                    obs.takeRecords();
-                });
-                card._wmSize.observe(card);
-            }
-
-            watched.push(card);
-            handle(card);
-            obs.takeRecords();
-        }
-
-        function untrack(card) {
-            if (card._wmObs) {
-                card._wmObs.disconnect();
-                card._wmObs = null;
-
-                if (card._wmSize) {
-                    card._wmSize.disconnect();
-                    card._wmSize = null;
-                }
-
-                watched.splice(watched.indexOf(card), 1);
-            }
-
-            resetMarginCard(card);
-            card.classList.remove('wm-card-dismissed');
-        }
-
-        function scan(records) {
-            records.forEach(function (rec) {
-                Array.prototype.forEach.call(rec.addedNodes, function (node) {
-                    if (node.nodeType === 1 && node.matches(CARD_SELECTOR)) {
-                        node.classList.remove('wm-card-dismissed');
-                        track(node);
-                    }
-                });
-                Array.prototype.forEach.call(rec.removedNodes, function (node) {
-                    if (node.nodeType === 1 && node.matches(CARD_SELECTOR)) {
-                        untrack(node);
-                    }
-                });
-            });
-        }
-
-        function leave(card) {
-            var anchor = cardAnchor(card);
-
-            if (!anchor) {
-                return;
-            }
-
-            if (isCitationCard(card)) {
-                if (window.jQuery) {
-                    window.jQuery(anchor).trigger('mouseleave');
-                }
-            } else {
-                anchor.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
-                anchor.dispatchEvent(new FocusEvent('blur'));
-            }
-        }
-
-        if (typeof MutationObserver === 'undefined') {
-            return;
-        }
-
-        // Page previews are added to <body>; citation cards to the gadget's overlay
-        // (created the first time it's needed, so look for it too)
-        var bodyObserver = new MutationObserver(function (records) {
-            var overlay = document.querySelector('.rt-overlay');
-
-            scan(records);
-
-            if (overlay && !overlay._wmWatched) {
-                overlay._wmWatched = true;
-                new MutationObserver(scan).observe(overlay, { childList: true });
-                Array.prototype.forEach.call(overlay.querySelectorAll('.rt-tooltip'), track);
-            }
-        });
-
-        bodyObserver.observe(document.body, { childList: true });
-
-        // What the pointer or keyboard focus last rested on in the article: a page preview
-        // belongs to it, and the leader starts at it
-        document.addEventListener('mouseover', function (e) {
-            var a = e.target.closest && e.target.closest('a[href]');
-
-            watched.forEach(function (card) {
-                card.classList.remove('wm-card-dismissed');
-            });
-
-            if (a && !a.closest(CARD_SELECTOR) && root.contains(a)) {
-                lastLink = a;
-                lastPoint = { x: e.clientX, y: e.clientY };
-            }
-        }, true);
-        document.addEventListener('focusin', function (e) {
-            var target = e.target;
-            var a = target.closest && target.closest('a[href]');
-            var sup = target.closest && target.closest('sup.reference');
-
-            if (a && !a.closest(CARD_SELECTOR) && root.contains(a)) {
-                lastLink = a;
-                lastPoint = null;
-            }
-
-            // The citation gadget doesn't open on keyboard focus by itself
-            if (sup && window.jQuery && target.matches(':focus-visible')) {
-                window.jQuery(sup).trigger('mouseenter');
-            }
-        });
-        document.addEventListener('focusout', function (e) {
-            var sup = e.target.closest && e.target.closest('sup.reference');
-            var next = e.relatedTarget;
-
-            if (sup && window.jQuery && !(next && next.closest && next.closest('.rt-tooltip'))) {
-                window.jQuery(sup).trigger('mouseleave');
-            }
-        });
-
-        // Escape dismisses the open card
-        document.addEventListener('keydown', function (e) {
-            if (e.key !== 'Escape') {
-                return;
-            }
-
-            watched.slice().forEach(function (card) {
-                if (!isFading(card) && !card.classList.contains('wm-card-dismissed') &&
-                        card.classList.contains('wm-card-margin')) {
-                    card.classList.add('wm-card-dismissed');
-                    leave(card);
-                }
-            });
-        }, true);
-        window.addEventListener('resize', function () {
-            fitMarginFigures();
-            watched.forEach(handle);
-        });
-    }
-
-    // ----- Fundraising banner killer -----
-    // Wikipedia injects the donation card late and its markup changes each
-    // campaign, so recognise it by what it says, not by an id.
-    var BANNER_TEXT_RE = /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i;
-    var BANNER_ORG_RE = /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i;
-    var BANNER_ROOT_STOP = /^(html|body|main|header|footer)$/i;
-
-    function inArticleBody(el) {
-        return !!(el.closest && el.closest('.mw-parser-output, #mw-panel, .vector-header-container, .vector-page-toolbar'));
-    }
-
-    function looksLikeBanner(el) {
-        var text = el.textContent || '';
-        if (text.length > 4000) { return false; }
-        if (!BANNER_TEXT_RE.test(text)) { return false; }
-        return BANNER_ORG_RE.test(text) || !!el.querySelector('a[href*="donate.wikimedia.org"]');
-    }
-
-    function holdsPageContent(el) {
-        return el.matches('#content, #bodyContent, #mw-content-text, .mw-body, .mw-body-content, .mw-page-container, .mw-page-container-inner, #mw-page-base, .vector-column-start, .vector-column-end') ||
-            !!el.querySelector('#firstHeading, .mw-parser-output, #mw-content-text, h1');
-    }
-
-    function killBanner(start) {
-        if (start.nodeType !== 1 || start.hasAttribute('data-wm-banner')) { return; }
-        var el = start;
-        // Only act on the node itself or something it contains that is not article content.
-        if (el.closest && el.closest('[data-wm-banner]')) { return; }
-        var targets = [];
-        if (!inArticleBody(el) && looksLikeBanner(el)) { targets.push(el); }
-        else if (!el.closest || !el.closest('.mw-parser-output')) {
-            var anchors = el.querySelectorAll ? el.querySelectorAll('a[href*="donate.wikimedia.org"], button, a') : [];
-            for (var i = 0; i < anchors.length; i++) {
-                var a = anchors[i];
-                if (!/^\s*donate now\b/i.test(a.textContent || '') && !(a.href || '').includes('donate.wikimedia.org')) { continue; }
-                if (inArticleBody(a)) { continue; }
-                targets.push(a);
-                break;
-            }
-        }
-        targets.forEach(function (t) {
-            // Climb to the outermost ancestor that is still just the banner.
-            var top = t;
-            while (top.parentElement && !BANNER_ROOT_STOP.test(top.parentElement.tagName) &&
-                   !holdsPageContent(top.parentElement) && looksLikeBanner(top.parentElement)) {
-                top = top.parentElement;
-            }
-            if (top === t && !looksLikeBanner(t) && t.parentElement) {
-                // Anchor only: lift to the nearest enclosing card that reads like the banner.
-                var p = t.parentElement;
-                while (p && !BANNER_ROOT_STOP.test(p.tagName) && !holdsPageContent(p) && !looksLikeBanner(p)) { p = p.parentElement; }
-                if (!p || BANNER_ROOT_STOP.test(p.tagName) || holdsPageContent(p)) { return; }
-                top = p;
-                while (top.parentElement && !BANNER_ROOT_STOP.test(top.parentElement.tagName) &&
-                       !holdsPageContent(top.parentElement) && looksLikeBanner(top.parentElement)) {
-                    top = top.parentElement;
-                }
-            }
-            if (holdsPageContent(top) || BANNER_ROOT_STOP.test(top.tagName)) { return; }
-            top.setAttribute('data-wm-banner', '');
-            top.hidden = true;
-        });
-    }
-
-    var bannerWatching = false;
-
-    function startBannerKiller() {
-        if (bannerWatching) { return; }
-        bannerWatching = true;
-        var pending = false;
-        var queue = [];
-        function flush() {
-            pending = false;
-            var items = queue.splice(0);
-            items.forEach(function (n) { if (n.isConnected) { killBanner(n); } });
-        }
-        new MutationObserver(function (muts) {
-            muts.forEach(function (m) {
-                m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { queue.push(n); } });
-                if (m.type === 'characterData' && m.target.parentElement) { queue.push(m.target.parentElement); }
-            });
-            if (queue.length && !pending) {
-                pending = true;
-                (window.requestAnimationFrame || setTimeout)(flush);
-            }
-        }).observe(document, { childList: true, subtree: true });
-        if (document.body) { killBanner(document.body); sweepTop(); }
-    }
-
-    function sweepTop() {
-        // Catch a banner that was already in the DOM before the observer started.
-        Array.prototype.forEach.call(document.body.children, killBanner);
-        var inner = document.querySelector('.mw-page-container-inner, #content, .mw-body');
-        if (inner) { Array.prototype.forEach.call(inner.children, function (c) { if (!c.matches('.mw-body-content, #bodyContent')) { killBanner(c); } }); }
-    }
-
-    startBannerKiller();
-    onReady(function () { if (document.body) { sweepTop(); } });
-
-    function init() {
-        var root = getArticleRoot();
-
-        if (!root) {
-            return;
-        }
-
-        if (document.documentElement.dataset[ROOT_FLAG]) {
-            // Already initialised by an earlier run: don't duplicate listeners
-            // or elements.
-            return;
-        }
-
-        document.documentElement.dataset[ROOT_FLAG] = 'true';
-
-        var minutes = getReadingMinutes(root);
-
-        addReadingTime(minutes);
-        addMarginaliaToggle();
-        addHeadingCopyLinks(root);
-        enhanceReferences(root);
-        window.addEventListener('hashchange', markTargetedPage);
-        markTargetedPage();
-        enhanceBibliographies(root);
-        quietCitations(root);
-        marginHoverCards(root);
-        marginaliaCards(root);
-        fitMarginFigures();
-        window.addEventListener('load', fitMarginFigures);
-        enhanceInlineTags(root);
-        buildOutline(root);
-        addArticleEnd(root, minutes);
-        layoutOutline();
-        addKeyboardShortcuts();
-        keepVectorTocRoomy();
-        markTocBackMatter();
-        improveTocTracking();
-    }
-
-    onReady(init);
-}());
+    positionTocElements() {
+      if (!this.port.panelPresent() || !this.roomy) {
+        this.port.clearPinClasses();
+        this.pinned = false;
+        return;
+      }
+      const decision = decidePin({ pref: this.pinPref, fits: this.pinFits(), resizing: this.resizing, wasPinned: this.pinned });
+      if (decision.pinned !== this.pinned) {
+        this.pinned = decision.pinned;
+        this.port.setPinClasses(decision.pinned, decision.fits);
+        if (decision.pinned && this.open) {
+          this.setOutlineOpen(false);
+        }
+        if (decision.pinned) {
+          this.port.centerActiveItem();
+        }
+      }
+      this.port.setPinClasses(this.pinned, decision.fits);
+      this.updatePinButton();
+      this.placeLabels();
+      const rect = this.port.panelRect();
+      this.port.setOverlay(!!rect && needsOverlay(this.open, this.pinned, rect.right, this.port.contentLeft()));
+      if (rect) {
+        this.port.setResizerValue(Math.round(rect.width));
+      }
+    }
+  };
+
+  // src/app/outlineController.ts
+  var Controller = class extends PinResize {
+    constructor() {
+      super(...arguments);
+      this.handlers = this;
+    }
+    /* ── Vector TOC placement ──────────────────────────────────────────── */
+    placeVectorToc() {
+      const roomy = shouldUseRoomyToc(this.port.viewportWidth());
+      this.roomy = roomy;
+      this.port.placeVectorToc(roomy);
+      if (roomy && this.port.hasVectorToc()) {
+        this.initTocEnhancements();
+      } else {
+        if (this.open) {
+          this.setOutlineOpen(false);
+        }
+        this.port.removeResizer();
+        this.port.setOverlay(false);
+        this.positionTocElements();
+      }
+    }
+    keepVectorTocRoomy() {
+      if (!this.port.hasVectorToc()) {
+        return;
+      }
+      this.placeVectorToc();
+      this.port.onViewportResize(() => this.placeVectorToc(), true);
+    }
+    initTocEnhancements() {
+      if (!this.port.hasTocWidth()) {
+        this.port.applyTocWidth(validTocWidth(this.port.storageGet(STORAGE_TOC_W), this.port.rem()));
+      }
+      this.port.createResizer(this);
+      this.port.wireBackdrop(this);
+      this.port.createPinButton(this);
+      this.positionTocElements();
+      if (!this.listenersAdded) {
+        this.listenersAdded = true;
+        this.port.onViewportResize(() => this.positionTocElements(), false);
+      }
+    }
+    // Split Vector's own list: from the first back-matter entry on, mark the entries
+    // and put a heading ahead of them. Safe to run again.
+    markTocBackMatter() {
+      const from = backMatterStart(this.port.tocLevel1Ids());
+      if (from > 0) {
+        this.port.markTocMeta(from);
+      }
+    }
+    improveTocTracking() {
+      this.port.watchToc(() => this.outlineVisible());
+    }
+  };
+
+  // src/app/outline.ts
+  var controller = null;
+  var outlineApi = {
+    hasSections: () => !!controller && controller.sections.length > 0,
+    toggle: () => controller ? controller.toggleByKey() : false,
+    step: (d) => {
+      if (controller) {
+        controller.stepSection(d);
+      }
+    },
+    goTo: (i, o) => {
+      if (controller) {
+        controller.goToSection(i, o);
+      }
+    },
+    isPinned: () => !!controller && controller.pinned,
+    isOpen: () => !!controller && controller.open,
+    close: () => controller ? controller.closeOutline() : false,
+    relayout: () => {
+      if (controller) {
+        controller.layoutOutline();
+      }
+    },
+    onPinChange: (listener) => {
+      pinListeners.push(listener);
+    }
+  };
+  function initOutline(root4, port) {
+    if (!controller || !port.alreadyBuilt()) {
+      controller = new Controller(port);
+    }
+    controller.build(root4);
+  }
+  function initVectorToc() {
+    if (!controller) {
+      return;
+    }
+    controller.keepVectorTocRoomy();
+    controller.markTocBackMatter();
+    controller.improveTocTracking();
+  }
+
+  // src/main.ts
+  var ROOT_FLAG = "wikipediaModernJs";
+  var outline = {
+    toggle: () => outlineApi.toggle(),
+    step: (direction) => {
+      if (!outlineApi.hasSections()) {
+        return false;
+      }
+      outlineApi.step(direction);
+      return true;
+    },
+    goHome: () => {
+      if (!outlineApi.hasSections()) {
+        return false;
+      }
+      outlineApi.goTo(0, { focus: false });
+      return true;
+    },
+    hasSections: () => outlineApi.hasSections()
+  };
+  function init() {
+    const root4 = getArticleRoot();
+    if (!root4 || document.documentElement.dataset[ROOT_FLAG]) {
+      return;
+    }
+    document.documentElement.dataset[ROOT_FLAG] = "true";
+    const minutes = initReadingTime(root4);
+    initMarginaliaToggle();
+    initHeadingCopyLinks(root4);
+    initReferences(root4);
+    initBibliographies(root4, (li) => buildRefCard(li, li));
+    initQuietCitations(root4);
+    initMarginHoverCards(root4);
+    initMarginaliaCards(root4);
+    initMarginFigures();
+    outlineApi.onPinChange(fitMarginFigures);
+    initInlineTags(root4);
+    initOutline(root4, createOutlinePort());
+    initArticleEnd(root4, minutes, outline);
+    initKeyboardShortcuts(outline);
+    initVectorToc();
+  }
+  initBannerKiller();
+  onReady(() => {
+    sweepBannerTop();
+    init();
+  });
+})();
