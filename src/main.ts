@@ -1,25 +1,42 @@
-// Composition root: the only file that knows every feature. Each feature exposes
-// `init<Name>(root)`; add one import and one call per feature below.
-// The legacy wikipedia-modern.js is the behavioral reference until every feature is ported.
-import { noOutlineControls } from './app/outlineControls';
+// Composition root: the only file that knows every feature and wires them together.
+// Order matches the legacy script's init().
 import { initArticleEnd } from './adapters/articleEnd';
 import { initBannerKiller, sweepBannerTop } from './adapters/banner';
 import { initBibliographies } from './adapters/bibliography';
 import { initHeadingCopyLinks } from './adapters/headingLinks';
 import { initInlineTags } from './adapters/inlineTags';
 import { initKeyboardShortcuts } from './adapters/keyboard';
-import { initMarginaliaCards, initMarginaliaToggle, initMarginFigures, initMarginHoverCards } from './adapters/margin';
-import { getArticleRoot, onReady } from './adapters/platform';
-import { initReadingTime } from './adapters/readingTime';
-import { initQuietCitations, initReferences } from './adapters/references';
+import { fitMarginFigures, initMarginaliaCards, initMarginaliaToggle, initMarginFigures, initMarginHoverCards } from './adapters/margin';
 import { createOutlinePort } from './adapters/outlineDom';
 import { getArticleRoot, onReady } from './adapters/platform';
-import { initOutline, initVectorToc } from './app/outline';
+import { initReadingTime } from './adapters/readingTime';
+import { buildRefCard, initQuietCitations, initReferences } from './adapters/references';
+import type { OutlineControls } from './app/outlineControls';
+import { initOutline, initVectorToc, outlineApi } from './app/outline';
 
 const ROOT_FLAG = 'wikipediaModernJs';
 
-// TODO(merge): replace with the outline feature's OutlineControls.
-const outline = noOutlineControls;
+// What the keyboard shortcuts and the end-of-article block need from the outline.
+const outline: OutlineControls = {
+    toggle: () => outlineApi.toggle(),
+    step: (direction) => {
+        if (!outlineApi.hasSections()) {
+            return false;
+        }
+
+        outlineApi.step(direction);
+        return true;
+    },
+    goHome: () => {
+        if (!outlineApi.hasSections()) {
+            return false;
+        }
+
+        outlineApi.goTo(0, { focus: false });
+        return true;
+    },
+    hasSections: () => outlineApi.hasSections()
+};
 
 function init(): void {
     const root = getArticleRoot();
@@ -32,25 +49,19 @@ function init(): void {
 
     const minutes = initReadingTime(root);
 
-    initHeadingCopyLinks(root);
-    initBibliographies(root); // TODO(merge): pass the references feature's card builder
-    initInlineTags(root);
-    initArticleEnd(root, minutes, outline);
-    initKeyboardShortcuts(outline);
     initMarginaliaToggle();
+    initHeadingCopyLinks(root);
+    initReferences(root); // references + hashchange/target page
+    initBibliographies(root, buildRefCard);
+    initQuietCitations(root);
     initMarginHoverCards(root);
     initMarginaliaCards(root);
     initMarginFigures();
-
-    // FEATURES — keep in the legacy init() order:
-    // reading time, marginalia toggle, heading copy links, references, hashchange/target page,
-    // bibliographies, quiet citations, margin hover cards, marginalia cards, margin figures,
-    // inline tags, outline, article end, keyboard shortcuts, Vector TOC (roomy/back matter/tracking), banner killer.
-    initReferences(root); // references + hashchange/target page
-    // bibliographies go here, then:
-    initQuietCitations(root);
+    outlineApi.onPinChange(fitMarginFigures);
+    initInlineTags(root);
     initOutline(root, createOutlinePort());
-    // (article end, keyboard shortcuts go here; they use outlineApi from app/outline)
+    initArticleEnd(root, minutes, outline);
+    initKeyboardShortcuts(outline);
     initVectorToc();
 }
 
