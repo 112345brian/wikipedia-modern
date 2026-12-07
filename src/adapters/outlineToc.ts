@@ -32,6 +32,16 @@ export function tocLevel1Ids(): string[] {
     });
 }
 
+function swapLink(className: string, text: string, href: string): HTMLAnchorElement {
+    const link = document.createElement('a');
+
+    link.className = 'wm-toc-swap ' + className;
+    link.href = href;
+    link.textContent = text;
+
+    return link;
+}
+
 export function markTocMeta(from: number): void {
     const toc = getToc();
 
@@ -49,7 +59,13 @@ export function markTocMeta(from: number): void {
     const group = document.createElement('li');
 
     group.className = 'wm-toc-group';
-    group.setAttribute('aria-hidden', 'true');
+    // The one-line stand-ins for the view not on show (see toc view in outline-panel.css)
+    const firstLink = first.querySelector('a.vector-toc-link');
+
+    group.append(
+        swapLink('wm-toc-to-content', 'Content', '#'),
+        swapLink('wm-toc-to-back', 'Metacontent', (firstLink && firstLink.getAttribute('href')) || '#')
+    );
     first.parentNode.insertBefore(group, first);
 
     for (let i = from; i < items.length; i++) {

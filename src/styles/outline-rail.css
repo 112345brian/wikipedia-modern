@@ -127,14 +127,14 @@
     }
     /* The hovered or current title opens out to its full length, above its neighbours */
     html.wm-labels-on .wm-tick-label:hover,
-    html.wm-labels-on .wm-tick-label.is-current:not(.is-meta) {
+    html.wm-labels-on .wm-tick-label.is-current {
         -webkit-line-clamp: unset;
         background: var(--background-color-base, #fff);
         overflow: visible;
         z-index: 1;
     }
     html.skin-theme-clientpref-night.wm-labels-on .wm-tick-label:hover,
-    html.skin-theme-clientpref-night.wm-labels-on .wm-tick-label.is-current:not(.is-meta) {
+    html.skin-theme-clientpref-night.wm-labels-on .wm-tick-label.is-current {
         background: #121212;
     }
     .wm-tick-label:hover {
@@ -150,17 +150,16 @@
     html.skin-theme-clientpref-night .wm-tick-label.is-current {
         color: #7ba4ff;
     }
-    .wm-tick-label.is-meta {
-        -webkit-line-clamp: 1;
-        font-size: 0.75rem;
-    }
-    /* Back matter's ticks are quieter */
-    .wm-tick.is-meta::before {
+    /* The line standing in for the other group */
+    .wm-tick.wm-stand-in::before {
         opacity: 0.6;
+    }
+    .wm-tick-label.wm-stand-in {
+        font-weight: 600;
     }
     /* Titles that don't fit in the rail stay as ticks (their title shows on hover) */
     .wm-tick-label.wm-dropped,
-    .wm-sub-hidden {
+    .wm-off {
         display: none !important;
     }
     /* A subsection of the section being read: set in a little, and smaller */

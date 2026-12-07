@@ -1,5 +1,5 @@
 // The rail's pointer and focus events: tips, hover-to-open, click-to-jump, remeasuring.
-import type { RailNode } from '../core/outline';
+import { STAND_IN, standInLabel, type RailNode } from '../core/outline';
 import { HOVER_OPEN_MS, tipTop } from '../core/outlinePanel';
 import type { NodeRef, OutlineHandlers } from './outlinePort';
 import { RailModel, type SectionModel, type SubModel } from './outlineRail';
@@ -53,45 +53,25 @@ export abstract class RailEvents extends RailModel implements OutlineHandlers {
         }
 
         const section = this.sections[ref.section] as SectionModel;
-        const text = ref.sub !== null ? (section.subs[ref.sub] as SubModel).label : section.label;
+        const text = ref.sub === STAND_IN ? standInLabel(ref.section)
+            : ref.sub !== null ? (section.subs[ref.sub] as SubModel).label : section.label;
 
         this.port.showTip(text, tipTop(rect.top, rect.height, this.port.viewport().height), ref);
     }
 
-    tickOver(ref: NodeRef | null, onMetaGroup: boolean): void {
-        const onMeta = (!!ref && (this.sections[ref.section] as SectionModel).meta) || onMetaGroup;
-
+    tickOver(ref: NodeRef | null): void {
         this.showTip(ref);
-        this.setOverMeta(onMeta);
     }
 
     tickLeave(): void {
         this.port.hideTip();
-        this.setOverMeta(false);
     }
 
     tickClick(ref: NodeRef): void {
-        if (ref.sub !== null) {
+        if (ref.sub !== null && ref.sub !== STAND_IN) {
             this.goToSub(ref);
         } else {
             this.goToSection(ref.section);
-        }
-    }
-
-    // Moving onto the back-matter block expands it into the full outline
-    protected setOverMeta(over: boolean): void {
-        if (over === this.overMeta) {
-            return;
-        }
-
-        this.overMeta = over;
-        this.hover = over;
-        this.port.cancel(this.hoverTimer);
-
-        if (over) {
-            this.hoverTimer = this.port.after(HOVER_OPEN_MS, () => this.setOutlineOpen(true));
-        } else {
-            this.scheduleOutlineClose();
         }
     }
 

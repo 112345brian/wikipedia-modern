@@ -7,7 +7,7 @@ export interface SectionSeed {
     subs: { id: string; label: string }[];
 }
 
-/** A tick on the rail: a section (`sub` null) or one of its subsections. */
+/** A tick on the rail: a section (`sub` null), one of its subsections, or a group's stand-in (core STAND_IN). */
 export interface NodeRef {
     section: number;
     sub: number | null;
@@ -24,8 +24,6 @@ export interface PageMeasure {
 export interface RailMeasure {
     height: number;
     lineH: number;
-    /** Rendered height of each section's title (0 when it has none). */
-    labelHeights: number[];
 }
 
 export interface ViewportInfo {
@@ -43,7 +41,7 @@ export interface TickState {
 export interface OutlineHandlers {
     remeasure(): void;
     scrolled(): void;
-    tickOver(ref: NodeRef | null, onMetaGroup: boolean): void;
+    tickOver(ref: NodeRef | null): void;
     tickLeave(): void;
     tickClick(ref: NodeRef): void;
     handleFocus(): void;

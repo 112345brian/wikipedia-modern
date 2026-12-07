@@ -1,6 +1,6 @@
 // The rail: collecting headings, building the ticks, measuring, laying out, tips, navigation.
 import type { NodeRef, OutlineHandlers, OutlinePort, SectionSeed } from '../app/outlinePort';
-import type { RailLayout } from '../core/outline';
+import { STAND_IN, standInLabel, type RailLayout } from '../core/outline';
 import { dom, rootEl } from './outlineDomState';
 import { getHeadingId, getHeadingLabel } from './outlineHeadings';
 import { prefersReducedMotion } from './platform';
@@ -23,13 +23,21 @@ export function createRailDom() {
     // Rail elements, by section and subsection
     let secRail: Array<RailEls | undefined> = [];
     let subRail: Array<Array<RailEls | undefined>> = [];
+    let standIns: Record<number, RailEls> = {};
     let groupEl: HTMLElement | null = null;
     let ticks: HTMLElement | null = null;
     let tip: HTMLElement | null = null;
     const refOf = new Map<Element, NodeRef>();
     const lastPct = new Map<Element, string>();
 
+    const allRails = (): RailEls[] =>
+        [...secRail, ...subRail.flat(), ...Object.values(standIns)].filter((r): r is RailEls => !!r);
+
     const railOf = (ref: NodeRef): RailEls | undefined => {
+        if (ref.sub === STAND_IN) {
+            return standIns[ref.section];
+        }
+
         if (ref.sub === null) {
             return secRail[ref.section];
         }
@@ -110,6 +118,7 @@ export function createRailDom() {
             tip = document.createElement('div');
             secRail = [];
             subRail = [];
+            standIns = {};
 
             dom.nav.id = 'wm-outline';
             dom.nav.setAttribute('aria-label', 'Contents');
@@ -129,61 +138,43 @@ export function createRailDom() {
             tip.id = 'wm-outline-tip';
             tip.setAttribute('aria-hidden', 'true');
 
-            seeds.forEach((seed, index) => {
-                const isMeta = metaFrom > 0 && index >= metaFrom;
+            const addRail = (ref: NodeRef, text: string, extra: string): RailEls => {
                 const tick = document.createElement('div');
                 const label = document.createElement('div');
 
-                tick.className = 'wm-tick';
-                tick.dataset.index = String(index);
-                tick.classList.toggle('is-meta', isMeta);
-                tick.classList.toggle('is-meta-start', index === metaFrom);
+                tick.className = 'wm-tick' + extra;
+                label.className = 'wm-tick-label' + extra;
+                label.textContent = text;
                 (ticks as HTMLElement).appendChild(tick);
-
-                label.className = 'wm-tick-label';
-                label.dataset.index = String(index);
-                label.textContent = seed.label;
-                label.classList.toggle('is-meta', isMeta);
                 (ticks as HTMLElement).appendChild(label);
+                refOf.set(tick, ref);
+                refOf.set(label, ref);
 
-                secRail[index] = { tick, label };
-                refOf.set(tick, { section: index, sub: null });
-                refOf.set(label, { section: index, sub: null });
-                subRail[index] = [];
+                return { tick, label };
+            };
 
-                if (!isMeta) {
-                    seed.subs.forEach((sub, k) => {
-                        const subTick = document.createElement('div');
-                        const subLabel = document.createElement('div');
-
-                        subTick.className = 'wm-tick wm-sub wm-sub-hidden';
-                        subLabel.className = 'wm-tick-label wm-sub wm-sub-hidden';
-                        subLabel.textContent = sub.label;
-                        (ticks as HTMLElement).appendChild(subTick);
-                        (ticks as HTMLElement).appendChild(subLabel);
-                        (subRail[index] as Array<RailEls | undefined>)[k] = { tick: subTick, label: subLabel };
-                        refOf.set(subTick, { section: index, sub: k });
-                        refOf.set(subLabel, { section: index, sub: k });
-                    });
-                }
-
-                if (index === metaFrom) {
-                    groupEl = document.createElement('div');
-                    groupEl.className = 'wm-tick-group';
-                    (ticks as HTMLElement).appendChild(groupEl);
-                }
+            seeds.forEach((seed, index) => {
+                secRail[index] = addRail({ section: index, sub: null }, seed.label, '');
+                (secRail[index] as RailEls).tick.dataset.index = String(index);
+                (secRail[index] as RailEls).label.dataset.index = String(index);
+                subRail[index] = seed.subs.map((sub, k) => addRail({ section: index, sub: k }, sub.label, ' wm-sub wm-off'));
             });
+
+            if (metaFrom > 0) {
+                [0, metaFrom].forEach((section) => {
+                    standIns[section] = addRail({ section, sub: STAND_IN }, standInLabel(section), ' wm-stand-in wm-off');
+                });
+                groupEl = document.createElement('div');
+                groupEl.className = 'wm-tick-group';
+                ticks.appendChild(groupEl);
+            }
 
             dom.nav.appendChild(dom.handle);
             dom.nav.appendChild(ticks);
             document.body.appendChild(dom.nav);
             document.body.appendChild(tip);
 
-            ticks.addEventListener('mouseover', (event) => {
-                const target = event.target as Element | null;
-
-                handlers.tickOver(tickRef(event), !!target && !!target.closest && !!target.closest('.wm-tick-group'));
-            });
+            ticks.addEventListener('mouseover', (event) => handlers.tickOver(tickRef(event)));
             ticks.addEventListener('mouseleave', () => handlers.tickLeave());
             ticks.addEventListener('click', (event) => {
                 const ref = tickRef(event);
@@ -238,8 +229,7 @@ export function createRailDom() {
 
             return {
                 height: ticks ? ticks.clientHeight : 0,
-                lineH: (first && parseFloat(getComputedStyle(first.label).lineHeight)) || 16,
-                labelHeights: secRail.map((r) => (r ? r.label.offsetHeight : 0))
+                lineH: (first && parseFloat(getComputedStyle(first.label).lineHeight)) || 16
             };
         },
 
@@ -266,13 +256,10 @@ export function createRailDom() {
         },
 
         applyRail(layout: RailLayout) {
-            secRail.forEach((_, i) => {
-                (subRail[i] || []).forEach((r) => {
-                    if (r) {
-                        r.tick.classList.add('wm-sub-hidden');
-                        r.label.classList.add('wm-sub-hidden');
-                    }
-                });
+            // Only what the layout names is on the rail: the other group and closed subsections are off
+            allRails().forEach((r) => {
+                r.tick.classList.add('wm-off');
+                r.label.classList.add('wm-off');
             });
 
             layout.nodes.forEach((node) => {
@@ -282,25 +269,13 @@ export function createRailDom() {
                     return;
                 }
 
-                if (node.lines !== undefined) {
-                    // An article node: ticks share the height, titles keep what fits
-                    if (node.sub !== null) {
-                        els.tick.classList.remove('wm-sub-hidden');
-                        els.label.classList.remove('wm-sub-hidden');
-                    }
-
-                    els.tick.style.top = round1(node.top);
-                    els.tick.style.height = round1(node.h);
-                    els.label.classList.toggle('wm-dropped', !node.labeled);
-                    els.label.style.top = Math.round(node.top) + 'px';
-                    els.label.style.setProperty('--wm-lines', String(node.lines));
-                } else {
-                    // A back-matter node: its own small block of equal slots
-                    els.tick.style.top = Math.round(node.top) + 'px';
-                    els.tick.style.height = node.h + 'px';
-                    els.label.style.top = Math.round(node.top) + 'px';
-                    els.label.classList.remove('wm-dropped');
-                }
+                els.tick.classList.remove('wm-off');
+                els.label.classList.remove('wm-off');
+                els.tick.style.top = round1(node.top);
+                els.tick.style.height = round1(node.h);
+                els.label.classList.toggle('wm-dropped', !node.labeled);
+                els.label.style.top = Math.round(node.top) + 'px';
+                els.label.style.setProperty('--wm-lines', String(node.lines));
             });
 
             if (layout.groupTop !== null && groupEl) {

@@ -18,3 +18,11 @@ export function openBranches(input: TocExpansionInput): string[] {
 
     return branches.filter((id) => manual[id] ?? (fitsAll || id === current));
 }
+
+/** The list has two views that swap: the article's contents, and the back matter. */
+export type TocView = 'article' | 'back';
+
+/** Back matter while the reader is in one of its sections, whatever would fit. `current` as in openBranches. */
+export function tocView(current: string | null, backMatter: readonly string[]): TocView {
+    return current !== null && backMatter.includes(current) ? 'back' : 'article';
+}

@@ -89,7 +89,7 @@ export function createPanelDom() {
                 panel.addEventListener('click', (event) => {
                     const target = event.target as Element | null;
 
-                    if (target && target.closest && target.closest('a.vector-toc-link')) {
+                    if (target && target.closest && target.closest('a.vector-toc-link, a.wm-toc-swap')) {
                         handlers.panelLinkClick();
                     }
                 });

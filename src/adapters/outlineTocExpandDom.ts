@@ -1,6 +1,6 @@
 // Applies core/tocExpansion to Vector's contents list: measures whether everything fits,
 // opens and closes sections, remembers chevron clicks, and keeps the current entry in view.
-import { openBranches } from '../core/tocExpansion';
+import { openBranches, tocView } from '../core/tocExpansion';
 
 const EXPANDED = 'vector-toc-list-item-expanded';
 const ITEM = 'li.vector-toc-list-item';
@@ -62,6 +62,21 @@ function measureFits(toc: HTMLElement, branches: readonly HTMLElement[]): void {
     closed.forEach((li) => setOpen(li, false));
 }
 
+/** Show the article's contents or the back matter (CSS hides the other); true when the view swapped. */
+function applyView(toc: HTMLElement, top: Element | undefined): boolean {
+    const back = Array.from(toc.querySelectorAll('.wm-toc-meta'), (li) => li.id);
+    const view = tocView(top ? top.id : null, back);
+
+    if (toc.dataset.wmView === view) {
+        return false;
+    }
+
+    toc.dataset.wmView = view;
+    toc.scrollTop = 0;
+
+    return true;
+}
+
 /** Open and close sections for the current entry; true when something changed. `resized` re-measures first. */
 export function applyTocExpansion(resized: boolean): boolean {
     const toc = getToc();
@@ -83,12 +98,14 @@ export function applyTocExpansion(resized: boolean): boolean {
     }
 
     const branches = branchItems(toc);
+    const top = chain[chain.length - 1];
+    const swapped = applyView(toc, top);
 
-    if (resized) {
+    // Each view has its own length, so a swap is measured again like a resize
+    if (resized || swapped) {
         measureFits(toc, branches);
     }
 
-    const top = chain[chain.length - 1];
     const open = new Set(openBranches({
         branches: branches.map((li) => li.id),
         fitsAll,
@@ -100,7 +117,7 @@ export function applyTocExpansion(resized: boolean): boolean {
         changed = setOpen(li, open.has(li.id)) || changed;
     });
 
-    return changed;
+    return changed || swapped;
 }
 
 /** Scroll the current entry (or, if the reader closed its section, the section) into view. */

@@ -6,6 +6,10 @@
 export const SCROLL_OFFSET_PX = 72;
 export const RAIL_STEP = 18;
 export const RAIL_DIVIDER_GAP = 12;
+/** `sub` of the one line standing in for the group (article or back matter) that is not on show. */
+export const STAND_IN = -1;
+/** Its title, by the section it jumps to: the page top, or where the back matter starts. */
+export const standInLabel = (section: number): string => (section === 0 ? 'Content' : 'Metacontent');
 
 export interface Bounds {
     y0: number;
@@ -112,8 +116,6 @@ export interface RailSection {
     y0: number;
     y1: number;
     subs: Bounds[];
-    /** Rendered height of this section's title, 0 when it has none. */
-    labelH: number;
 }
 
 export interface RailInput {
@@ -133,7 +135,7 @@ export interface RailInput {
 
 export interface RailNode {
     section: number;
-    /** Subsection index within `section`, or null for the section itself. */
+    /** Subsection index within `section`, null for the section itself, or STAND_IN. */
     sub: number | null;
     y0: number;
     y1: number;
@@ -141,79 +143,69 @@ export interface RailNode {
     labeled: boolean;
     top: number;
     h: number;
-    /** Title lines that fit in the node's own height. Undefined for back-matter nodes. */
-    lines?: number;
+    /** Title lines that fit in the node's own height. */
+    lines: number;
 }
 
 export interface RailLayout {
     nodes: RailNode[];
     /** Index of the section opened out into its subsections, or -1. */
     expanded: number;
-    /** Top of the divider above the back matter, when there is any. */
+    /** Top of the divider between the group on show and the stand-in, when there is back matter. */
     groupTop: number | null;
 }
 
 /**
- * Share the rail's height out. The article block is sized by section length; the
- * back matter is its own small block of equal slots. Titles are kept for the section
- * being read, then its neighbours, then the longest ones, as far as space allows.
+ * Share the rail's height out among one group: the article, or (while reading it) the back
+ * matter, sized by section length. The other group is a single stand-in line past a divider.
+ * Titles are kept for the section being read, then its neighbours, then the longest ones.
  */
 export function layoutRail(input: RailInput): RailLayout {
     const { sections, currentIndex, labelsOn, lineH, metaFrom } = input;
     const hasMeta = metaFrom > 0 && metaFrom < sections.length;
-    const articleCount = hasMeta ? metaFrom : sections.length;
-    const labelHeight = (s: RailSection): number => Math.max(RAIL_STEP, s.labelH);
-
-    let metaBlock = 0;
-
-    if (hasMeta) {
-        metaBlock = RAIL_DIVIDER_GAP * 2;
-
-        for (let m = metaFrom; m < sections.length; m++) {
-            metaBlock += labelHeight(sections[m] as RailSection) + 2;
-        }
-    }
-
-    const articleH = Math.max(RAIL_STEP * 3, input.height - metaBlock);
-    const articleEnd = hasMeta ? (sections[metaFrom] as RailSection).y0 : input.total;
+    const inBack = hasMeta && currentIndex >= metaFrom;
+    const from = inBack ? metaFrom : 0;
+    const to = hasMeta && !inBack ? metaFrom : sections.length;
+    const minH = Math.ceil(lineH) + 2;
+    const slot = Math.max(RAIL_STEP, minH);
+    const standInBlock = hasMeta ? slot + RAIL_DIVIDER_GAP * 2 : 0;
+    const blockH = Math.max(RAIL_STEP * 3, input.height - standInBlock);
+    const blockTop = inBack ? standInBlock : 0;
+    const blockEnd = to < sections.length ? (sections[to] as RailSection).y0 : input.total;
+    const node = (section: number, sub: number | null, y0: number, y1: number): RailNode =>
+        ({ section, sub, y0, y1, len: Math.max(0, y1 - y0), labeled: false, top: 0, h: 0, lines: 1 });
     const nodes: RailNode[] = [];
     let expanded = -1;
 
-    for (let i = 0; i < articleCount; i++) {
+    for (let i = from; i < to; i++) {
         const section = sections[i] as RailSection;
-        const secEnd = i + 1 < articleCount ? (sections[i + 1] as RailSection).y0 : articleEnd;
-        const open = i === currentIndex && section.subs.length > 0;
+        const secEnd = i + 1 < to ? (sections[i + 1] as RailSection).y0 : blockEnd;
 
-        if (open) {
+        if (i === currentIndex && section.subs.length > 0) {
             expanded = i;
-            nodes.push({ section: i, sub: null, y0: section.y0, y1: Math.max(section.y0, (section.subs[0] as Bounds).y0), len: 0, labeled: false, top: 0, h: 0 });
+            nodes.push(node(i, null, section.y0, Math.max(section.y0, (section.subs[0] as Bounds).y0)));
             section.subs.forEach((sub, k) => {
-                nodes.push({ section: i, sub: k, y0: sub.y0, y1: sub.y1, len: 0, labeled: false, top: 0, h: 0 });
+                nodes.push(node(i, k, sub.y0, sub.y1));
             });
         } else {
-            nodes.push({ section: i, sub: null, y0: section.y0, y1: secEnd, len: 0, labeled: false, top: 0, h: 0 });
+            nodes.push(node(i, null, section.y0, secEnd));
         }
     }
 
     const n = nodes.length;
-    const tickMin = Math.max(1, Math.min(5, Math.floor(articleH / Math.max(1, n))));
-    const minH = Math.ceil(lineH) + 2;
-    let remaining = articleH - n * tickMin;
-
-    nodes.forEach((node) => {
-        node.len = Math.max(0, node.y1 - node.y0);
-    });
+    const tickMin = Math.max(1, Math.min(5, Math.floor(blockH / Math.max(1, n))));
+    let remaining = blockH - n * tickMin;
 
     if (labelsOn) {
-        const distance = (node: RailNode): number => {
-            const d = Math.abs(node.section - currentIndex);
+        const distance = (candidate: RailNode): number => {
+            const d = Math.abs(candidate.section - currentIndex);
 
             return d === 0 ? 0 : (d === 1 ? 1 : 2);
         };
 
-        nodes.slice().sort((a, b) => distance(a) - distance(b) || b.len - a.len).forEach((node) => {
+        nodes.slice().sort((a, b) => distance(a) - distance(b) || b.len - a.len).forEach((candidate) => {
             if (minH - tickMin <= remaining) {
-                node.labeled = true;
+                candidate.labeled = true;
                 remaining -= minH - tickMin;
             }
         });
@@ -222,38 +214,34 @@ export function layoutRail(input: RailInput): RailLayout {
     let base = 0;
     let sumLen = 0;
 
-    nodes.forEach((node) => {
-        base += node.labeled ? minH : tickMin;
-        sumLen += node.len;
+    nodes.forEach((item) => {
+        base += item.labeled ? minH : tickMin;
+        sumLen += item.len;
     });
 
-    const leftover = Math.max(0, articleH - base);
-    let y = 0;
+    const leftover = Math.max(0, blockH - base);
+    let y = blockTop;
 
-    nodes.forEach((node) => {
-        const h = (node.labeled ? minH : tickMin) + (sumLen > 0 ? leftover * node.len / sumLen : leftover / Math.max(1, n));
+    nodes.forEach((item) => {
+        const h = (item.labeled ? minH : tickMin) + (sumLen > 0 ? leftover * item.len / sumLen : leftover / Math.max(1, n));
 
-        node.top = y;
-        node.h = h;
-        node.lines = Math.max(1, Math.floor(h / lineH));
+        item.top = y;
+        item.h = h;
+        item.lines = Math.max(1, Math.floor(h / lineH));
         y += h;
     });
 
     let groupTop: number | null = null;
 
     if (hasMeta) {
-        let my = articleH + RAIL_DIVIDER_GAP;
+        const metaY = (sections[metaFrom] as RailSection).y0;
+        const standIn = inBack ? node(0, STAND_IN, 0, metaY) : node(metaFrom, STAND_IN, metaY, input.total);
 
-        groupTop = my;
-        my += RAIL_DIVIDER_GAP;
-
-        for (let k = metaFrom; k < sections.length; k++) {
-            const meta = sections[k] as RailSection;
-            const mh = labelHeight(meta);
-
-            nodes.push({ section: k, sub: null, y0: meta.y0, y1: meta.y1, len: Math.max(0, meta.y1 - meta.y0), labeled: true, top: my, h: mh });
-            my += mh + 2;
-        }
+        standIn.labeled = true;
+        standIn.h = slot;
+        standIn.top = inBack ? 0 : blockH + RAIL_DIVIDER_GAP * 2;
+        groupTop = inBack ? slot + RAIL_DIVIDER_GAP : blockH + RAIL_DIVIDER_GAP;
+        nodes.splice(inBack ? 0 : nodes.length, 0, standIn);
     }
 
     return { nodes, expanded, groupTop };

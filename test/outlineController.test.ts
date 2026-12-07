@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { initOutline, initVectorToc, outlineApi } from '../src/app/outline';
 import { backMatterStart } from '../src/core/backMatter';
+import { STAND_IN } from '../src/core/outline';
 import { acme } from './helpers/acmeProfile';
 import type { OutlineHandlers, OutlinePort, PanelHandlers, ResizerHandlers } from '../src/app/outlinePort';
 
@@ -23,7 +24,7 @@ function makeFake(ids: string[]): Fake {
         collect: () => ids.map((id) => ({ id, label: id || 'Top', subs: [] })),
         mount: (_s, _m, h) => { f.handlers = h; },
         measurePage: () => ({ tops: ids.map((_, i) => i * 1000), subTops: ids.map(() => []), total: ids.length * 1000 }),
-        measureRail: () => ({ height: 600, lineH: 16, labelHeights: ids.map(() => 0) }),
+        measureRail: () => ({ height: 600, lineH: 16 }),
         viewport: () => ({ scrollY: f.state.scrollY, height: 800, scrollHeight: ids.length * 1000 }),
         contentLeft: () => 260,
         setLabelsOn: noop, applyRail: noop, applyTicks: noop,
@@ -140,6 +141,12 @@ describe('outline controller', () => {
     it('marks back matter in Vector\'s list from the first back-matter entry', () => {
         initVectorToc();
         expect(fake.log).toContain('meta:2');
+    });
+
+    it('clicking a group stand-in on the rail jumps to that group', () => {
+        fake.handlers?.tickClick({ section: 3, sub: STAND_IN });
+        fake.handlers?.tickClick({ section: 0, sub: STAND_IN });
+        expect(fake.log).toEqual(expect.arrayContaining(['hash:Endnotes', 'hash:null']));
     });
 
     it('persists a dragged width, clamped', () => {

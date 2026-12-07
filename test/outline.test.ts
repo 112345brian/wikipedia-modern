@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     currentSectionIndex, currentSubIndex, formatPercent, layoutRail, readingPoint, scrollTop,
-    sectionBounds, stepTarget, subBounds, tickProgress, type RailSection
+    sectionBounds, STAND_IN, stepTarget, subBounds, tickProgress, type RailSection
 } from '../src/core/outline';
 
 describe('bounds', () => {
@@ -68,7 +68,7 @@ describe('stepping and scrolling', () => {
     });
 });
 
-const sec = (y0: number, y1: number, extra: Partial<RailSection> = {}): RailSection => ({ y0, y1, subs: [], labelH: 0, ...extra });
+const sec = (y0: number, y1: number, extra: Partial<RailSection> = {}): RailSection => ({ y0, y1, subs: [], ...extra });
 
 describe('layoutRail', () => {
     const sections = [sec(0, 100), sec(100, 400), sec(400, 1000)];
@@ -99,16 +99,27 @@ describe('layoutRail', () => {
         expect(labeled.length).toBeLessThan(12);
         expect(layoutRail({ ...base, sections: many, height: 130, total: 1200, currentIndex: 5 }).nodes.some((n) => n.labeled)).toBe(false);
     });
-    it('lays the back matter out as its own block under a divider', () => {
-        const s = [sec(0, 100), sec(100, 900), sec(900, 950, { labelH: 18 }), sec(950, 1000, { labelH: 36 })];
-        const { nodes, groupTop } = layoutRail({ ...base, sections: s, total: 1000, metaFrom: 2, height: 400 });
-        const meta = nodes.filter((n) => n.section >= 2);
-        expect(meta.map((n) => n.h)).toEqual([18, 36]);
-        expect(meta.every((n) => n.labeled)).toBe(true);
-        expect(groupTop).toBeGreaterThan(0);
-        const article = nodes.filter((n) => n.section < 2);
-        expect(article.reduce((x, n) => x + n.h, 0)).toBeCloseTo(400 - (24 + 18 + 2 + 36 + 2));
-        expect(meta[0]!.top).toBeGreaterThan(article[1]!.top + article[1]!.h);
+    const split = [sec(0, 100), sec(100, 900), sec(900, 950), sec(950, 1000)];
+    const withMeta = { ...base, sections: split, total: 1000, metaFrom: 2, height: 400 };
+
+    it('shows the article with the back matter as one line under a divider', () => {
+        const { nodes, groupTop } = layoutRail({ ...withMeta, currentIndex: 1 });
+        expect(nodes.map((n) => [n.section, n.sub])).toEqual([[0, null], [1, null], [2, STAND_IN]]);
+        const [a, b, line] = nodes;
+        expect(a!.h + b!.h).toBeCloseTo(400 - (24 + 18));
+        expect(b!.y1).toBe(900);
+        expect(groupTop).toBeGreaterThan(b!.top + b!.h - 1);
+        expect(line!.top).toBeGreaterThan(groupTop!);
+        expect(line!.top + line!.h).toBeCloseTo(400);
+    });
+    it('in the back matter, gives it the rail and folds the article into one line above', () => {
+        const { nodes, groupTop } = layoutRail({ ...withMeta, currentIndex: 3 });
+        expect(nodes.map((n) => [n.section, n.sub])).toEqual([[0, STAND_IN], [2, null], [3, null]]);
+        const [line, a, b] = nodes;
+        expect(line).toMatchObject({ top: 0, y0: 0, y1: 900, labeled: true });
+        expect(groupTop).toBeGreaterThan(line!.h - 1);
+        expect(a!.top).toBeGreaterThan(groupTop!);
+        expect(b!.top + b!.h).toBeCloseTo(400);
     });
     it('survives degenerate input', () => {
         expect(layoutRail({ ...base, sections: [] }).nodes).toEqual([]);

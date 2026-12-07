@@ -2,7 +2,7 @@
 // section is being read. DOM-free; the page is reached through the OutlinePort.
 import {
     currentSectionIndex, currentSubIndex, formatPercent, layoutRail, readingPoint, scrollTop,
-    sectionBounds, stepTarget, subBounds, tickProgress, type RailLayout, type RailNode, type RailSection
+    sectionBounds, STAND_IN, stepTarget, subBounds, tickProgress, type RailLayout, type RailNode, type RailSection
 } from '../core/outline';
 import { labelRoom, showLabels } from '../core/outlinePanel';
 import type { NodeRef, OutlineHandlers, OutlinePort, SectionSeed } from './outlinePort';
@@ -42,7 +42,6 @@ export abstract class RailModel {
     roomy = false;
     labelsOn = false;
     protected hoverTimer = 0;
-    protected overMeta = false;
     protected scheduled = false;
     protected listenersAdded = false;
     protected built = false;
@@ -145,11 +144,10 @@ export abstract class RailModel {
         }
 
         const rail = this.port.measureRail();
-        const sections: RailSection[] = this.sections.map((s, i) => ({
+        const sections: RailSection[] = this.sections.map((s) => ({
             y0: s.y0,
             y1: s.y1,
-            subs: s.subs.map((sub) => ({ y0: sub.y0, y1: sub.y1 })),
-            labelH: rail.labelHeights[i] || 0
+            subs: s.subs.map((sub) => ({ y0: sub.y0, y1: sub.y1 }))
         }));
 
         this.layout = layoutRail({
@@ -193,7 +191,8 @@ export abstract class RailModel {
         this.port.applyTicks(nodes.map((node) => ({
             ref: { section: node.section, sub: node.sub },
             pct: formatPercent(tickProgress(line, node.y0, node.y1)),
-            current: node.section === index && (node.sub !== null ? curSub === node.sub : (!expanded || curSub < 0))
+            // A stand-in is for the group the reader is not in
+            current: node.sub !== STAND_IN && node.section === index && (node.sub !== null ? curSub === node.sub : (!expanded || curSub < 0))
         })), force);
     }
 
