@@ -1,25 +1,24 @@
-// Recognising the fundraising banner by what it says. No DOM.
+// Recognising a fundraising banner from its text, against a site-supplied signature. No DOM.
+import type { BannerSignature } from './siteProfile';
 
-export const BANNER_TEXT_RE = /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i;
-export const BANNER_ORG_RE = /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i;
-export const BANNER_ROOT_STOP = /^(html|body|main|header|footer)$/i;
-export const BANNER_MAX_TEXT = 4000;
+// Generic HTML: ancestors we never climb past or remove.
+const ROOT_STOP = /^(html|body|main|header|footer)$/i;
 
-export function bannerTextMatches(text: string, hasDonateLink: boolean): boolean {
-    if (text.length > BANNER_MAX_TEXT) {
+export function bannerTextMatches(text: string, hasActionLink: boolean, sig: BannerSignature): boolean {
+    if (text.length > sig.maxTextLength) {
         return false;
     }
-    if (!BANNER_TEXT_RE.test(text)) {
+    if (!sig.text.test(text)) {
         return false;
     }
-    return BANNER_ORG_RE.test(text) || hasDonateLink;
+    return sig.organisation.test(text) || hasActionLink;
 }
 
 /** A link or button that is the banner's own call to action. */
-export function isDonateControl(text: string, href: string): boolean {
-    return /^\s*donate now\b/i.test(text) || href.includes('donate.wikimedia.org');
+export function isCallToAction(text: string, href: string, sig: BannerSignature): boolean {
+    return sig.callToActionLabel.test(text) || href.includes(sig.callToActionHref);
 }
 
 export function isRootStopTag(tagName: string): boolean {
-    return BANNER_ROOT_STOP.test(tagName);
+    return ROOT_STOP.test(tagName);
 }

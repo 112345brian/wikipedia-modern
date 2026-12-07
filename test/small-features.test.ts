@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { runBatched } from '../src/app/batch';
 import { runKeyAction } from '../src/app/keyboard';
 import { noOutlineControls, type OutlineControls } from '../src/app/outlineControls';
-import { bannerTextMatches, isDonateControl, isRootStopTag } from '../src/core/banner';
+import { acme } from './helpers/acmeProfile';
+import { bannerTextMatches, isCallToAction, isRootStopTag } from '../src/core/banner';
 import {
     archiveDateFromText, classifySection, dropTrailingCloser, hasMoreClosersThanOpeners, headingLevel, hostOf,
     isArchiveHost, isCitationFiller, trimLeadingPunctuation, trimTrailingPunctuation
@@ -30,11 +31,11 @@ describe('headings', () => {
 
 describe('bibliography rules', () => {
     it('classifies sections', () => {
-        expect(classifySection('Further_reading')).toEqual({ skip: false, strict: true, ext: false });
-        expect(classifySection('External_links')).toEqual({ skip: false, strict: false, ext: true });
-        expect(classifySection('See_also').skip).toBe(true);
-        expect(classifySection('Related_pages').skip).toBe(true);
-        expect(classifySection('Notes')).toEqual({ skip: false, strict: false, ext: false });
+        expect(classifySection('Readings', acme.bibliography)).toEqual({ skip: false, strict: true, ext: false });
+        expect(classifySection('Links', acme.bibliography)).toEqual({ skip: false, strict: false, ext: true });
+        expect(classifySection('Also', acme.bibliography).skip).toBe(true);
+        expect(classifySection('Related', acme.bibliography).skip).toBe(true);
+        expect(classifySection('Notes', acme.bibliography)).toEqual({ skip: false, strict: false, ext: false });
     });
     it('heading level', () => {
         expect(headingLevel('mw-heading mw-heading3', 'DIV')).toBe(3);
@@ -44,10 +45,10 @@ describe('bibliography rules', () => {
     it('hosts', () => {
         expect(hostOf('https://www.example.com/x')).toBe('example.com');
         expect(hostOf('not a url')).toBe('');
-        expect(isArchiveHost('web.archive.org')).toBe(true);
-        expect(isArchiveHost('archive.org')).toBe(true);
-        expect(isArchiveHost('notarchive.org')).toBe(false);
-        expect(isArchiveHost('')).toBe(false);
+        expect(isArchiveHost('web.vault.test', acme.archiveHosts)).toBe(true);
+        expect(isArchiveHost('vault.test', acme.archiveHosts)).toBe(true);
+        expect(isArchiveHost('notvault.test', acme.archiveHosts)).toBe(false);
+        expect(isArchiveHost('', acme.archiveHosts)).toBe(false);
     });
     it('citation filler and archive dates', () => {
         expect(isCitationFiller(' . ; ')).toBe(true);
@@ -81,17 +82,17 @@ describe('tagKind', () => {
 
 describe('banner text', () => {
     it('needs call-to-action text and an org or donate link', () => {
-        expect(bannerTextMatches('Please donate now to Wikimedia Foundation', false)).toBe(true);
-        expect(bannerTextMatches('Maybe later', false)).toBe(false);
-        expect(bannerTextMatches('Maybe later', true)).toBe(true);
-        expect(bannerTextMatches('Wikimedia Foundation', true)).toBe(false);
-        expect(bannerTextMatches('donate now wikimedia foundation ' + 'x'.repeat(4000), true)).toBe(false);
-        expect(bannerTextMatches('Wikipedia readers: give $3 and donate', false)).toBe(true);
+        expect(bannerTextMatches('Please pledge today to Acme Society', false, acme.banner)).toBe(true);
+        expect(bannerTextMatches('Remind me', false, acme.banner)).toBe(false);
+        expect(bannerTextMatches('Remind me', true, acme.banner)).toBe(true);
+        expect(bannerTextMatches('Acme Society', true, acme.banner)).toBe(false);
+        expect(bannerTextMatches('pledge today acme society ' + 'x'.repeat(200), true, acme.banner)).toBe(false);
+        expect(bannerTextMatches('Acme Society: fund us today', false, acme.banner)).toBe(true);
     });
     it('donate controls and root stops', () => {
-        expect(isDonateControl('  Donate now', '')).toBe(true);
-        expect(isDonateControl('Help', 'https://donate.wikimedia.org/x')).toBe(true);
-        expect(isDonateControl('Donate nowhere', '')).toBe(false);
+        expect(isCallToAction('  Pledge today', '', acme.banner)).toBe(true);
+        expect(isCallToAction('Help', 'https://pledge.acme.test/x', acme.banner)).toBe(true);
+        expect(isCallToAction('Pledge todayish', '', acme.banner)).toBe(false);
         expect(isRootStopTag('BODY')).toBe(true);
         expect(isRootStopTag('DIV')).toBe(false);
     });

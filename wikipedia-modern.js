@@ -78,33 +78,55 @@
   }
 
   // src/core/banner.ts
-  var BANNER_TEXT_RE = /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i;
-  var BANNER_ORG_RE = /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i;
-  var BANNER_ROOT_STOP = /^(html|body|main|header|footer)$/i;
-  var BANNER_MAX_TEXT = 4e3;
-  function bannerTextMatches(text, hasDonateLink) {
-    if (text.length > BANNER_MAX_TEXT) {
+  var ROOT_STOP = /^(html|body|main|header|footer)$/i;
+  function bannerTextMatches(text, hasActionLink, sig) {
+    if (text.length > sig.maxTextLength) {
       return false;
     }
-    if (!BANNER_TEXT_RE.test(text)) {
+    if (!sig.text.test(text)) {
       return false;
     }
-    return BANNER_ORG_RE.test(text) || hasDonateLink;
+    return sig.organisation.test(text) || hasActionLink;
   }
-  function isDonateControl(text, href) {
-    return /^\s*donate now\b/i.test(text) || href.includes("donate.wikimedia.org");
+  function isCallToAction(text, href, sig) {
+    return sig.callToActionLabel.test(text) || href.includes(sig.callToActionHref);
   }
   function isRootStopTag(tagName) {
-    return BANNER_ROOT_STOP.test(tagName);
+    return ROOT_STOP.test(tagName);
   }
 
+  // src/adapters/wikipedia/profile.ts
+  var wikipedia = {
+    banner: {
+      text: /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i,
+      organisation: /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i,
+      callToActionLabel: /^\s*donate now\b/i,
+      callToActionHref: "donate.wikimedia.org",
+      maxTextLength: 4e3
+    },
+    bibliography: {
+      skip: /^(see_also|related_(articles|pages))$/i,
+      works: /^(bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|general_references|bibliography_and_sources)$/i,
+      externalLinks: /^(external_links|external_resources|external_sources|web_links|weblinks)$/i
+    },
+    archiveHosts: /(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|archive\.md|webcitation\.org|perma\.cc|archive-it\.org)$/,
+    identifierLinks: [
+      [/(^|\.)doi\.org$/, "doi"],
+      [/(^|\.)jstor\.org$/, "JSTOR"],
+      [/(^|\.)(pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov|europepmc\.org)$/, "PubMed"],
+      [/(^|\.)arxiv\.org$/, "arXiv"],
+      [/(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|webcitation\.org)$/, "archive"]
+    ],
+    bibliographySkipSelector: "table, .side-box, .sistersitebox, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap"
+  };
+
   // src/adapters/banner.ts
-  var DONATE_LINK = 'a[href*="donate.wikimedia.org"]';
+  var DONATE_LINK = 'a[href*="' + wikipedia.banner.callToActionHref + '"]';
   function inArticleBody(el2) {
     return !!(el2.closest && el2.closest(".mw-parser-output, #mw-panel, .vector-header-container, .vector-page-toolbar"));
   }
   function looksLikeBanner(el2) {
-    return bannerTextMatches(el2.textContent || "", !!el2.querySelector(DONATE_LINK));
+    return bannerTextMatches(el2.textContent || "", !!el2.querySelector(DONATE_LINK), wikipedia.banner);
   }
   function holdsPageContent(el2) {
     return el2.matches("#content, #bodyContent, #mw-content-text, .mw-body, .mw-body-content, .mw-page-container, .mw-page-container-inner, #mw-page-base, .vector-column-start, .vector-column-end") || !!el2.querySelector("#firstHeading, .mw-parser-output, #mw-content-text, h1");
@@ -134,7 +156,7 @@
       const anchors = start.querySelectorAll ? start.querySelectorAll(DONATE_LINK + ", button, a") : [];
       for (let i2 = 0; i2 < anchors.length; i2++) {
         const a3 = anchors[i2];
-        if (!isDonateControl(a3.textContent || "", a3.href || "")) {
+        if (!isCallToAction(a3.textContent || "", a3.href || "", wikipedia.banner)) {
           continue;
         }
         if (inArticleBody(a3)) {
@@ -270,17 +292,12 @@
   }
 
   // src/core/bibliography.ts
-  var BIB_SKIP_RE = /^(see_also|related_(articles|pages))$/i;
-  var BIB_LIST_RE = /^(bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|general_references|bibliography_and_sources)$/i;
-  var EXT_ID_RE = /^(external_links|external_resources|external_sources|web_links|weblinks)$/i;
-  var ARCHIVE_HOST_RE = /(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|archive\.md|webcitation\.org|perma\.cc|archive-it\.org)$/;
-  var BIB_SKIP_CLOSEST = "table, .side-box, .sistersitebox, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap";
   var BIB_BATCH = 30;
-  function classifySection(normalizedId) {
+  function classifySection(normalizedId, names) {
     return {
-      skip: BIB_SKIP_RE.test(normalizedId),
-      strict: BIB_LIST_RE.test(normalizedId),
-      ext: EXT_ID_RE.test(normalizedId)
+      skip: names.skip.test(normalizedId),
+      strict: names.works.test(normalizedId),
+      ext: names.externalLinks.test(normalizedId)
     };
   }
   function headingLevel(className, tagName) {
@@ -294,8 +311,8 @@
       return "";
     }
   }
-  function isArchiveHost(host) {
-    return ARCHIVE_HOST_RE.test(host);
+  function isArchiveHost(host, archiveHosts) {
+    return archiveHosts.test(host);
   }
   function isCitationFiller(text) {
     return !/[^\s.,;: ]/.test(text);
@@ -424,7 +441,7 @@
       var _a2, _b2;
       const label = (a3.textContent || "").trim();
       const after = a3.nextSibling;
-      if (!archive && isArchiveLabel(label) && isArchiveHost(hostOf(a3.href)) && !isArchiveHost(titleHost)) {
+      if (!archive && isArchiveLabel(label) && isArchiveHost(hostOf(a3.href), wikipedia.archiveHosts) && !isArchiveHost(titleHost, wikipedia.archiveHosts)) {
         archive = a3;
         if (after) {
           const found = archiveDateFromText(after.textContent || "");
@@ -435,7 +452,7 @@
             (_b2 = next.parentNode) == null ? void 0 : _b2.removeChild(next);
           }
         }
-      } else if (!original && isArchiveHost(titleHost) && isOriginalLabel(label) && !isArchiveHost(hostOf(a3.href))) {
+      } else if (!original && isArchiveHost(titleHost, wikipedia.archiveHosts) && isOriginalLabel(label) && !isArchiveHost(hostOf(a3.href), wikipedia.archiveHosts)) {
         original = a3;
       }
     });
@@ -533,7 +550,7 @@
       if (!head || !id || !level || ((_a = block.parentNode) == null ? void 0 : _a.closest(".mw-heading"))) {
         return;
       }
-      const kind = classifySection(normalizeSectionId(id));
+      const kind = classifySection(normalizeSectionId(id), wikipedia.bibliography);
       if (!isBackMatterId(id) || kind.skip) {
         return;
       }
@@ -542,7 +559,7 @@
           break;
         }
         (sib.matches("ul, ol") ? [sib] : Array.from(sib.querySelectorAll("ul, ol"))).forEach((list2) => {
-          if (!seen.has(list2) && !list2.closest(BIB_SKIP_CLOSEST) && !list2.matches(".references")) {
+          if (!seen.has(list2) && !list2.closest(wikipedia.bibliographySkipSelector) && !list2.matches(".references")) {
             seen.add(list2);
             lists.push({ list: list2, strict: kind.strict, ext: kind.ext });
           }
@@ -2822,13 +2839,6 @@
   }
 
   // src/core/references.ts
-  var REF_ID_LINKS = [
-    [/(^|\.)doi\.org$/, "doi"],
-    [/(^|\.)jstor\.org$/, "JSTOR"],
-    [/(^|\.)(pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov|europepmc\.org)$/, "PubMed"],
-    [/(^|\.)arxiv\.org$/, "arXiv"],
-    [/(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|webcitation\.org)$/, "archive"]
-  ];
   function parseCoins(raw) {
     const data = {};
     raw.split("&").forEach((pair) => {
@@ -2899,23 +2909,23 @@
       return "";
     }
   }
-  function refIdLabel(href) {
+  function refIdLabel(href, rules) {
     const host = refHost(href);
-    for (const [re, label] of REF_ID_LINKS) {
+    for (const [re, label] of rules) {
       if (re.test(host)) {
         return label;
       }
     }
     return "";
   }
-  function refChips(hrefs, titleUrl) {
+  function refChips(hrefs, titleUrl, rules) {
     const seen = {};
     const chips = [];
     hrefs.forEach((href) => {
       if (href === titleUrl) {
         return;
       }
-      const label = refIdLabel(href);
+      const label = refIdLabel(href, rules);
       if (!label || seen[label]) {
         return;
       }
@@ -3156,7 +3166,7 @@
       return name.trim();
     }).filter(Boolean);
   }
-  function parsePlainRef(input) {
+  function parsePlainRef(input, identifierLinks) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const plain = input.text.replace(/\s+/g, " ").trim();
     const isbnLink = input.hasIsbn;
@@ -3177,7 +3187,7 @@
     }
     const ext = input.links.filter((a3) => {
       const label = a3.text.trim();
-      return !/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) && !REF_ID_LINKS.some((rule) => rule[0].test(refHost(a3.href)));
+      return !/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) && !identifierLinks.some((rule) => rule[0].test(refHost(a3.href)));
     });
     let link = (_a = ext[0]) != null ? _a : null;
     let node = link;
@@ -3640,7 +3650,7 @@
     let plain = null;
     let data;
     if (!cite && !coins.length) {
-      plain = parsePlainRef(plainRefInput(text));
+      plain = parsePlainRef(plainRefInput(text), wikipedia.identifierLinks);
     }
     if (plain) {
       cite = text;
@@ -3692,7 +3702,7 @@
     if (model.host) {
       foot.appendChild(el("span", "wm-ref-domain", model.host));
     }
-    refChips(externals.map((a3) => a3.href), url).forEach((chip) => {
+    refChips(externals.map((a3) => a3.href), url, wikipedia.identifierLinks).forEach((chip) => {
       const link = el("a", "wm-ref-chip", chip.label);
       link.href = chip.href;
       link.rel = "nofollow";

@@ -1,16 +1,9 @@
 // Reference-card parsing: COinS metadata, hand-typed citations, URL helpers and the
 // card's content model. Pure functions over strings/plain objects (no DOM).
 
-export type CoinsData = Record<string, string[]>;
+import type { IdentifierLinkRules } from './siteProfile';
 
-// Identifier chips shown in a card's footer, keyed by the link's host.
-export const REF_ID_LINKS: ReadonlyArray<readonly [RegExp, string]> = [
-    [/(^|\.)doi\.org$/, 'doi'],
-    [/(^|\.)jstor\.org$/, 'JSTOR'],
-    [/(^|\.)(pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov|europepmc\.org)$/, 'PubMed'],
-    [/(^|\.)arxiv\.org$/, 'arXiv'],
-    [/(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|webcitation\.org)$/, 'archive']
-];
+export type CoinsData = Record<string, string[]>;
 
 export function parseCoins(raw: string): CoinsData {
     const data: CoinsData = {};
@@ -106,10 +99,10 @@ export function refHost(url: string): string {
     }
 }
 
-export function refIdLabel(href: string): string {
+export function refIdLabel(href: string, rules: IdentifierLinkRules): string {
     const host = refHost(href);
 
-    for (const [re, label] of REF_ID_LINKS) {
+    for (const [re, label] of rules) {
         if (re.test(host)) {
             return label;
         }
@@ -119,7 +112,7 @@ export function refIdLabel(href: string): string {
 }
 
 // Footer identifier chips for a citation's external links: one per label, never the title's own link.
-export function refChips(hrefs: string[], titleUrl: string): Array<{ href: string; label: string }> {
+export function refChips(hrefs: string[], titleUrl: string, rules: IdentifierLinkRules): Array<{ href: string; label: string }> {
     const seen: Record<string, boolean> = {};
     const chips: Array<{ href: string; label: string }> = [];
 
@@ -128,7 +121,7 @@ export function refChips(hrefs: string[], titleUrl: string): Array<{ href: strin
             return;
         }
 
-        const label = refIdLabel(href);
+        const label = refIdLabel(href, rules);
 
         if (!label || seen[label]) {
             return;

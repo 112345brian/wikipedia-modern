@@ -1,13 +1,14 @@
-import { bannerTextMatches, isDonateControl, isRootStopTag } from '../core/banner';
+import { bannerTextMatches, isCallToAction, isRootStopTag } from '../core/banner';
+import { wikipedia } from './wikipedia/profile';
 
-const DONATE_LINK = 'a[href*="donate.wikimedia.org"]';
+const DONATE_LINK = 'a[href*="' + wikipedia.banner.callToActionHref + '"]';
 
 function inArticleBody(el: Element): boolean {
     return !!(el.closest && el.closest('.mw-parser-output, #mw-panel, .vector-header-container, .vector-page-toolbar'));
 }
 
 function looksLikeBanner(el: Element): boolean {
-    return bannerTextMatches(el.textContent || '', !!el.querySelector(DONATE_LINK));
+    return bannerTextMatches(el.textContent || '', !!el.querySelector(DONATE_LINK), wikipedia.banner);
 }
 
 function holdsPageContent(el: Element): boolean {
@@ -58,7 +59,7 @@ function killBanner(el: Node): void {
         for (let i = 0; i < anchors.length; i++) {
             const a = anchors[i] as HTMLAnchorElement;
 
-            if (!isDonateControl(a.textContent || '', a.href || '')) {
+            if (!isCallToAction(a.textContent || '', a.href || '', wikipedia.banner)) {
                 continue;
             }
             if (inArticleBody(a)) {

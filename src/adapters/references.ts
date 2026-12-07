@@ -12,6 +12,7 @@ import {
     refUrl,
     type CoinsData,
 } from '../core/references';
+import { wikipedia } from './wikipedia/profile';
 import { parsePlainRef, type PlainRef, type PlainRefInput, type PlainRefLink, type PlainRefNode } from '../core/plainRef';
 import { targetNoteId, unbracketCitation } from '../core/shortCite';
 import { el } from './referencesDom';
@@ -68,7 +69,7 @@ export function buildRefCard(li: Element, text: Element): HTMLElement | null {
     let data: CoinsData;
 
     if (!cite && !coins.length) {
-        plain = parsePlainRef(plainRefInput(text));
+        plain = parsePlainRef(plainRefInput(text), wikipedia.identifierLinks);
     }
 
     if (plain) {
@@ -142,7 +143,7 @@ export function buildRefCard(li: Element, text: Element): HTMLElement | null {
         foot.appendChild(el('span', 'wm-ref-domain', model.host));
     }
 
-    refChips(externals.map((a) => a.href), url).forEach((chip) => {
+    refChips(externals.map((a) => a.href), url, wikipedia.identifierLinks).forEach((chip) => {
         const link = el('a', 'wm-ref-chip', chip.label);
 
         link.href = chip.href;

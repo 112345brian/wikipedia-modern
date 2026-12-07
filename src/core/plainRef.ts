@@ -1,5 +1,6 @@
 // Hand-typed citation parsing (regex tables, names, dates, publisher/journal heuristics). Pure.
-import { REF_ID_LINKS, refHost, type CoinsData } from './references';
+import { refHost, type CoinsData } from './references';
+import type { IdentifierLinkRules } from './siteProfile';
 
 // Hand-typed citations (no CS1 markup, so no COinS) ----------------------------
 // Reads the same fields out of the text. It only answers when the part before the
@@ -93,7 +94,7 @@ export interface PlainRef {
     url: string;
 }
 
-export function parsePlainRef(input: PlainRefInput): PlainRef | null {
+export function parsePlainRef(input: PlainRefInput, identifierLinks: IdentifierLinkRules): PlainRef | null {
     const plain = input.text.replace(/\s+/g, ' ').trim();
     const isbnLink = input.hasIsbn;
     const italics = input.italics;
@@ -116,7 +117,7 @@ export function parsePlainRef(input: PlainRefInput): PlainRef | null {
     const ext = input.links.filter((a) => {
         const label = a.text.trim();
 
-        return !/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) && !REF_ID_LINKS.some((rule) => rule[0].test(refHost(a.href)));
+        return !/^archived?$/i.test(label) && !/^10\.\d{4,}\//.test(label) && !identifierLinks.some((rule) => rule[0].test(refHost(a.href)));
     });
 
     // the title: a quoted string, an external link, or the first italic run - whichever comes first

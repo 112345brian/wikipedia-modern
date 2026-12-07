@@ -1,8 +1,9 @@
 import { runBatched } from '../app/batch';
+import { wikipedia } from './wikipedia/profile';
 import type { RefCardBuilder } from '../app/ports';
 import { isBackMatterId, normalizeSectionId } from '../core/backMatter';
 import {
-    archiveChipLabel, archiveDateFromText, BIB_BATCH, BIB_SKIP_CLOSEST, classifySection, dropTrailingCloser,
+    archiveChipLabel, archiveDateFromText, BIB_BATCH, classifySection, dropTrailingCloser,
     EXT_CLAMP_LENGTH, hasMoreClosersThanOpeners, headingLevel, hostOf, isArchiveHost, isArchiveLabel,
     isCitationFiller, isOriginalLabel, trimLeadingPunctuation, trimTrailingPunctuation
 } from '../core/bibliography';
@@ -140,7 +141,7 @@ function enhanceExtItem(li: HTMLElement): boolean {
             const label = (a.textContent || '').trim();
             const after = a.nextSibling;
 
-            if (!archive && isArchiveLabel(label) && isArchiveHost(hostOf(a.href)) && !isArchiveHost(titleHost)) {
+            if (!archive && isArchiveLabel(label) && isArchiveHost(hostOf(a.href), wikipedia.archiveHosts) && !isArchiveHost(titleHost, wikipedia.archiveHosts)) {
                 archive = a;
 
                 // "Archived <date> at the Wayback Machine": fold date and service into the chip
@@ -154,7 +155,7 @@ function enhanceExtItem(li: HTMLElement): boolean {
                         next.parentNode?.removeChild(next);
                     }
                 }
-            } else if (!original && isArchiveHost(titleHost) && isOriginalLabel(label) && !isArchiveHost(hostOf(a.href))) {
+            } else if (!original && isArchiveHost(titleHost, wikipedia.archiveHosts) && isOriginalLabel(label) && !isArchiveHost(hostOf(a.href), wikipedia.archiveHosts)) {
                 original = a;
             }
         });
@@ -290,7 +291,7 @@ export function initBibliographies(root: Element, buildCard: RefCardFactory = no
             return;
         }
 
-        const kind = classifySection(normalizeSectionId(id));
+        const kind = classifySection(normalizeSectionId(id), wikipedia.bibliography);
 
         if (!isBackMatterId(id) || kind.skip) {
             return;
@@ -302,7 +303,7 @@ export function initBibliographies(root: Element, buildCard: RefCardFactory = no
             }
 
             (sib.matches('ul, ol') ? [sib] : Array.from(sib.querySelectorAll('ul, ol'))).forEach((list) => {
-                if (!seen.has(list) && !list.closest(BIB_SKIP_CLOSEST) && !list.matches('.references')) {
+                if (!seen.has(list) && !list.closest(wikipedia.bibliographySkipSelector) && !list.matches('.references')) {
                     seen.add(list);
                     lists.push({ list, strict: kind.strict, ext: kind.ext });
                 }

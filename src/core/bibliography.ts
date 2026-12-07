@@ -1,14 +1,7 @@
 // Classification rules for bibliography-style and external-link lists. No DOM.
+// Site-specific names and hosts come in as parameters (see siteProfile.ts).
+import type { BibliographySections } from './siteProfile';
 
-export const BIB_SKIP_RE = /^(see_also|related_(articles|pages))$/i;
-export const BIB_LIST_RE =
-    /^(bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|general_references|bibliography_and_sources)$/i;
-export const EXT_ID_RE = /^(external_links|external_resources|external_sources|web_links|weblinks)$/i;
-export const ARCHIVE_HOST_RE =
-    /(^|\.)(archive\.org|archive\.today|archive\.ph|archive\.is|archive\.md|webcitation\.org|perma\.cc|archive-it\.org)$/;
-
-export const BIB_SKIP_CLOSEST =
-    'table, .side-box, .sistersitebox, .navbox, .infobox, .sidebar, .reflist, ol.references, .hlist, figure, .mw-references-wrap';
 export const BIB_BATCH = 30;
 
 export interface SectionKind {
@@ -18,11 +11,11 @@ export interface SectionKind {
 }
 
 /** `normalizedId` is a back-matter section id already passed through normalizeSectionId. */
-export function classifySection(normalizedId: string): SectionKind {
+export function classifySection(normalizedId: string, names: BibliographySections): SectionKind {
     return {
-        skip: BIB_SKIP_RE.test(normalizedId),
-        strict: BIB_LIST_RE.test(normalizedId),
-        ext: EXT_ID_RE.test(normalizedId)
+        skip: names.skip.test(normalizedId),
+        strict: names.works.test(normalizedId),
+        ext: names.externalLinks.test(normalizedId)
     };
 }
 
@@ -41,8 +34,8 @@ export function hostOf(href: string): string {
     }
 }
 
-export function isArchiveHost(host: string): boolean {
-    return ARCHIVE_HOST_RE.test(host);
+export function isArchiveHost(host: string, archiveHosts: RegExp): boolean {
+    return archiveHosts.test(host);
 }
 
 /** Text between citation punctuation only? (a plain-list item holding just one citation) */

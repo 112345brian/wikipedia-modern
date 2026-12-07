@@ -26,4 +26,15 @@ describe('layer boundaries', () => {
             expect(code(f), f).not.toMatch(/from\s+['"](\.\.\/adapters|\.\.\/main)/);
         }
     });
+    it('core and app hold no site-specific literals (those live in adapters/wikipedia)', () => {
+        // Back-matter section names (core/backMatter.ts) are the known exception until they move into the profile.
+        const SITE = /wikimedia|wikipedia\.org|donate|jstor|arxiv|pubmed|archive\.(org|today)|webcitation/i;
+        const known = new Set(['src/core/backMatter.ts']);
+        for (const f of [...files('src/core'), ...files('src/app')]) {
+            if (known.has(f)) {
+                continue;
+            }
+            expect(code(f), f).not.toMatch(SITE);
+        }
+    });
 });
