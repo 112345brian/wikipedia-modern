@@ -1,6 +1,5 @@
 // The rail's model: sections, their measured extents, the laid-out ticks, and which
 // section is being read. DOM-free; the page is reached through the OutlinePort.
-import { backMatterStart } from '../core/backMatter';
 import {
     currentSectionIndex, currentSubIndex, formatPercent, layoutRail, readingPoint, scrollTop,
     sectionBounds, stepTarget, subBounds, tickProgress, type RailLayout, type RailNode, type RailSection
@@ -72,7 +71,7 @@ export abstract class RailModel {
             return;
         }
 
-        const metaFrom = backMatterStart(seeds.map((s) => s.id));
+        const metaFrom = this.port.backMatterStart(seeds.map((s) => s.id));
 
         this.metaFrom = metaFrom > 0 ? metaFrom : -1;
         this.sections = seeds.map((s: SectionSeed, i) => ({

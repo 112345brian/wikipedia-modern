@@ -30,7 +30,16 @@ export interface BibliographySections {
 /** Hosts rule list: [host pattern, chip label]. */
 export type IdentifierLinkRules = ReadonlyArray<readonly [RegExp, string]>;
 
+/** Section names that mark "after the article" (references, notes, external links, ...), matched against normalised ids. */
+export interface BackMatterNames {
+    /** From the first of these on, everything is back matter. */
+    strong: RegExp;
+    /** Back matter only when directly before a strong one (e.g. "works"). */
+    weak: RegExp;
+}
+
 export interface SiteProfile {
+    backMatter: BackMatterNames;
     banner: BannerSignature;
     bibliography: BibliographySections;
     /** Web-archive hosts, matched against a bare hostname. */

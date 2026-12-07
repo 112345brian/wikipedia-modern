@@ -1,5 +1,4 @@
 // Vector TOC placement and tracking, on top of the rail and the panel.
-import { backMatterStart } from '../core/backMatter';
 import { shouldUseRoomyToc } from '../core/outlinePanel';
 import { validTocWidth } from '../core/tocWidth';
 import { PinResize } from './outlinePin';
@@ -62,7 +61,7 @@ export class Controller extends PinResize {
     // Split Vector's own list: from the first back-matter entry on, mark the entries
     // and put a heading ahead of them. Safe to run again.
     markTocBackMatter(): void {
-        const from = backMatterStart(this.port.tocLevel1Ids());
+        const from = this.port.backMatterStart(this.port.tocLevel1Ids());
 
         if (from > 0) {
             this.port.markTocMeta(from);

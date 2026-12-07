@@ -2,6 +2,10 @@
 import type { SiteProfile } from '../../core/siteProfile';
 
 export const wikipedia: SiteProfile = {
+    backMatter: {
+        strong: /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|external_links|external_resources|external_sources|web_links|weblinks|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|explanatory_notes|general_references|reference_list|endnotes|notes_and_references|references_and_notes|footnotes_and_references|notes_and_sources|sources_and_notes|bibliography_and_sources|related_(articles|pages))$/i,
+        weak: /^(works|publications|discography|filmography|further_information|links|resources)$/i
+    },
     banner: {
         text: /donate now|maybe later|already donated|give \$[\d.,]+|contribute now/i,
         organisation: /wikimedia foundation|donate\.wikimedia\.org|\bwikipedia\b.*\b(donat|reader|attempts to reach)/i,

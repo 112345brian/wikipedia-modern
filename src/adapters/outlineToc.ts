@@ -1,6 +1,7 @@
 // Vector's own TOC: marking its back matter and keeping its active entry honest.
 // DOM only; what counts as "reached" is decided in core/outlinePanel.
 import { backMatterStart } from '../core/backMatter';
+import { wikipedia } from './wikipedia/profile';
 import { fragmentId, lastReachedId, strictFragmentId } from '../core/outlinePanel';
 import { ARTICLE_SELECTOR } from './platform';
 import { getHeadingId } from './outlineHeadings';
@@ -56,7 +57,10 @@ export function markTocMeta(from: number): void {
 }
 
 // Kept so a caller can see the decision without the DOM: ids → first back-matter index.
-export const backMatterIndexOfToc = (): number => backMatterStart(tocLevel1Ids());
+export const backMatterIndexOfToc = (): number => backMatterStart(tocLevel1Ids(), wikipedia.backMatter);
+
+/** The port's `backMatterStart`: Wikipedia's section names applied to a list of ids. */
+export const wikipediaBackMatterStart = (ids: readonly string[]): number => backMatterStart(ids, wikipedia.backMatter);
 
 /* ── active entry ─────────────────────────────────────────────────────────── */
 

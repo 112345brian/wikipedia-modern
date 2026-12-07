@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { wikipedia } from '../src/adapters/wikipedia/profile';
 import { bannerTextMatches, isCallToAction } from '../src/core/banner';
+import { backMatterStart } from '../src/core/backMatter';
 import { classifySection, isArchiveHost } from '../src/core/bibliography';
 import { refChips } from '../src/core/references';
 
@@ -39,5 +40,13 @@ describe('wikipedia profile', () => {
             { href: 'https://www.jstor.org/stable/1', label: 'JSTOR' },
             { href: 'https://web.archive.org/x', label: 'archive' }
         ]);
+    });
+    it('finds Wikipedia back matter', () => {
+        const names = wikipedia.backMatter;
+        expect(backMatterStart(['', 'History', 'See_also', 'References'], names)).toBe(2);
+        expect(backMatterStart(['History', 'Works', 'References'], names)).toBe(1);
+        expect(backMatterStart(['History', 'Resources', 'Legacy', 'References'], names)).toBe(3);
+        expect(backMatterStart(['History', 'Legacy'], names)).toBe(-1);
+        expect(backMatterStart(['A', 'External links'], names)).toBe(1);
     });
 });
