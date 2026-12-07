@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-    coinsFirst, joinAuthors, parseCoins, parsePlainRef, refAuthors, refCardModel, refChips, refCleanTitle, refHost,
-    refSurnames, refTranslation, refUrl, shortCiteLabel, shortCiteRange, shortCiteRuns, targetNoteId, unbracketCitation,
-    type PlainRefInput, type PlainRefLink, type PlainRefNode
+    coinsFirst, joinAuthors, parseCoins, refAuthors, refCardModel, refChips, refHost, refTranslation, refUrl
 } from '../src/core/references';
+import { parsePlainRef, refCleanTitle, refSurnames, type PlainRefInput, type PlainRefLink, type PlainRefNode } from '../src/core/plainRef';
+import { shortCiteLabel, shortCiteRange, shortCiteRuns, targetNoteId, unbracketCitation } from '../src/core/shortCite';
 
 const i = (pos: number, text: string, end = pos): PlainRefNode => ({ kind: 'i', pos, end, text });
 const a = (pos: number, text: string, href: string, italic: PlainRefNode | null = null): PlainRefLink =>
