@@ -3,6 +3,7 @@ import { wikipedia } from '../src/adapters/wikipedia/profile';
 import { bannerTextMatches, isCallToAction } from '../src/core/banner';
 import { backMatterStart } from '../src/core/backMatter';
 import { classifySection, isArchiveHost } from '../src/core/bibliography';
+import { isNoteMarker, noteLabel } from '../src/core/notes';
 import { refChips } from '../src/core/references';
 
 // The real Wikipedia data. Core's own tests use an invented site; these pin what we ship.
@@ -40,6 +41,20 @@ describe('wikipedia profile', () => {
             { href: 'https://www.jstor.org/stable/1', label: 'JSTOR' },
             { href: 'https://web.archive.org/x', label: 'archive' }
         ]);
+    });
+    it('tells explanatory notes from citations', () => {
+        const n = wikipedia.notes;
+        expect(isNoteMarker('[a]', 'lower-alpha', n)).toBe(true);
+        expect(isNoteMarker('[aa]', null, n)).toBe(true);
+        expect(isNoteMarker('[iv]', null, n)).toBe(true);
+        expect(isNoteMarker('[note 1]', null, n)).toBe(true);
+        expect(isNoteMarker('[nb 2]', 'nb', n)).toBe(true);
+        expect(isNoteMarker('[12]', null, n)).toBe(false);
+        expect(isNoteMarker('[web 1]', 'web', n)).toBe(false);
+        expect(noteLabel('[a]', n)).toBe('Note a');
+        expect(noteLabel('[n]', n)).toBe('Note n');
+        expect(noteLabel('[note 1]', n)).toBe('Note 1');
+        expect(noteLabel('[nb 2]', n)).toBe('Note 2');
     });
     it('finds Wikipedia back matter', () => {
         const names = wikipedia.backMatter;

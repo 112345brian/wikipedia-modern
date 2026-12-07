@@ -2,6 +2,12 @@
 import type { SiteProfile } from '../../src/core/siteProfile';
 
 export const acme: SiteProfile = {
+    notes: {
+        groupAttribute: 'data-set',
+        groups: /^(asides)$/i,
+        marker: /^(\*+|aside ?\d+)$/i,
+        prefix: /^aside ?/i
+    },
     backMatter: {
         strong: /^(endnotes|sources_list|more_links)$/i,
         weak: /^(extras|goodies)$/i

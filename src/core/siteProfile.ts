@@ -38,7 +38,20 @@ export interface BackMatterNames {
     weak: RegExp;
 }
 
+/** How explanatory notes are told apart from citations. */
+export interface NoteConventions {
+    /** Attribute on a marker's link (or its list) naming the footnote group. */
+    groupAttribute: string;
+    /** Group names that hold notes. */
+    groups: RegExp;
+    /** Marker text (brackets removed) of a note, when no group is named. */
+    marker: RegExp;
+    /** Group word at the start of a marker's text, left out of the card's label. */
+    prefix: RegExp;
+}
+
 export interface SiteProfile {
+    notes: NoteConventions;
     backMatter: BackMatterNames;
     banner: BannerSignature;
     bibliography: BibliographySections;

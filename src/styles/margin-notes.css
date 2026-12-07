@@ -1,0 +1,15 @@
+/* Marginalia card holding an explanatory note: prose, which may carry paragraphs and lists
+   of its own; they sit flush with the card's padding. */
+.wm-note-body > :first-child {
+    margin-top: 0;
+}
+.wm-note-body > :last-child {
+    margin-bottom: 0;
+}
+.wm-note-card .wm-note-body :is(p, ul, ol, dl, blockquote) {
+    margin-block: 0.4em;
+}
+/* the letter must match the marker: "Note a" is not "Note A" */
+.wm-note-card .wm-mg-n {
+    text-transform: none;
+}

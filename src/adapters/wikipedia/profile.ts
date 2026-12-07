@@ -2,6 +2,12 @@
 import type { SiteProfile } from '../../core/siteProfile';
 
 export const wikipedia: SiteProfile = {
+    notes: {
+        groupAttribute: 'data-mw-group',
+        groups: /^(lower-alpha|upper-alpha|lower-roman|upper-roman|lower-greek|notes?|nb|n)$/i,
+        marker: /^([a-z]{1,2}|[ivxl]+|[α-ω]|(note|nb|n) ?\d+)$/i,
+        prefix: /^(notes?|nb|n)(?![a-z]) ?/i
+    },
     backMatter: {
         strong: /^(see_also|notes?|footnotes?|references?|citations?|bibliography|selected_bibliography|further_reading|additional_reading|suggested_reading|external_links|external_resources|external_sources|web_links|weblinks|sources|works_cited|cited_works|cited_sources|sources_cited|literature_cited|explanatory_notes|general_references|reference_list|endnotes|notes_and_references|references_and_notes|footnotes_and_references|notes_and_sources|sources_and_notes|bibliography_and_sources|related_(articles|pages))$/i,
         weak: /^(works|publications|discography|filmography|further_information|links|resources)$/i
