@@ -1,6 +1,5 @@
 // Marginalia mode toggle (tab-row button beside the watch star).
 import { hooks, isMarginalia } from './marginDom';
-import { unshift } from './marginFigures';
 import { storageGet, storageSet } from './platform';
 
 const STORAGE_MARGINALIA = 'wm-marginalia';
@@ -15,11 +14,7 @@ function setMarginalia(on: boolean): void {
         button.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
 
-    if (!on) {
-        hooks.stickyHide();
-        // put every figure back where the article left it
-        document.querySelectorAll<HTMLElement>('.wm-margin-shifted').forEach(unshift);
-    }
+    hooks.marginaliaChanged();
 }
 
 export function initMarginaliaToggle(): void {
@@ -37,7 +32,7 @@ export function initMarginaliaToggle(): void {
     button.id = 'wm-marginalia-toggle';
     button.type = 'button';
     button.textContent = 'Marginalia';
-    button.title = 'Show each citation you point at in the right margin, moving pictures out of its way';
+    button.title = 'Show every source and note in the right margin, beside its line';
     item.appendChild(button);
     list.insertBefore(item, watch ? watch.nextSibling : null);
     button.addEventListener('click', () => setMarginalia(!isMarginalia()));

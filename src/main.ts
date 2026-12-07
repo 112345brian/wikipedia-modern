@@ -6,7 +6,7 @@ import { initBibliographies } from './adapters/bibliography';
 import { initHeadingCopyLinks } from './adapters/headingLinks';
 import { initInlineTags } from './adapters/inlineTags';
 import { initKeyboardShortcuts } from './adapters/keyboard';
-import { fitMarginFigures, initMarginaliaCards, initMarginaliaToggle, initMarginFigures, initMarginHoverCards } from './adapters/margin';
+import { fitMarginFigures, initMarginaliaToggle, initMarginFigures, initMarginHoverCards, initSidenotes } from './adapters/margin';
 import { createOutlinePort } from './adapters/outlineDom';
 import { getArticleRoot, onReady } from './adapters/platform';
 import { initReadingTime } from './adapters/readingTime';
@@ -55,9 +55,14 @@ function init(): void {
     initBibliographies(root, (li) => buildRefCard(li, li));
     initQuietCitations(root);
     initMarginHoverCards(root);
-    initMarginaliaCards(root);
     initMarginFigures();
-    outlineApi.onPinChange(fitMarginFigures);
+
+    const placeSidenotes = initSidenotes(root);
+
+    outlineApi.onPinChange(() => {
+        fitMarginFigures();
+        placeSidenotes();
+    });
     initInlineTags(root);
     initOutline(root, createOutlinePort());
     initArticleEnd(root, minutes, outline);

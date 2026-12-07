@@ -52,6 +52,8 @@ export interface NoteConventions {
 
 export interface SiteProfile {
     notes: NoteConventions;
+    /** Parts of a reference's text left out of its margin copy (back-links, hidden messages). */
+    sourceCopySkipSelector: string;
     backMatter: BackMatterNames;
     banner: BannerSignature;
     bibliography: BibliographySections;

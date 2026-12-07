@@ -2,8 +2,7 @@
 // through the ports below, implemented by src/adapters/margin*.ts.
 import {
     anchorOutOfPlace, cardAction, cardDoesNotFit, cardWidth, figureCovered, hoverCardTop, leaderPath,
-    marginLeft, planRoom, RESTORE_DELAY_MS, shouldRestoreFigures, stickyCardTop, stickyCardWidth,
-    stickyShouldHide, type CardAction, type Leader, type Rect
+    marginLeft, RESTORE_DELAY_MS, type CardAction, type Leader, type Rect
 } from '../core/margin';
 
 export interface PageMetrics {
@@ -19,18 +18,16 @@ export interface PageMetrics {
     figureRem(): number;
 }
 
-/** A figure in the margin that cards must not cover. `shift` is the px it is moved down now. */
+/** A figure in the margin that cards must not cover. */
 export interface FigureView {
     rect(): Rect;
-    shift(): number;
 }
 
 export interface FigurePort {
     /** Margin figures from `left` rightwards (outermost only, not inside a card). */
     figures(left: number): FigureView[];
-    setShift(figure: FigureView, px: number): void;
     setCovered(figure: FigureView, covered: boolean): void;
-    /** Put every covered/shifted figure back where the article left it. */
+    /** Put every covered figure back to how the article left it. */
     clearAll(): void;
 }
 
@@ -65,19 +62,9 @@ export interface CardView {
     leave(): void;
 }
 
-export interface StickyCardView {
-    /** Current rect of the marked citation, or null if it left the document. */
-    markerRect(): Rect | null;
-    setWidth(px: number): void;
-    height(): number;
-    show(): void;
-    moveTo(left: number, top: number): void;
-}
-
 export class MarginCards {
     private restoreTimer = 0;
     private cardLive: () => boolean = () => false;
-    private stickyUp = false;
 
     constructor(
         private readonly page: PageMetrics,
@@ -91,36 +78,8 @@ export class MarginCards {
         this.cardLive = fn;
     }
 
-    setStickyUp(up: boolean): void {
-        this.stickyUp = up;
-    }
-
-    // Marginalia mode: figures the card would cover move down; otherwise they fade back.
-    makeRoom(cardTop: number, cardH: number, left: number, width: number): void {
-        this.timers.clear(this.restoreTimer);
-        const list = this.figs.figures(left);
-        const shifts = planRoom(
-            list.map((f) => {
-                const r = f.rect();
-
-                return { top: r.top - f.shift(), height: r.height, left: r.left, right: r.right };
-            }),
-            cardTop, cardH, left, width, this.page.rem()
-        );
-
-        shifts.forEach((shift, i) => {
-            if (shift !== null && list[i]) {
-                this.figs.setShift(list[i], shift);
-            }
-        });
-    }
-
     dimFigures(cardTop: number, cardH: number, left: number, width: number): void {
         this.timers.clear(this.restoreTimer);
-
-        if (this.isMarginalia()) {
-            return this.makeRoom(cardTop, cardH, left, width);
-        }
 
         this.figs.figures(left).forEach((f) => {
             this.figs.setCovered(f, figureCovered(f.rect(), cardTop, cardH, left, width));
@@ -131,7 +90,7 @@ export class MarginCards {
         this.timers.clear(this.restoreTimer);
         // a beat, so moving straight from one link to the next doesn't blink
         this.restoreTimer = this.timers.set(() => {
-            if (shouldRestoreFigures(this.cardLive(), this.stickyUp)) {
+            if (!this.cardLive()) {
                 this.figs.clearAll();
             }
         }, RESTORE_DELAY_MS);
@@ -186,7 +145,7 @@ export class MarginCards {
 
     /** What to do when a card appeared or changed. */
     handle(card: CardView, dismissed: boolean, fading: boolean): CardAction {
-        const action = cardAction(this.isMarginalia(), card.citation, this.page.innerWidth(), dismissed, fading);
+        const action = cardAction(this.isMarginalia(), this.page.innerWidth(), dismissed, fading);
 
         if (action === 'place') {
             this.placeCard(card);
@@ -197,37 +156,4 @@ export class MarginCards {
         return action;
     }
 
-    /**
-     * Place the sticky source card level with its marker. Returns false when it should be hidden
-     * (marker gone, out of sight, window too narrow, or the marker lies in the text column's gutter).
-     */
-    placeSticky(card: StickyCardView): boolean {
-        const page = this.page;
-        const rootRight = page.rootRight();
-        const rect = card.markerRect();
-
-        if (rootRight === null || !rect) {
-            return false;
-        }
-
-        const rem = page.rem();
-        const left = marginLeft(rootRight, rem);
-
-        if (stickyShouldHide(rect, left, page.innerHeight(), page.innerWidth(), true)) {
-            return false;
-        }
-
-        const width = stickyCardWidth(page.figureRem(), rem, page.viewportWidth(), left);
-
-        card.show();
-        card.setWidth(width);
-
-        const h = card.height();
-        const top = stickyCardTop(rect.top, h, page.innerHeight());
-
-        card.moveTo(left, top);
-        this.makeRoom(top, h, left, width);
-
-        return true;
-    }
 }

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     cardAction, cardDoesNotFit, cardWidth, figureCovered, figureFloorRem, hoverCardTop, inMargin, leaderPath,
-    lineGap, marginFigureRem, marginLeft, pickAnchorRect, planRoom, shouldRestoreFigures, stickyCardTop,
-    stickyCardWidth, stickyShouldHide, anchorOutOfPlace, type Rect
+    lineGap, marginFigureRem, marginLeft, pickAnchorRect, anchorOutOfPlace, type Rect
 } from '../src/core/margin';
 
 const rect = (left: number, top: number, w: number, h: number): Rect => ({
@@ -63,21 +62,12 @@ describe('card placement', () => {
         expect(hoverCardTop(10, 100, 800)).toBe(8);
         expect(hoverCardTop(790, 100, 800)).toBe(692);
         expect(hoverCardTop(300, 2000, 800)).toBe(8);
-        expect(stickyCardTop(300, 100, 800)).toBe(294);
     });
     it('detects an anchor out of place', () => {
         expect(anchorOutOfPlace(rect(100, 10, 50, 10), 624, 800)).toBe(false);
         expect(anchorOutOfPlace(rect(600, 10, 25, 10), 624, 800)).toBe(true);
         expect(anchorOutOfPlace(rect(100, -30, 50, 10), 624, 800)).toBe(true);
         expect(anchorOutOfPlace(rect(100, 801, 50, 10), 624, 800)).toBe(true);
-    });
-    it('sticky card geometry and hide rule', () => {
-        expect(stickyCardWidth(0, 16, 1300, 624)).toBe(272);
-        expect(stickyCardWidth(26, 16, 900, 624)).toBe(264);
-        const r = rect(100, 10, 10, 10);
-        expect(stickyShouldHide(r, 624, 800, 1300, true)).toBe(false);
-        expect(stickyShouldHide(r, 624, 800, 1300, false)).toBe(true);
-        expect(stickyShouldHide(r, 624, 800, 1000, true)).toBe(true);
     });
 });
 
@@ -99,29 +89,6 @@ describe('leader path', () => {
     });
 });
 
-describe('planRoom', () => {
-    const fig = (top: number, height: number, left = 700, right = 900) => ({ top, height, left, right });
-    it('moves a covered figure below the card plus gap', () => {
-        // card 100..200, gap 16 -> cardEnd 216; figure top 150 -> shift 66
-        expect(planRoom([fig(150, 100)], 100, 100, 650, 300, 16)).toEqual([66]);
-    });
-    it('leaves a clear figure, and pushes followers down in order', () => {
-        const r = planRoom([fig(300, 50), fig(150, 100), fig(260, 30)], 100, 100, 650, 300, 16);
-        // sorted: 150(h100) -> shift 66, floor 150+66+100+16=332; 260(h30) -> 72; floor 260+72+30+16=378; 300 -> 78
-        expect(r).toEqual([78, 66, 72]);
-    });
-    it('does not touch figures outside the column (null)', () => {
-        expect(planRoom([fig(150, 100, 100, 200)], 100, 100, 650, 300, 16)).toEqual([null]);
-    });
-    it('gives 0 to a figure well clear, and handles no figures', () => {
-        expect(planRoom([fig(500, 50)], 100, 100, 650, 300, 16)).toEqual([0]);
-        expect(planRoom([], 100, 100, 650, 300, 16)).toEqual([]);
-    });
-    it('rounds the shift', () => {
-        expect(planRoom([fig(150.4, 10)], 100, 100, 650, 300, 16)).toEqual([66]);
-    });
-});
-
 describe('figures and card decisions', () => {
     it('covered only when overlapping on both axes', () => {
         expect(figureCovered(rect(700, 150, 100, 50), 100, 100, 650, 300)).toBe(true);
@@ -134,15 +101,10 @@ describe('figures and card decisions', () => {
         expect(inMargin(rect(700, 0, 0, 10), 650)).toBe(false);
     });
     it('card action', () => {
-        expect(cardAction(true, true, 1300, false, false)).toBe('ignore');
-        expect(cardAction(true, false, 1300, false, false)).toBe('place');
-        expect(cardAction(true, true, 1000, false, false)).toBe('place');
-        expect(cardAction(false, true, 1300, true, false)).toBe('restore');
-        expect(cardAction(false, true, 1300, false, true)).toBe('restore');
-    });
-    it('restore only when nothing is up', () => {
-        expect(shouldRestoreFigures(false, false)).toBe(true);
-        expect(shouldRestoreFigures(true, false)).toBe(false);
-        expect(shouldRestoreFigures(false, true)).toBe(false);
+        expect(cardAction(true, 1300, false, false)).toBe('ignore');
+        expect(cardAction(true, 1000, false, false)).toBe('place');
+        expect(cardAction(false, 1300, true, false)).toBe('restore');
+        expect(cardAction(false, 1300, false, true)).toBe('restore');
+        expect(cardAction(false, 1300, false, false)).toBe('place');
     });
 });

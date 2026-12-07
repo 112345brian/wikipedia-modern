@@ -8,6 +8,7 @@ export const acme: SiteProfile = {
         marker: /^(\*+|aside ?\d+)$/i,
         prefix: /^aside ?/i
     },
+    sourceCopySkipSelector: '.back',
     backMatter: {
         strong: /^(endnotes|sources_list|more_links)$/i,
         weak: /^(extras|goodies)$/i

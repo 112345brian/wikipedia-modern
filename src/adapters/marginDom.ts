@@ -32,9 +32,9 @@ export function setStyle(el: HTMLElement, prop: string, value: string): void {
 export function toRect(r: DOMRect): Rect {
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
 }
-// What the pointer or keyboard focus last rested on in the article, and the sticky card's hide hook
+// What the pointer or keyboard focus last rested on in the article, and the mode-change hook
 export const pointer: { link: Element | null; point: { x: number; y: number } | null } = { link: null, point: null };
-export const hooks: { stickyHide: () => void } = { stickyHide: () => {} };
+export const hooks: { marginaliaChanged: () => void } = { marginaliaChanged: () => {} };
 
 export const page: PageMetrics = {
     rem: getRem,

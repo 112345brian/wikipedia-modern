@@ -1,22 +1,12 @@
-// Margin figures: moving them aside or dimming them for a card, and sizing the column.
+// Margin figures: dimming them under a hover card, and sizing the column.
 import { type FigurePort, type FigureView } from '../app/margin';
 import { inMargin, marginFigureRem, type Rect } from '../core/margin';
 import { getRem } from './platform';
 import { CARD_SELECTOR, MARGIN_OBSTACLES, page, setStyle, toRect } from './marginDom';
 
-// A figure's applied shift, kept apart from the page so it survives re-measuring
-const shifts = new WeakMap<Element, number>();
-
 class ElFigure implements FigureView {
     constructor(readonly el: HTMLElement) {}
     rect(): Rect { return toRect(this.el.getBoundingClientRect()); }
-    shift(): number { return shifts.get(this.el) || 0; }
-}
-
-export function unshift(el: HTMLElement): void {
-    shifts.set(el, 0);
-    el.style.setProperty('--wm-shift', '0px');
-    el.classList.remove('wm-margin-shifted');
 }
 
 export const figurePort: FigurePort = {
@@ -29,16 +19,6 @@ export const figurePort: FigurePort = {
             .filter((el) => inMargin(toRect(el.getBoundingClientRect()), left))
             .map((el) => new ElFigure(el));
     },
-    setShift(figure, px) {
-        const el = (figure as ElFigure).el;
-
-        shifts.set(el, px);
-        setStyle(el, '--wm-shift', px + 'px');
-
-        if (px) {
-            el.classList.add('wm-margin-shifted');
-        }
-    },
     setCovered(figure, covered) {
         const el = (figure as ElFigure).el;
 
@@ -48,7 +28,6 @@ export const figurePort: FigurePort = {
     },
     clearAll() {
         document.querySelectorAll<HTMLElement>('.wm-margin-covered').forEach((el) => el.classList.remove('wm-margin-covered'));
-        document.querySelectorAll<HTMLElement>('.wm-margin-shifted').forEach(unshift);
     }
 };
 

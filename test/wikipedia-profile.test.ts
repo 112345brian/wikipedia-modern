@@ -55,6 +55,7 @@ describe('wikipedia profile', () => {
         expect(noteLabel('[n]', n)).toBe('Note n');
         expect(noteLabel('[note 1]', n)).toBe('Note 1');
         expect(noteLabel('[nb 2]', n)).toBe('Note 2');
+        expect(wikipedia.sourceCopySkipSelector).toContain('.cs1-maint');
     });
     it('finds Wikipedia back matter', () => {
         const names = wikipedia.backMatter;

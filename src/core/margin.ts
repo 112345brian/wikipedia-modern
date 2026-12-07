@@ -100,25 +100,6 @@ export function hoverCardTop(gapY: number, height: number, innerHeight: number):
     return Math.min(Math.max(gapY - 22, 8), Math.max(8, innerHeight - 8 - height));
 }
 
-/** The sticky source card stays level with the citation's marker. */
-export function stickyCardTop(markerTop: number, height: number, innerHeight: number): number {
-    return Math.min(Math.max(markerTop - 6, 8), Math.max(8, innerHeight - 8 - height));
-}
-
-export function stickyCardWidth(figRem: number, rem: number, viewportWidth: number, left: number): number {
-    return Math.min((figRem || 17) * rem, viewportWidth - left - 12);
-}
-
-export function stickyShouldHide(
-    rect: Rect,
-    left: number,
-    innerHeight: number,
-    innerWidth: number,
-    attached: boolean
-): boolean {
-    return !attached || rect.bottom < 0 || rect.top > innerHeight || innerWidth < MARGIN_CARD_MIN_WIDTH || rect.right > left - 2;
-}
-
 export interface LeaderInput {
     left: number;
     top: number;
@@ -157,56 +138,7 @@ export function leaderPath(i: LeaderInput): Leader {
     return { d, dotX, dotY };
 }
 
-export interface Figure {
-    /** Resting top (less any shift now applied), so the result doesn't depend on mid-transition position. */
-    top: number;
-    height: number;
-    left: number;
-    right: number;
-}
-
-/**
- * Marginalia mode: figures the card would cover move down, in order, until none touches it or
- * another. Returns one shift (px, rounded) per input figure, or null for a figure the card's
- * column doesn't reach (left untouched).
- */
-export function planRoom(
-    figures: Figure[],
-    cardTop: number,
-    cardHeight: number,
-    left: number,
-    width: number,
-    gap: number
-): (number | null)[] {
-    const cardEnd = cardTop + cardHeight + gap;
-    const result: (number | null)[] = figures.map(() => null);
-    const order = figures
-        .map((f, i) => ({ f, i }))
-        .filter(({ f }) => f.right > left && f.left < left + width)
-        .sort((a, b) => a.f.top - b.f.top);
-    let floor = -Infinity;
-
-    for (const { f, i } of order) {
-        const hits = f.top < cardEnd && f.top + f.height > cardTop - gap;
-        let shift = 0;
-
-        if (hits) {
-            shift = cardEnd - f.top;
-        } else if (f.top < floor) {
-            shift = floor - f.top;
-        }
-
-        if (shift > 0) {
-            floor = f.top + shift + f.height + gap;
-        }
-
-        result[i] = Math.round(shift);
-    }
-
-    return result;
-}
-
-/** Non-marginalia: a figure the card lies over fades back. */
+/** A figure the card lies over fades back. */
 export function figureCovered(r: Rect, cardTop: number, cardHeight: number, left: number, width: number): boolean {
     return r.right > left && r.left < left + width && r.bottom > cardTop && r.top < cardTop + cardHeight;
 }
@@ -216,29 +148,14 @@ export function inMargin(r: Rect, left: number): boolean {
     return r.width > 0 && r.height > 0 && r.left > left - 24;
 }
 
-/** A citation card is left to the sticky source card in marginalia mode. */
-export function sidelinedBySticky(marginalia: boolean, citation: boolean, innerWidth: number): boolean {
-    return marginalia && citation && innerWidth >= MARGIN_CARD_MIN_WIDTH;
-}
-
 /** What a card's class/style change should do. */
 export type CardAction = 'ignore' | 'place' | 'restore';
 
-export function cardAction(
-    marginalia: boolean,
-    citation: boolean,
-    innerWidth: number,
-    dismissed: boolean,
-    fading: boolean
-): CardAction {
-    if (sidelinedBySticky(marginalia, citation, innerWidth)) {
+/** In marginalia mode the margin belongs to the sidenotes: no hover card is moved into it. */
+export function cardAction(marginalia: boolean, innerWidth: number, dismissed: boolean, fading: boolean): CardAction {
+    if (marginalia && innerWidth >= MARGIN_CARD_MIN_WIDTH) {
         return 'ignore';
     }
 
     return !dismissed && !fading ? 'place' : 'restore';
-}
-
-/** After the beat, figures go back only when no card is live and no sticky card is up. */
-export function shouldRestoreFigures(cardLive: boolean, stickyUp: boolean): boolean {
-    return !cardLive && !stickyUp;
 }
