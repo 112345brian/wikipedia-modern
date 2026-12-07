@@ -52,7 +52,7 @@ function init(): void {
     initMarginaliaToggle();
     initHeadingCopyLinks(root);
     initReferences(root); // references + hashchange/target page
-    initBibliographies(root, buildRefCard);
+    initBibliographies(root, (li) => buildRefCard(li, li));
     initQuietCitations(root);
     initMarginHoverCards(root);
     initMarginaliaCards(root);
