@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; font: 13px system-ui, sans-serif; }
+body { margin: 0; padding: 8px; }
+header { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+button { padding: 5px 8px; }
+#summary, #message { opacity: .75; margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 10px 1fr; gap: 6px; padding: 5px 2px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); cursor: pointer; }
+.dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; background: #999; }
+.dot.ok { background: #2a2; } .dot.dead, .dot.unreachable { background: #d33; }
+.dot.error { background: #c80; } .dot.blocked { background: #888; } .dot.pending { background: transparent; border: 1px solid #999; }
+.text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { opacity: .7; font-size: 11px; overflow-wrap: anywhere; }
+.sub a { margin-right: 8px; }

@@ -1,0 +1,5 @@
+a[data-wm-link="dead"] { text-decoration: line-through; text-decoration-color: #d33; }
+a[data-wm-link="unreachable"] { text-decoration: underline wavy #d33; }
+a[data-wm-link="error"] { text-decoration: underline wavy #c80; }
+a[data-wm-link="blocked"] { text-decoration: underline dotted #888; }
+a[data-wm-flash] { outline: 2px solid #36c; outline-offset: 2px; border-radius: 2px; }

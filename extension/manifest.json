@@ -1,0 +1,60 @@
+{
+  "manifest_version": 2,
+  "name": "Wikipedia Modern (spike)",
+  "version": "0.0.2",
+  "description": "Runs wikipedia-modern.css/.js from the extension, plus a sidebar that checks citation links for rot.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "wikipedia-modern-css@local.invalid",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": [
+    "<all_urls>",
+    "storage"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.wikipedia.org/*"
+      ],
+      "css": [
+        "wikipedia-modern.css"
+      ],
+      "js": [
+        "marker.js",
+        "wikipedia-modern.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.wikipedia.org/*"
+      ],
+      "css": [
+        "linkhealth.css"
+      ],
+      "js": [
+        "linkhealth.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "sidebar_action": {
+    "default_title": "Citation health",
+    "default_panel": "sidebar.html"
+  },
+  "commands": {
+    "_execute_sidebar_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
+      "description": "Toggle the citation health sidebar"
+    }
+  }
+}
