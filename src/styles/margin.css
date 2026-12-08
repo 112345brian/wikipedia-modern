@@ -16,8 +16,39 @@
     }
 }
 
-/* The marginalia switch, in the page tabs beside the watch star */
-#wm-marginalia-toggle {
+/* The marginalia switch in the sticky header's icon row */
+.wm-marginalia-icon {
+    background-color: currentColor;
+    -webkit-mask: var(--wm-marginalia-glyph) center / 20px 20px no-repeat;
+    mask: var(--wm-marginalia-glyph) center / 20px 20px no-repeat;
+    --wm-marginalia-glyph: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><path d='M2 3h9v1.6H2zm0 4h9v1.6H2zm0 4h9v1.6H2zm0 4h9v1.6H2zM13 3h5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2.5L13 13.5V11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 1.6v5.8h.4V12l1.6-1.6H18V4.6z'/></svg>");
+    display: inline-block;
+    height: 20px;
+    min-width: 20px;
+    width: 20px;
+}
+.vector-sticky-header-icons .wm-marginalia-header-button {
+    color: var(--color-subtle, #54595d);
+}
+.vector-sticky-header-icons .wm-marginalia-header-button:hover {
+    color: var(--color-base, #202122);
+}
+html.skin-theme-clientpref-night .vector-sticky-header-icons .wm-marginalia-header-button {
+    color: #c8ccd1;
+}
+html.skin-theme-clientpref-night .vector-sticky-header-icons .wm-marginalia-header-button:hover {
+    color: #fff;
+}
+/* on: progressive blue, like an active tool */
+.vector-sticky-header-icons .wm-marginalia-header-button[aria-pressed="true"] {
+    color: var(--color-progressive, #36c);
+}
+html.skin-theme-clientpref-night .vector-sticky-header-icons .wm-marginalia-header-button[aria-pressed="true"] {
+    color: #6d9bff;
+}
+
+/* The fallback switch, in the page tabs beside the watch star */
+.wm-marginalia-tab-button {
     background: none;
     border: 0;
     border-radius: 0;
@@ -30,15 +61,15 @@
     padding: 12px 0.75rem;
     white-space: nowrap;
 }
-#wm-marginalia-toggle:hover {
+.wm-marginalia-tab-button:hover {
     color: var(--color-progressive--hover, #447ff5);
 }
-#wm-marginalia-toggle:focus-visible {
+.wm-marginalia-tab-button:focus-visible {
     outline: 2px solid var(--color-progressive, #36c);
     outline-offset: -2px;
 }
 /* on: the look of the selected tab (plain text, bar underneath) */
-#wm-marginalia-toggle[aria-pressed="true"] {
+.wm-marginalia-tab-button[aria-pressed="true"] {
     box-shadow: inset 0 -2px 0 currentColor;
     color: var(--color-base, #202122);
 }
@@ -47,8 +78,9 @@
     vertical-align: top;
 }
 @media (max-width: 1279px) {
-    .wm-marginalia-item {
-        display: none;
+    .wm-marginalia-item,
+    .wm-marginalia-header-button {
+        display: none !important;
     }
 }
 
