@@ -9,6 +9,10 @@ function isCitationCard(card: Element): boolean {
     return card.classList.contains('rt-tooltip');
 }
 
+function isReferencePreview(card: Element): boolean {
+    return isCitationCard(card) || card.classList.contains('mwe-popups-type-reference');
+}
+
 // The element a card belongs to: the citation or the link the pointer/focus last rested on
 function cardAnchor(card: HTMLElement): Element | null {
     if (isCitationCard(card)) {
@@ -180,8 +184,7 @@ export function initMarginHoverCards(root: Element): void {
     const observers = new WeakMap<HTMLElement, { obs: MutationObserver; size: ResizeObserver | null }>();
 
     function handle(card: HTMLElement): void {
-        const citation = isCitationCard(card) || card.classList.contains('mwe-popups-type-reference');
-        const marker = isMarginalia() && citation && cardAnchor(card)?.closest('sup.reference');
+        const marker = isMarginalia() && isReferencePreview(card) && cardAnchor(card)?.closest('sup.reference');
         const notes = marker ? sidenotes.get(marker) : undefined;
         const alreadyVisible = !!notes?.length && notes.every((note) => {
             const rect = note.getBoundingClientRect();
@@ -335,8 +338,10 @@ export function initMarginHoverCards(root: Element): void {
         }
 
         watched.slice().forEach((card) => {
-            if (!isFading(card) && !card.classList.contains('wm-card-dismissed') &&
-                    card.classList.contains('wm-card-margin')) {
+            const dismissible = card.classList.contains('wm-card-margin') ||
+                (isMarginalia() && isReferencePreview(card) && card.getClientRects().length > 0);
+
+            if (dismissible && !isFading(card) && !card.classList.contains('wm-card-dismissed')) {
                 card.classList.add('wm-card-dismissed');
                 leave(card);
             }

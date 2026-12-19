@@ -3,7 +3,8 @@
 // only, since labels and URLs come from the page.
 const $ = (id) => document.getElementById(id);
 const ORDER = { dead: 0, unreachable: 1, error: 2, blocked: 3, pending: 4, ok: 5 };
-let tabId = null;
+let activeTab = null;
+let revision = 0;
 
 function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -16,12 +17,14 @@ function render(state, tab) {
     const isWiki = tab && /^https?:\/\/[^/]*\.wikipedia\.org\//.test(tab.url || '');
     $('check').disabled = !isWiki || !!(state && state.running);
     $('message').textContent = !isWiki ? 'Open a Wikipedia article.' : state && state.error ? state.error : !state ? 'Not checked yet. Checking contacts each cited site from your browser and archive.org for dead ones.' : '';
-    const focused = document.activeElement?.dataset.citationId;
+    const active = document.activeElement;
+    const focused = active?.dataset.citationId;
+    const archiveFocused = active?.classList.contains('archive');
     const list = $('list');
     const rows = document.createDocumentFragment();
     let returnFocus = null;
     $('summary').textContent = '';
-    if (!state || !state.items) {
+    if (!isWiki || !state || !state.items) {
         list.replaceChildren();
         if (focused != null && !$('check').disabled) $('check').focus();
         return;
@@ -43,33 +46,58 @@ function render(state, tab) {
         body.append(el('span', 'text', item.text));
         body.append(el('span', 'sub', item.url + (item.code ? `  (${item.code})` : '')));
         reveal.append(body);
-        reveal.addEventListener('click', () => browser.runtime.sendMessage({ type: 'wm-reveal', tabId, id: item.id }));
+        reveal.addEventListener('click', () => browser.runtime.sendMessage({ type: 'wm-reveal', tabId: tab.id, id: item.id }));
         li.append(reveal);
-        if (item.archive) {
-            const a = el('a', 'archive', 'Archived copy');
-            a.href = item.archive;
-            li.append(a);
+        const archive = item.archive ? el('a', 'archive', 'Archived copy') : null;
+        if (archive) {
+            archive.href = item.archive;
+            archive.dataset.citationId = reveal.dataset.citationId;
+            li.append(archive);
         }
         rows.append(li);
-        if (reveal.dataset.citationId === focused) returnFocus = reveal;
+        if (reveal.dataset.citationId === focused) {
+            returnFocus = archiveFocused && archive ? archive : reveal;
+        }
     }
     list.replaceChildren(rows);
-    returnFocus?.focus({ preventScroll: true });
+    if (returnFocus) {
+        returnFocus.focus({ preventScroll: true });
+        returnFocus.scrollIntoView({ block: 'nearest' });
+    }
 }
 
 async function refresh() {
+    const started = ++revision;
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-    tabId = tab ? tab.id : null;
-    const state = tabId == null ? null : await browser.runtime.sendMessage({ type: 'wm-get-state', tabId });
-    render(state, tab);
+    if (started !== revision) return;
+
+    activeTab = tab || null;
+    const state = tab ? await browser.runtime.sendMessage({ type: 'wm-get-state', tabId: tab.id }) : null;
+    if (started === revision) render(state, activeTab);
 }
 
 $('check').addEventListener('click', () => {
-    if (tabId != null) browser.runtime.sendMessage({ type: 'wm-check', tabId });
+    if (activeTab) browser.runtime.sendMessage({ type: 'wm-check', tabId: activeTab.id });
 });
 browser.runtime.onMessage.addListener((msg) => {
-    if (msg && msg.type === 'wm-state' && msg.tabId === tabId) browser.tabs.get(tabId).then((t) => render(msg.state, t));
+    if (activeTab && msg?.type === 'wm-state' && msg.tabId === activeTab.id) {
+        revision++;
+        render(msg.state, activeTab);
+    }
 });
-browser.tabs.onActivated.addListener(refresh);
-browser.tabs.onUpdated.addListener((id, info) => { if (id === tabId && info.status) refresh(); });
-refresh();
+browser.tabs.onActivated.addListener(() => {
+    activeTab = null;
+    render(null, null);
+    void refresh();
+});
+browser.tabs.onUpdated.addListener((id, info, tab) => {
+    if (id === activeTab?.id && info.status) {
+        // Drop stale rows as soon as this tab starts loading another document.
+        if (info.status === 'loading') {
+            activeTab = tab;
+            render(null, tab);
+        }
+        void refresh();
+    }
+});
+void refresh();

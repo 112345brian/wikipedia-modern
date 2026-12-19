@@ -111,22 +111,26 @@ export function createResizeDom(updatePinButton: (pinned: boolean) => void) {
                 return;
             }
 
+            const actions = document.createElement('div');
             const button = document.createElement('button');
 
+            actions.className = 'wm-toc-actions';
             button.id = 'wm-toc-pin';
             button.type = 'button';
             button.addEventListener('click', () => handlers.pinClicked());
-            header.appendChild(button);
+            actions.appendChild(button);
+            header.appendChild(actions);
             updatePinButton(false);
 
             const close = document.createElement('button');
 
             close.type = 'button';
             close.id = 'wm-toc-close';
-            close.textContent = 'Close';
+            close.textContent = '×';
+            close.title = 'Close contents';
             close.setAttribute('aria-label', 'Close contents');
             close.addEventListener('click', () => handlers.closeBackdrop());
-            header.appendChild(close);
+            actions.appendChild(close);
         },
     } satisfies Partial<OutlinePort>;
 }

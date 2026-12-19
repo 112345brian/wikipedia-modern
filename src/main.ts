@@ -1,6 +1,5 @@
 // Composition root: the only file that knows every feature and wires them together.
 // Order matches the legacy script's init().
-import { initAppearanceMenu } from './adapters/appearance';
 import { initArticleEnd } from './adapters/articleEnd';
 import { initBannerKiller, sweepBannerTop } from './adapters/banner';
 import { initBibliographies } from './adapters/bibliography';
@@ -11,6 +10,7 @@ import { fitMarginFigures, initMarginaliaToggle, initMarginFigures, initMarginHo
 import { createOutlinePort } from './adapters/outlineDom';
 import { getArticleRoot, onReady } from './adapters/platform';
 import { initReadingTime } from './adapters/readingTime';
+import { initVectorSideMenus } from './adapters/vectorSideMenus';
 import { buildRefCard, initQuietCitations, initReferences } from './adapters/references';
 import type { OutlineControls } from './app/outlineControls';
 import { initOutline, initVectorToc, outlineApi } from './app/outline';
@@ -50,7 +50,7 @@ function init(): void {
 
     const minutes = initReadingTime(root);
 
-    initAppearanceMenu();
+    initVectorSideMenus();
     initMarginaliaToggle();
     initHeadingCopyLinks(root);
     initReferences(root); // references + hashchange/target page

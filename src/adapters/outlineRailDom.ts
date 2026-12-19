@@ -59,6 +59,33 @@ export function createRailDom() {
 
     const absTop = (el: Element): number => el.getBoundingClientRect().top + window.scrollY;
 
+    let focusedHeading: HTMLElement | null = null;
+
+    function focusDestination(heading: HTMLElement | null | undefined): void {
+        if (!heading) {
+            return;
+        }
+
+        if (!heading.hasAttribute('tabindex')) {
+            heading.setAttribute('tabindex', '-1');
+        }
+
+        heading.focus({ preventScroll: true });
+        focusedHeading = heading;
+    }
+
+    function restoreDestination(event: PopStateEvent): void {
+        const id: unknown = event.state?.wmOutlineTarget;
+
+        if (typeof id === 'string' || id === null) {
+            const target = document.getElementById(id ?? 'firstHeading');
+
+            focusDestination(target?.closest<HTMLElement>('h2, h3') ?? target);
+        } else if (focusedHeading && document.activeElement === focusedHeading) {
+            focusedHeading.blur();
+        }
+    }
+
     function tickRef(event: Event): NodeRef | null {
         const target = event.target as Element | null;
         const el = target && target.closest ? target.closest('.wm-tick, .wm-tick-label') : null;
@@ -194,6 +221,7 @@ export function createRailDom() {
             dom.handle.addEventListener('blur', () => handlers.handleBlur());
             dom.handle.addEventListener('click', () => handlers.handleClick());
 
+            window.addEventListener('popstate', restoreDestination);
             window.addEventListener('resize', () => handlers.remeasure());
             window.addEventListener('load', () => handlers.remeasure());
             document.addEventListener('load', () => handlers.remeasure(), true); /* img load events don't bubble */
@@ -364,22 +392,14 @@ export function createRailDom() {
             }
 
             try {
-                history.pushState(null, '', hash || window.location.pathname + window.location.search);
+                history.pushState({ wmOutlineTarget: id }, '', hash || window.location.pathname + window.location.search);
             } catch {
                 /* history unavailable — the jump itself still works */
             }
         },
 
         focusHeading(ref) {
-            const el = headingOf(ref) as HTMLElement | undefined;
-
-            if (el && el.focus) {
-                if (!el.hasAttribute('tabindex')) {
-                    el.setAttribute('tabindex', '-1');
-                }
-
-                el.focus({ preventScroll: true });
-            }
+            focusDestination(headingOf(ref) as HTMLElement | undefined);
         }
     } satisfies Partial<OutlinePort>;
 }

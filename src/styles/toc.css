@@ -178,14 +178,17 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
    clear: right stacks them down the column. */
 @media (min-width: 1280px) {
     :root { --wm-margin-fig: 13rem; }
-    /* Only reclaim the column once the Appearance controls are available in the menu. */
-    html:has(#vector-appearance-unpinned-container #vector-appearance) .vector-column-end {
+    /* Keep the sidebar if Vector still has controls pinned there. */
+    html:has(#vector-appearance-unpinned-container #vector-appearance)
+        .vector-column-end:not(:has(#vector-page-tools, #vector-appearance)) {
         display: none !important;
     }
-    html.wm-appearance-in-menu .vector-user-links .vector-appearance-landmark {
+    html.wm-appearance-in-menu .vector-user-links .vector-appearance-landmark,
+    html.wm-page-tools-in-menu .vector-page-toolbar-container .vector-page-tools-landmark {
         display: block;
     }
-    html.wm-appearance-in-menu #vector-appearance .vector-pinnable-header {
+    html.wm-appearance-in-menu #vector-appearance .vector-pinnable-header,
+    html.wm-page-tools-in-menu #vector-page-tools .vector-pinnable-header {
         display: none !important;
     }
     .mw-parser-output .mw-stack:not(.mw-stack-left),

@@ -72,15 +72,25 @@ async function runCheck(tabId) {
     const prev = states.get(tabId);
     if (prev && prev.running) return;
 
+    const state = { running: true, total: 0, done: 0, items: [] };
+    const isCurrent = () => states.get(tabId) === state;
+    publish(tabId, state);
+
     let links;
     try {
         links = await browser.tabs.sendMessage(tabId, { type: 'wm-collect' });
+        if (!Array.isArray(links)) throw new Error('No citation list received');
     } catch (e) {
-        publish(tabId, { running: false, total: 0, done: 0, items: [], error: 'No citations found, or this is not a Wikipedia page.' });
+        if (isCurrent()) {
+            publish(tabId, { ...state, running: false, error: 'No citations found, or this is not a Wikipedia page.' });
+        }
         return;
     }
+    if (!isCurrent()) return;
+
     links = links.slice(0, MAX_LINKS);
-    const state = { running: true, total: links.length, done: 0, items: links.map((l) => ({ ...l, status: 'pending' })) };
+    state.total = links.length;
+    state.items = links.map((link) => ({ ...link, status: 'pending' }));
     publish(tabId, state);
 
     const byUrl = new Map();
@@ -91,10 +101,11 @@ async function runCheck(tabId) {
     const queue = [...byUrl.keys()];
 
     async function worker() {
-        while (queue.length) {
+        while (queue.length && isCurrent()) {
             const url = queue.shift();
-            if (states.get(tabId) !== state) return; // tab navigated away or a newer run replaced this one
-            const result = await probe(url);
+            const result = await probe(url).catch(() => ({ status: 'error', code: 0 }));
+            if (!isCurrent()) return;
+
             const updates = [];
             for (const item of byUrl.get(url)) {
                 Object.assign(item, result);
@@ -106,8 +117,10 @@ async function runCheck(tabId) {
         }
     }
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    state.running = false;
-    publish(tabId, state);
+    if (isCurrent()) {
+        state.running = false;
+        publish(tabId, state);
+    }
 }
 
 browser.runtime.onMessage.addListener((msg) => {

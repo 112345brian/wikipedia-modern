@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Wikipedia Modern (spike)",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Runs wikipedia-modern.css/.js from the extension, plus a sidebar that checks citation links for rot.",
   "browser_specific_settings": {
     "gecko": {

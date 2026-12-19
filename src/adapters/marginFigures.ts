@@ -1,7 +1,7 @@
 // Margin figures: dimming them under a hover card, and sizing the column.
 import { type FigurePort, type FigureView } from '../app/margin';
 import { inMargin, marginFigureRem, type Rect } from '../core/margin';
-import { getRem } from './platform';
+import { getArticleRoot, getRem } from './platform';
 import { CARD_SELECTOR, MARGIN_OBSTACLES, page, setStyle, toRect } from './marginDom';
 
 class ElFigure implements FigureView {
@@ -33,8 +33,19 @@ export const figurePort: FigurePort = {
 
 // ----- margin figure column -----
 
-/** The margin column takes the room the window really has. Also called by the outline on pin and width changes. */
+let figureFrame = 0;
+
+/** Fit after Vector and the outline have both applied their layout for this frame. */
 export function fitMarginFigures(): void {
+    if (!figureFrame) {
+        figureFrame = window.requestAnimationFrame(() => {
+            figureFrame = 0;
+            measureFigureColumn();
+        });
+    }
+}
+
+function measureFigureColumn(): void {
     const style = document.documentElement.style;
     const rem = marginFigureRem(window.innerWidth, document.documentElement.clientWidth, page.rootRight(), getRem());
 
@@ -51,4 +62,9 @@ export function fitMarginFigures(): void {
 export function initMarginFigures(): void {
     fitMarginFigures();
     window.addEventListener('load', fitMarginFigures);
+    const article = getArticleRoot();
+
+    if (article && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(fitMarginFigures).observe(article);
+    }
 }
