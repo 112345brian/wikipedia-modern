@@ -3,7 +3,7 @@
 import { FIGURE_COLUMN_MIN_WIDTH, marginLeft } from '../core/margin';
 import { isNoteMarker, markerText, noteLabel } from '../core/notes';
 import { excerpt, repeats, stackSidenotes, type Placed, type Span } from '../core/sidenotes';
-import { hooks, isMarginalia, MARGIN_OBSTACLES, page, setStyle } from './marginDom';
+import { hooks, isMarginalia, MARGIN_OBSTACLES, page, setStyle, sidenotes } from './marginDom';
 import { wikipedia } from './wikipedia/profile';
 
 const GAP = 4;
@@ -141,6 +141,7 @@ export function initSidenotes(root: Element): () => void {
 
     function remove(): void {
         light([]);
+        items.forEach(({ marker }) => sidenotes.delete(marker));
         layer?.remove();
         layer = null;
         items = [];
@@ -154,7 +155,17 @@ export function initSidenotes(root: Element): () => void {
         box.className = 'wm-sn-layer';
         box.setAttribute('aria-label', 'Sources and notes');
         items = sources.map((s, i) => ({ marker: s.marker, el: build(s, again[i] as boolean) }));
-        items.forEach((item) => box.appendChild(item.el));
+        items.forEach(({ marker, el }) => {
+            const group = sidenotes.get(marker);
+
+            if (group) {
+                group.push(el);
+            } else {
+                sidenotes.set(marker, [el]);
+            }
+
+            box.appendChild(el);
+        });
         // pictures and formulas inside a note change its height
         box.addEventListener('load', schedule, true);
         document.body.appendChild(box);
@@ -235,7 +246,7 @@ export function initSidenotes(root: Element): () => void {
 
         const card = t.closest('.wm-sn');
         const marker = card ? items.find((i) => i.el === card)?.marker : t.closest('sup.reference');
-        const mine = marker ? items.filter((i) => i.marker === marker).map((i) => i.el) : [];
+        const mine = (marker && sidenotes.get(marker)) || [];
 
         light(mine.length ? [marker as Element, ...mine] : []);
     }

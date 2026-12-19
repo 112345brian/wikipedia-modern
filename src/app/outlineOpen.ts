@@ -1,10 +1,10 @@
 // The titled panel opening and closing: overlay state, hover, focus, Escape, backdrop.
-import { HOVER_CLOSE_MS } from '../core/outlinePanel';
 import type { PanelHandlers } from './outlinePort';
 import { RailEvents } from './outlineEvents';
 
 export abstract class PanelOpen extends RailEvents implements PanelHandlers {
     abstract positionTocElements(): void;
+    protected abstract setPinned(pin: boolean): void;
 
     /* ── the titled panel ──────────────────────────────────────────────── */
 
@@ -35,17 +35,6 @@ export abstract class PanelOpen extends RailEvents implements PanelHandlers {
         } else if (this.port.focusInsideOutline() || (options && options.restoreFocus)) {
             this.port.focusHandle();
         }
-    }
-
-    protected scheduleOutlineClose(): void {
-        this.port.cancel(this.hoverTimer);
-        this.hoverTimer = this.port.after(HOVER_CLOSE_MS, () => {
-            if (!this.open || this.hover || this.resizing || this.port.focusInsideOutline()) {
-                return;
-            }
-
-            this.setOutlineOpen(false);
-        });
     }
 
     closeOutline(): boolean {
@@ -93,19 +82,9 @@ export abstract class PanelOpen extends RailEvents implements PanelHandlers {
         }
     }
 
-    panelEnter(): void {
-        this.hover = true;
-        this.port.cancel(this.hoverTimer);
-    }
-
-    panelLeave(): void {
-        this.hover = false;
-        this.scheduleOutlineClose();
-    }
-
     panelFocusOut(): void {
         this.port.after(0, () => {
-            if (this.open && !this.port.focusInsideOutline() && !this.hover && !this.resizing) {
+            if (this.open && !this.port.focusInsideOutline() && !this.resizing) {
                 this.setOutlineOpen(false);
             }
         });

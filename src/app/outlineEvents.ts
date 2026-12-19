@@ -1,13 +1,11 @@
 // The rail's pointer and focus events: tips, hover-to-open, click-to-jump, remeasuring.
 import { STAND_IN, standInLabel, type RailNode } from '../core/outline';
-import { HOVER_OPEN_MS, tipTop } from '../core/outlinePanel';
+import { tipTop } from '../core/outlinePanel';
 import type { NodeRef, OutlineHandlers } from './outlinePort';
 import { RailModel, type SectionModel, type SubModel } from './outlineRail';
 
 export abstract class RailEvents extends RailModel implements OutlineHandlers {
     abstract setOutlineOpen(open: boolean, options?: { focus?: boolean; restoreFocus?: boolean }): void;
-    protected abstract scheduleOutlineClose(): void;
-    protected abstract setPinned(pin: boolean): void;
 
     /* ── the rail's events ─────────────────────────────────────────────── */
 
@@ -71,7 +69,7 @@ export abstract class RailEvents extends RailModel implements OutlineHandlers {
         if (ref.sub !== null && ref.sub !== STAND_IN) {
             this.goToSub(ref);
         } else {
-            this.goToSection(ref.section);
+            this.goToSection(ref.section, { focus: true });
         }
     }
 
@@ -83,28 +81,7 @@ export abstract class RailEvents extends RailModel implements OutlineHandlers {
         this.port.hideTip();
     }
 
-    // Where the outline fits beside the text, the button pins it; otherwise it
-    // opens and closes the overlay.
     handleClick(): void {
-        if (this.pinFits()) {
-            this.port.cancel(this.hoverTimer);
-            this.setPinned(true);
-            this.port.focusOutlinePanel();
-        } else {
-            this.setOutlineOpen(!this.open, { focus: true });
-        }
+        this.setOutlineOpen(!this.open, { focus: true });
     }
-
-    handleEnter(): void {
-        this.hover = true;
-        this.port.cancel(this.hoverTimer);
-        this.hoverTimer = this.port.after(HOVER_OPEN_MS, () => this.setOutlineOpen(true));
-    }
-
-    handleLeave(): void {
-        this.hover = false;
-        this.port.cancel(this.hoverTimer);
-        this.scheduleOutlineClose();
-    }
-
 }

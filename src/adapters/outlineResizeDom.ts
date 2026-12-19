@@ -118,6 +118,15 @@ export function createResizeDom(updatePinButton: (pinned: boolean) => void) {
             button.addEventListener('click', () => handlers.pinClicked());
             header.appendChild(button);
             updatePinButton(false);
+
+            const close = document.createElement('button');
+
+            close.type = 'button';
+            close.id = 'wm-toc-close';
+            close.textContent = 'Close';
+            close.setAttribute('aria-label', 'Close contents');
+            close.addEventListener('click', () => handlers.closeBackdrop());
+            header.appendChild(close);
         },
     } satisfies Partial<OutlinePort>;
 }

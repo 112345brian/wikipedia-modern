@@ -2,7 +2,7 @@ import type { KeyAction } from '../core/keys';
 import type { OutlineControls } from './outlineControls';
 
 export interface KeyboardUi {
-    focusSearch(): void;
+    focusSearch(): boolean;
     toggleHelp(): void;
 }
 
@@ -10,8 +10,7 @@ export interface KeyboardUi {
 export function runKeyAction(action: KeyAction, outline: OutlineControls, ui: KeyboardUi): boolean {
     switch (action) {
         case 'search':
-            ui.focusSearch();
-            return true;
+            return ui.focusSearch();
         case 'toggleOutline':
             return outline.toggle();
         case 'prevSection':

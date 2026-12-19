@@ -9,7 +9,7 @@ export const RAIL_DIVIDER_GAP = 12;
 /** `sub` of the one line standing in for the group (article or back matter) that is not on show. */
 export const STAND_IN = -1;
 /** Its title, by the section it jumps to: the page top, or where the back matter starts. */
-export const standInLabel = (section: number): string => (section === 0 ? 'Content' : 'Metacontent');
+export const standInLabel = (section: number): string => (section === 0 ? 'Back to article top' : 'Jump to references and related material');
 
 export interface Bounds {
     y0: number;

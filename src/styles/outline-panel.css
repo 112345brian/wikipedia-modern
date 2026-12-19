@@ -4,14 +4,14 @@
    Order: Its first rule hides #wm-outline/#wm-toc-backdrop by default (moved here from keys-dialog.css; the dialog rules never touch those elements). Must stay BEFORE outline-rail.css, which styles the rail itself.
    ========================================================================== */
 
-/* Outside the sidebar the contents list is whole: no stand-in lines */
-html:not(.wm-roomy-vector-toc) .wm-toc-swap {
+html:not(.wm-roomy-vector-toc) .wm-toc-group {
     display: none;
 }
 
 /* The outline rail only exists in the roomy layout */
 #wm-outline,
-#wm-toc-backdrop {
+#wm-toc-backdrop,
+#wm-toc-close {
     display: none;
 }
 
@@ -134,61 +134,18 @@ html:not(.wm-roomy-vector-toc) .wm-toc-swap {
     html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .vector-toc-list-item-active:not(:has(.vector-toc-list-item-active)) > .vector-toc-link {
         color: #7ba4ff !important;
     }
-    /* Back matter in the titled panel: two views that swap as you read. In the article, the
-       back matter is one line under a rule; in the back matter, the article is one line over it. */
     html.wm-roomy-vector-toc .vector-toc .wm-toc-group {
-        list-style: none;
-        margin: 0.6rem 0 0;
-        padding: 0;
-    }
-    html.wm-roomy-vector-toc .vector-toc .wm-toc-group::before {
         border-top: 1px solid var(--border-color-subtle, #eaecf0);
-        content: "";
-        display: block;
-        margin: 0 0.5rem 0.6rem;
-    }
-    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .wm-toc-group::before {
-        border-top-color: #343434;
-    }
-    html.wm-roomy-vector-toc .vector-toc .wm-toc-swap {
         color: var(--color-subtle, #54595d);
-        display: block;
+        font-size: 0.75rem;
         font-weight: 600;
-        line-height: 1.25;
-        padding: calc((1.5rem - 1.25em) / 2) 0.5rem calc((1.5rem - 1.25em) / 2) 1.75rem;
-        text-decoration: none;
+        list-style: none;
+        margin: 0.6rem 0.5rem 0;
+        padding: 0.6rem 0 0.25rem;
     }
-    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .wm-toc-swap {
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .wm-toc-group {
+        border-top-color: #343434;
         color: #b6bbc2;
-    }
-    html.wm-roomy-vector-toc .vector-toc .wm-toc-swap:hover,
-    html.wm-roomy-vector-toc .vector-toc .wm-toc-swap:focus-visible {
-        color: var(--color-base, #202122);
-    }
-    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .wm-toc-swap:hover,
-    html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-toc .wm-toc-swap:focus-visible {
-        color: #f2f3f5;
-    }
-    html.wm-roomy-vector-toc .vector-toc .wm-toc-to-content,
-    html.wm-roomy-vector-toc #vector-toc[data-wm-view="back"] .wm-toc-to-back,
-    html.wm-roomy-vector-toc #vector-toc[data-wm-view="article"] .wm-toc-meta,
-    html.wm-roomy-vector-toc #vector-toc[data-wm-view="back"] .vector-toc-contents > li.vector-toc-level-1:not(.wm-toc-meta) {
-        display: none !important;
-    }
-    html.wm-roomy-vector-toc #vector-toc[data-wm-view="back"] .wm-toc-to-content {
-        display: block !important;
-    }
-    /* The rule moves below the "Content" line */
-    html.wm-roomy-vector-toc #vector-toc[data-wm-view="back"] .wm-toc-group {
-        display: flex;
-        flex-direction: column-reverse;
-        margin: 0;
-    }
-    html.wm-roomy-vector-toc #vector-toc[data-wm-view="back"] .wm-toc-group::before {
-        margin: 0.6rem 0.5rem;
-    }
-    html.wm-roomy-vector-toc .vector-toc .wm-toc-meta > .vector-toc-link {
-        font-size: 0.8125rem;
     }
     /* Pin / unpin, in the panel header (only where pinning fits) */
     #wm-toc-pin {
@@ -217,6 +174,24 @@ html:not(.wm-roomy-vector-toc) .wm-toc-swap {
     }
     #wm-toc-pin[aria-pressed="true"] {
         color: var(--color-progressive, #36c);
+    }
+    html.wm-roomy-vector-toc.wm-outline-open #wm-toc-close {
+        background: transparent;
+        border: 1px solid var(--border-color-subtle, #c8ccd1);
+        border-radius: 4px;
+        color: var(--color-base, #202122);
+        cursor: pointer;
+        display: block;
+        font: inherit;
+        margin-left: auto;
+        min-height: 24px;
+        padding: 0 0.5rem;
+    }
+    #wm-toc-close:hover {
+        background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.05));
+    }
+    #wm-toc-close:focus-visible {
+        outline: 2px solid var(--color-progressive, #36c);
     }
     html.wm-roomy-vector-toc .vector-toc .vector-pinnable-header {
         align-items: center;

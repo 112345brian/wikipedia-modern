@@ -103,11 +103,9 @@
         max-width: var(--wm-measure) !important;
         width: min(22rem, 100%) !important;
     }
-    /* the sidenote is already there: no popup for a marker */
-    html.wm-marginalia .rt-tooltip,
-    html.wm-marginalia .mwe-popups.mwe-popups-type-reference {
-        display: none !important;
-    }
+}
+.wm-card-redundant {
+    display: none !important;
 }
 
 @media print {

@@ -36,6 +36,8 @@ export function toRect(r: DOMRect): Rect {
 export const pointer: { link: Element | null; point: { x: number; y: number } | null } = { link: null, point: null };
 export const hooks: { marginaliaChanged: () => void } = { marginaliaChanged: () => {} };
 
+export const sidenotes = new WeakMap<Element, HTMLElement[]>();
+
 export const page: PageMetrics = {
     rem: getRem,
     viewportWidth: () => document.documentElement.clientWidth,

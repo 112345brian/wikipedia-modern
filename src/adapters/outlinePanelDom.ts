@@ -4,6 +4,43 @@ import { dom, panelEl, rootEl } from './outlineDomState';
 import { centerActiveTocItem } from './outlineTocExpandDom';
 
 const root = rootEl;
+const isOverlay = (): boolean => root().classList.contains('wm-toc-overlay');
+
+function keepTabInPanel(event: KeyboardEvent, panel: HTMLElement): void {
+    const controls = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button, input, [tabindex]'))
+        .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length &&
+            getComputedStyle(el).visibility === 'visible');
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+
+    if (!first || !last) {
+        event.preventDefault();
+        return;
+    }
+
+    const active = document.activeElement;
+
+    if (!panel.contains(active) || active === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+    }
+}
+
+function setOverlay(on: boolean): void {
+    const panel = panelEl();
+
+    root().classList.toggle('wm-toc-overlay', on);
+
+    if (on && panel) {
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        panel.setAttribute('aria-label', 'Contents');
+    } else if (panel?.hasAttribute('aria-modal')) {
+        panel.removeAttribute('role');
+        panel.removeAttribute('aria-modal');
+        panel.removeAttribute('aria-label');
+    }
+}
 
 export function createPanelDom() {
     return {
@@ -66,6 +103,12 @@ export function createPanelDom() {
             document.body.appendChild(backdrop);
 
             document.addEventListener('keydown', (event) => {
+                const panel = panelEl();
+
+                if (event.key === 'Tab' && !event.defaultPrevented && isOverlay() && panel) {
+                    keepTabInPanel(event, panel);
+                }
+
                 if (event.key === 'Escape' && !event.defaultPrevented && handlers.escape()) {
                     event.preventDefault();
                 }
@@ -83,13 +126,12 @@ export function createPanelDom() {
             const panel = panelEl();
 
             if (panel) {
-                panel.addEventListener('mouseenter', () => handlers.panelEnter());
-                panel.addEventListener('mouseleave', () => handlers.panelLeave());
                 panel.addEventListener('focusout', () => handlers.panelFocusOut());
                 panel.addEventListener('click', (event) => {
                     const target = event.target as Element | null;
 
-                    if (target && target.closest && target.closest('a.vector-toc-link, a.wm-toc-swap')) {
+                    if (target && target.closest && target.closest('a.vector-toc-link') &&
+                        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                         handlers.panelLinkClick();
                     }
                 });
@@ -114,12 +156,11 @@ export function createPanelDom() {
         },
 
         clearPinClasses() {
-            root().classList.remove('wm-toc-overlay', 'wm-outline-pinned', 'wm-pin-fits');
+            setOverlay(false);
+            root().classList.remove('wm-outline-pinned', 'wm-pin-fits');
         },
 
-        setOverlay(on) {
-            root().classList.toggle('wm-toc-overlay', on);
-        },
+        setOverlay,
 
         setResizerValue(px) {
             const resizer = document.getElementById('wm-toc-resizer');

@@ -37,11 +37,9 @@ export abstract class RailModel {
     open = false;
     pinned = false;
     pinPref: boolean;
-    hover = false;
     resizing = false;
     roomy = false;
     labelsOn = false;
-    protected hoverTimer = 0;
     protected scheduled = false;
     protected listenersAdded = false;
     protected built = false;
@@ -49,9 +47,6 @@ export abstract class RailModel {
     constructor(protected readonly port: OutlinePort) {
         this.pinPref = port.storageGet(STORAGE_TOC_PIN) !== '0';
     }
-
-    /** Whether the titled panel would fit pinned beside the text (decided with the panel's width). */
-    abstract pinFits(): boolean;
 
     /** The object the page calls back into (the finished controller). */
     protected abstract readonly handlers: OutlineHandlers;
@@ -203,7 +198,7 @@ export abstract class RailModel {
             return;
         }
 
-        this.port.setHandleLabel(section.label, this.pinFits() && !this.pinned);
+        this.port.setHandleLabel(section.label);
     }
 
     goToSection(index: number, options?: { focus?: boolean }): void {
@@ -213,8 +208,8 @@ export abstract class RailModel {
             return;
         }
 
+        this.port.pushSectionHistory(index === 0 ? null : section.id);
         this.port.scrollToY(scrollTop(section.y0, index === 0));
-        this.port.replaceHash(index === 0 ? null : section.id);
 
         if (options && options.focus) {
             this.port.focusHeading({ section: index, sub: null });
@@ -224,8 +219,9 @@ export abstract class RailModel {
     protected goToSub(ref: NodeRef): void {
         const sub = (this.sections[ref.section] as SectionModel).subs[ref.sub as number] as SubModel;
 
+        this.port.pushSectionHistory(sub.id);
         this.port.scrollToY(scrollTop(sub.y0, false));
-        this.port.replaceHash(sub.id);
+        this.port.focusHeading(ref);
     }
 
     stepSection(direction: 1 | -1): void {

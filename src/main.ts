@@ -1,5 +1,6 @@
 // Composition root: the only file that knows every feature and wires them together.
 // Order matches the legacy script's init().
+import { initAppearanceMenu } from './adapters/appearance';
 import { initArticleEnd } from './adapters/articleEnd';
 import { initBannerKiller, sweepBannerTop } from './adapters/banner';
 import { initBibliographies } from './adapters/bibliography';
@@ -49,6 +50,7 @@ function init(): void {
 
     const minutes = initReadingTime(root);
 
+    initAppearanceMenu();
     initMarginaliaToggle();
     initHeadingCopyLinks(root);
     initReferences(root); // references + hashchange/target page

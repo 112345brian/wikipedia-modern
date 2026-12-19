@@ -122,7 +122,7 @@ describe('keyToAction', () => {
 
 describe('runKeyAction', () => {
     const calls: string[] = [];
-    const ui = { focusSearch: () => calls.push('search'), toggleHelp: () => calls.push('help') };
+    const ui = { focusSearch: () => { calls.push('search'); return true; }, toggleHelp: () => calls.push('help') };
     const live: OutlineControls = {
         toggle: () => (calls.push('toggle'), true),
         step: (d) => (calls.push('step' + d), true),
@@ -138,6 +138,9 @@ describe('runKeyAction', () => {
         expect(runKeyAction('search', live, ui)).toBe(true);
         expect(runKeyAction('help', live, ui)).toBe(true);
         expect(calls).toEqual(['toggle', 'step-1', 'step1', 'home', 'search', 'help']);
+    });
+    it('leaves the search key unhandled when no search control is available', () => {
+        expect(runKeyAction('search', live, { ...ui, focusSearch: () => false })).toBe(false);
     });
     it('no-op outline leaves outline keys unhandled but not search/help', () => {
         expect(runKeyAction('toggleOutline', noOutlineControls, ui)).toBe(false);

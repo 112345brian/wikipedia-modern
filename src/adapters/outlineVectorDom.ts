@@ -47,7 +47,6 @@ export function createVectorDom() {
         storageGet,
         storageSet,
         after: (ms, callback) => window.setTimeout(callback, ms),
-        cancel: (timer) => window.clearTimeout(timer),
         frame: (callback) => { window.requestAnimationFrame(callback); }
     } satisfies Partial<OutlinePort>;
 }

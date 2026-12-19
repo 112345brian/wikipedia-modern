@@ -16,9 +16,16 @@ function render(state, tab) {
     const isWiki = tab && /^https?:\/\/[^/]*\.wikipedia\.org\//.test(tab.url || '');
     $('check').disabled = !isWiki || !!(state && state.running);
     $('message').textContent = !isWiki ? 'Open a Wikipedia article.' : state && state.error ? state.error : !state ? 'Not checked yet. Checking contacts each cited site from your browser and archive.org for dead ones.' : '';
-    $('list').replaceChildren();
+    const focused = document.activeElement?.dataset.citationId;
+    const list = $('list');
+    const rows = document.createDocumentFragment();
+    let returnFocus = null;
     $('summary').textContent = '';
-    if (!state || !state.items) return;
+    if (!state || !state.items) {
+        list.replaceChildren();
+        if (focused != null && !$('check').disabled) $('check').focus();
+        return;
+    }
 
     const counts = {};
     for (const i of state.items) counts[i.status] = (counts[i.status] || 0) + 1;
@@ -27,22 +34,27 @@ function render(state, tab) {
     const sorted = [...state.items].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.id - b.id);
     for (const item of sorted) {
         const li = el('li');
-        li.append(el('span', 'dot ' + item.status));
-        const body = el('div');
-        body.append(el('div', 'text', item.text));
-        const sub = el('div', 'sub');
-        sub.append(item.url + (item.code ? `  (${item.code})` : ''));
+        const reveal = el('button', 'citation');
+        reveal.type = 'button';
+        reveal.dataset.citationId = String(item.id);
+        reveal.setAttribute('aria-label', `Show citation ${item.text} on the page`);
+        reveal.append(el('span', 'dot ' + item.status));
+        const body = el('span', 'citation-body');
+        body.append(el('span', 'text', item.text));
+        body.append(el('span', 'sub', item.url + (item.code ? `  (${item.code})` : '')));
+        reveal.append(body);
+        reveal.addEventListener('click', () => browser.runtime.sendMessage({ type: 'wm-reveal', tabId, id: item.id }));
+        li.append(reveal);
         if (item.archive) {
-            const a = el('a', null, 'archived copy');
+            const a = el('a', 'archive', 'Archived copy');
             a.href = item.archive;
-            a.addEventListener('click', (e) => e.stopPropagation());
-            sub.append(document.createElement('br'), a);
+            li.append(a);
         }
-        body.append(sub);
-        li.append(body);
-        li.addEventListener('click', () => browser.runtime.sendMessage({ type: 'wm-reveal', tabId, id: item.id }));
-        $('list').append(li);
+        rows.append(li);
+        if (reveal.dataset.citationId === focused) returnFocus = reveal;
     }
+    list.replaceChildren(rows);
+    returnFocus?.focus({ preventScroll: true });
 }
 
 async function refresh() {

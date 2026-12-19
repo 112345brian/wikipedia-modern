@@ -32,16 +32,6 @@ export function tocLevel1Ids(): string[] {
     });
 }
 
-function swapLink(className: string, text: string, href: string): HTMLAnchorElement {
-    const link = document.createElement('a');
-
-    link.className = 'wm-toc-swap ' + className;
-    link.href = href;
-    link.textContent = text;
-
-    return link;
-}
-
 export function markTocMeta(from: number): void {
     const toc = getToc();
 
@@ -59,18 +49,9 @@ export function markTocMeta(from: number): void {
     const group = document.createElement('li');
 
     group.className = 'wm-toc-group';
-    // The one-line stand-ins for the view not on show (see toc view in outline-panel.css)
-    const firstLink = first.querySelector('a.vector-toc-link');
-
-    group.append(
-        swapLink('wm-toc-to-content', 'Content', '#'),
-        swapLink('wm-toc-to-back', 'Metacontent', (firstLink && firstLink.getAttribute('href')) || '#')
-    );
+    group.setAttribute('role', 'presentation');
+    group.textContent = 'References and related material';
     first.parentNode.insertBefore(group, first);
-
-    for (let i = from; i < items.length; i++) {
-        (items[i] as HTMLElement).classList.add('wm-toc-meta');
-    }
 }
 
 // Kept so a caller can see the decision without the DOM: ids → first back-matter index.

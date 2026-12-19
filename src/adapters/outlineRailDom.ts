@@ -126,21 +126,24 @@ export function createRailDom() {
             dom.handle.type = 'button';
             dom.handle.className = 'wm-outline-handle';
             dom.handle.setAttribute('aria-expanded', 'false');
-            dom.handle.setAttribute('aria-haspopup', 'true');
 
             if (document.getElementById('vector-toc')) {
                 dom.handle.setAttribute('aria-controls', 'vector-toc');
             }
 
             ticks.className = 'wm-ticks';
-            ticks.setAttribute('aria-hidden', 'true');
 
             tip.id = 'wm-outline-tip';
             tip.setAttribute('aria-hidden', 'true');
 
-            const addRail = (ref: NodeRef, text: string, extra: string): RailEls => {
-                const tick = document.createElement('div');
-                const label = document.createElement('div');
+            const addRail = (ref: NodeRef, text: string, id: string, extra = ''): RailEls => {
+                const tick = document.createElement('a');
+                const label = document.createElement('a');
+
+                tick.href = label.href = '#' + encodeURIComponent(id);
+                tick.setAttribute('aria-label', text);
+                label.setAttribute('aria-hidden', 'true');
+                label.tabIndex = -1;
 
                 tick.className = 'wm-tick' + extra;
                 label.className = 'wm-tick-label' + extra;
@@ -154,15 +157,15 @@ export function createRailDom() {
             };
 
             seeds.forEach((seed, index) => {
-                secRail[index] = addRail({ section: index, sub: null }, seed.label, '');
+                secRail[index] = addRail({ section: index, sub: null }, seed.label, seed.id);
                 (secRail[index] as RailEls).tick.dataset.index = String(index);
                 (secRail[index] as RailEls).label.dataset.index = String(index);
-                subRail[index] = seed.subs.map((sub, k) => addRail({ section: index, sub: k }, sub.label, ' wm-sub wm-off'));
+                subRail[index] = seed.subs.map((sub, k) => addRail({ section: index, sub: k }, sub.label, sub.id, ' wm-sub wm-off'));
             });
 
             if (metaFrom > 0) {
                 [0, metaFrom].forEach((section) => {
-                    standIns[section] = addRail({ section, sub: STAND_IN }, standInLabel(section), ' wm-stand-in wm-off');
+                    standIns[section] = addRail({ section, sub: STAND_IN }, standInLabel(section), seeds[section]!.id, ' wm-stand-in wm-off');
                 });
                 groupEl = document.createElement('div');
                 groupEl.className = 'wm-tick-group';
@@ -176,10 +179,13 @@ export function createRailDom() {
 
             ticks.addEventListener('mouseover', (event) => handlers.tickOver(tickRef(event)));
             ticks.addEventListener('mouseleave', () => handlers.tickLeave());
+            ticks.addEventListener('focusin', (event) => handlers.tickOver(tickRef(event)));
+            ticks.addEventListener('focusout', () => handlers.tickLeave());
             ticks.addEventListener('click', (event) => {
                 const ref = tickRef(event);
 
-                if (ref) {
+                if (ref && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                    event.preventDefault();
                     handlers.tickClick(ref);
                 }
             });
@@ -187,8 +193,6 @@ export function createRailDom() {
             dom.handle.addEventListener('focus', () => handlers.handleFocus());
             dom.handle.addEventListener('blur', () => handlers.handleBlur());
             dom.handle.addEventListener('click', () => handlers.handleClick());
-            dom.handle.addEventListener('mouseenter', () => handlers.handleEnter());
-            dom.handle.addEventListener('mouseleave', () => handlers.handleLeave());
 
             window.addEventListener('resize', () => handlers.remeasure());
             window.addEventListener('load', () => handlers.remeasure());
@@ -296,18 +300,24 @@ export function createRailDom() {
                     els.tick.style.setProperty('--p', state.pct);
                 }
 
+                if (state.current) {
+                    els.tick.setAttribute('aria-current', 'location');
+                } else {
+                    els.tick.removeAttribute('aria-current');
+                }
+
                 els.tick.classList.toggle('is-current', state.current);
                 els.label.classList.toggle('is-current', state.current);
             });
         },
 
-        setHandleLabel(label, pinHint) {
+        setHandleLabel(label) {
             if (!dom.handle) {
                 return;
             }
 
             dom.handle.setAttribute('aria-label', 'Contents. Now reading: ' + label);
-            dom.handle.title = 'Contents (t) · ' + label + (pinHint ? ' · click to pin the contents beside the text' : '');
+            dom.handle.title = 'Contents (t) · ' + label;
         },
 
         showTip(text, top) {
@@ -346,11 +356,15 @@ export function createRailDom() {
             window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
         },
 
-        replaceHash(id) {
+        pushSectionHistory(id) {
+            const hash = id === null ? '' : '#' + encodeURIComponent(id);
+
+            if (hash === window.location.hash) {
+                return;
+            }
+
             try {
-                history.replaceState(null, '', id === null
-                    ? window.location.pathname + window.location.search
-                    : '#' + encodeURIComponent(id));
+                history.pushState(null, '', hash || window.location.pathname + window.location.search);
             } catch {
                 /* history unavailable — the jump itself still works */
             }

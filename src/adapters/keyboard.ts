@@ -6,17 +6,28 @@ import { toggleKeysDialog } from './ui/keysDialogHost';
 
 const WIDGET_SELECTOR = '[role="separator"], [role="slider"], [role="listbox"], [role="menu"], [role="dialog"]';
 
-function focusSearch(): void {
-    const input = document.querySelector<HTMLInputElement>('#searchInput, input[name="search"], input[type="search"]');
+function visible(element: HTMLElement): boolean {
+    return element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible';
+}
 
-    if (!input) {
-        return;
-    }
+function focusSearch(): boolean {
+    const inputs = document.querySelectorAll<HTMLInputElement>('#searchInput, input[name="search"], input[type="search"]');
+    const input = Array.from(inputs).find(visible);
 
-    input.focus();
-    if (typeof input.select === 'function') {
+    if (input) {
+        input.focus();
         input.select();
+        return document.activeElement === input;
     }
+
+    const trigger = Array.from(document.querySelectorAll<HTMLElement>('.search-toggle')).find(visible);
+
+    if (!trigger) {
+        return false;
+    }
+
+    trigger.click();
+    return true;
 }
 
 export function initKeyboardShortcuts(outline: OutlineControls = noOutlineControls): void {

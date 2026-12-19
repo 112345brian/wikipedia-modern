@@ -1,7 +1,7 @@
 // Hover cards (citation card and page preview) re-placed beside the paragraph, tied to their link by a leader.
 import { type AnchorInfo, type CardView } from '../app/margin';
 import { lineGap, pickAnchorRect, type Leader, type Rect } from '../core/margin';
-import { CARD_SELECTOR, SVG_NS, jq, pointer, setStyle, toRect } from './marginDom';
+import { CARD_SELECTOR, SVG_NS, isMarginalia, jq, pointer, setStyle, sidenotes, toRect } from './marginDom';
 import { cards } from './marginCards';
 import { fitMarginFigures } from './marginFigures';
 
@@ -180,6 +180,17 @@ export function initMarginHoverCards(root: Element): void {
     const observers = new WeakMap<HTMLElement, { obs: MutationObserver; size: ResizeObserver | null }>();
 
     function handle(card: HTMLElement): void {
+        const citation = isCitationCard(card) || card.classList.contains('mwe-popups-type-reference');
+        const marker = isMarginalia() && citation && cardAnchor(card)?.closest('sup.reference');
+        const notes = marker ? sidenotes.get(marker) : undefined;
+        const alreadyVisible = !!notes?.length && notes.every((note) => {
+            const rect = note.getBoundingClientRect();
+
+            return !note.hidden && rect.height > 0 && rect.top >= 56 && rect.bottom <= window.innerHeight &&
+                rect.right <= document.documentElement.clientWidth;
+        });
+
+        card.classList.toggle('wm-card-redundant', alreadyVisible);
         cards.handle(viewOf(card), card.classList.contains('wm-card-dismissed'), isFading(card));
     }
 
@@ -226,7 +237,7 @@ export function initMarginHoverCards(root: Element): void {
         }
 
         cards.resetCard(viewOf(card));
-        card.classList.remove('wm-card-dismissed');
+        card.classList.remove('wm-card-dismissed', 'wm-card-redundant');
     }
 
     function scan(records: MutationRecord[]): void {
@@ -331,6 +342,11 @@ export function initMarginHoverCards(root: Element): void {
             }
         });
     }, true);
+    window.addEventListener('scroll', () => {
+        if (isMarginalia()) {
+            watched.forEach(handle);
+        }
+    }, { passive: true });
     window.addEventListener('resize', () => {
         fitMarginFigures();
         watched.forEach(handle);

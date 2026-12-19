@@ -51,6 +51,7 @@
         color: var(--color-progressive, #36c);
     }
     .wm-outline-handle:focus-visible,
+    .wm-tick:focus-visible,
     #wm-toc-resizer:focus-visible {
         outline: 2px solid var(--color-progressive, #36c);
         outline-offset: -2px;
@@ -99,6 +100,7 @@
         max-width: var(--wm-label-w, 12rem);
         overflow-wrap: anywhere;
         position: absolute;
+        text-decoration: none;
         transition: color 120ms ease;
         width: max-content;
     }

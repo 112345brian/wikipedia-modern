@@ -47,8 +47,6 @@ export interface OutlineHandlers {
     handleFocus(): void;
     handleBlur(): void;
     handleClick(): void;
-    handleEnter(): void;
-    handleLeave(): void;
 }
 
 export interface PanelHandlers {
@@ -57,8 +55,6 @@ export interface PanelHandlers {
     escape(): boolean;
     /** A pointer went down outside both the panel and the rail. */
     pointerOutside(): void;
-    panelEnter(): void;
-    panelLeave(): void;
     panelFocusOut(): void;
     panelLinkClick(): void;
     pinClicked(): void;
@@ -84,14 +80,14 @@ export interface OutlinePort {
     setLabelsOn(on: boolean, roomPx: number): void;
     applyRail(layout: import('../core/outline').RailLayout): void;
     applyTicks(states: readonly TickState[], force: boolean): void;
-    setHandleLabel(label: string, pinHint: boolean): void;
+    setHandleLabel(label: string): void;
     showTip(text: string, top: number, ref: NodeRef): boolean;
     tickRect(ref: NodeRef): { top: number; height: number } | null;
     hideTip(): void;
 
     /* navigation */
     scrollToY(top: number): void;
-    replaceHash(id: string | null): void;
+    pushSectionHistory(id: string | null): void;
     focusHeading(ref: NodeRef): void;
 
     /* panel */
@@ -136,5 +132,4 @@ export interface OutlinePort {
     storageSet(key: string, value: string): void;
     after(ms: number, callback: () => void): number;
     frame(callback: () => void): void;
-    cancel(timer: number): void;
 }

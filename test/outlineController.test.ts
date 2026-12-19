@@ -28,10 +28,10 @@ function makeFake(ids: string[]): Fake {
         viewport: () => ({ scrollY: f.state.scrollY, height: 800, scrollHeight: ids.length * 1000 }),
         contentLeft: () => 260,
         setLabelsOn: noop, applyRail: noop, applyTicks: noop,
-        setHandleLabel: (l, hint) => f.log.push('label:' + l + ':' + hint),
+        setHandleLabel: (l) => f.log.push('label:' + l),
         showTip: () => true, tickRect: () => ({ top: 0, height: 10 }), hideTip: noop,
         scrollToY: (y) => f.log.push('scroll:' + y),
-        replaceHash: (id) => f.log.push('hash:' + id),
+        pushSectionHistory: (id) => f.log.push('hash:' + id),
         focusHeading: (r) => f.log.push('focus:' + r.section),
         panelPresent: () => f.state.panel, hasHandle: () => true,
         focusInsideOutline: () => f.state.focusInside, blurActive: () => f.log.push('blur'),
@@ -56,7 +56,7 @@ function makeFake(ids: string[]): Fake {
         watchToc: noop, onViewportResize: noop,
         viewportWidth: () => f.state.viewportW, rem: () => 16,
         storageGet: (k) => f.store[k] ?? null, storageSet: (k, v) => { f.store[k] = v; },
-        after: (_ms, cb) => f.timers.push(cb), cancel: noop, frame: (cb) => { cb(); }
+        after: (_ms, cb) => f.timers.push(cb), frame: (cb) => { cb(); }
     };
 
     f.port = port as OutlinePort;
@@ -74,7 +74,7 @@ beforeEach(() => {
 describe('outline controller', () => {
     it('builds a model and reports sections', () => {
         expect(outlineApi.hasSections()).toBe(true);
-        expect(fake.log).toContain('label:Top:true');
+        expect(fake.log).toContain('label:Top');
     });
 
     it('does nothing for fewer than two sections', () => {
@@ -128,6 +128,16 @@ describe('outline controller', () => {
         expect(fake.panelHandlers?.escape()).toBe(true);
         expect(outlineApi.isOpen()).toBe(false);
         expect(fake.panelHandlers?.escape()).toBe(false);
+    });
+
+    it('opens the panel from the rail without changing the saved pin preference', () => {
+        initVectorToc();
+        fake.panelHandlers?.pinClicked();
+        fake.handlers?.handleClick();
+        expect(outlineApi.isOpen()).toBe(true);
+        expect(outlineApi.isPinned()).toBe(false);
+        expect(fake.store['wm-toc-pin']).toBe('0');
+        expect(fake.log).toContain('focusPanel');
     });
 
     it('notifies pin listeners', () => {

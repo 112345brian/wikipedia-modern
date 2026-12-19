@@ -4,8 +4,6 @@ import { DEFAULT_TOC_REM, MAX_TOC_PX, MIN_TOC_PX } from './tocWidth';
 
 export const ROOMY_TOC_MIN_WIDTH = 850;
 export const OVERLAY_GAP_PX = 16;
-export const HOVER_OPEN_MS = 220;
-export const HOVER_CLOSE_MS = 380;
 /** Least text column worth reading, in rem; a pinned panel may not eat into it. */
 export const MIN_TEXT_COLUMN_REM = 30;
 /** Narrowest gutter, in px, in which tick titles are worth printing. */
