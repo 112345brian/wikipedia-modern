@@ -62,11 +62,11 @@ nav.vector-menu-tabs,
     --wm-tube-placeholder: #636a73;
     display: flex !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 0.25rem !important;
     box-sizing: border-box !important;
-    padding: 3px !important;               /* inset: tube and inner pill stay concentric */
-    border: 1px solid var(--wm-tube-border) !important;
-    border-radius: 999px !important;
+    padding: 0.1875rem !important;               /* inset: tube and inner pill stay concentric */
+    border: 0.0625rem solid var(--wm-tube-border) !important;
+    border-radius: 62.4375rem !important;
     background: var(--wm-tube-bg) !important;
     transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
 }
@@ -84,10 +84,10 @@ html.skin-theme-clientpref-night .cdx-search-input {
 }
 .cdx-search-input:focus-within {
     border-color: var(--color-progressive, #36c) !important;
-    box-shadow: 0 0 0 3px rgba(51, 102, 204, 0.35) !important;
+    box-shadow: 0 0 0 0.1875rem rgba(51, 102, 204, 0.35) !important;
 }
 html.skin-theme-clientpref-night .cdx-search-input:focus-within {
-    box-shadow: 0 0 0 3px rgba(123, 164, 255, 0.5) !important;
+    box-shadow: 0 0 0 0.1875rem rgba(123, 164, 255, 0.5) !important;
 }
 
 .cdx-search-input .cdx-search-input__input-wrapper {
@@ -109,11 +109,11 @@ html.skin-theme-clientpref-night .cdx-search-input:focus-within {
     box-shadow: none !important;
     background: transparent !important;
     color: var(--wm-tube-text) !important;
-    border-radius: 999px !important;
-    min-height: 28px !important;
-    height: 28px !important;
-    padding: 0 12px 0 14px !important;
-    font-size: 14px !important;
+    border-radius: 62.4375rem !important;
+    min-height: 1.75rem !important;
+    height: 1.75rem !important;
+    padding: 0 0.75rem 0 0.875rem !important;
+    font-size: 0.875rem !important;
 }
 .cdx-search-input .cdx-text-input__input::placeholder {
     color: var(--wm-tube-placeholder) !important;
@@ -129,16 +129,16 @@ html.skin-theme-clientpref-night .cdx-search-input:focus-within {
 .cdx-search-input .cdx-search-input__end-button {
     flex: 0 0 auto !important;
     box-sizing: border-box !important;
-    min-height: 28px !important;
-    height: 28px !important;
+    min-height: 1.75rem !important;
+    height: 1.75rem !important;
     margin: 0 !important;
-    padding: 0 14px !important;
+    padding: 0 0.875rem !important;
     border: none !important;
-    border-radius: 999px !important;
+    border-radius: 62.4375rem !important;
     background: var(--wm-tube-pill-bg) !important;
     color: var(--wm-tube-text) !important;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
-    font-size: 13px !important;
+    font-size: 0.8125rem !important;
     font-weight: 600 !important;
     transition: background-color 0.15s ease !important;
 }
@@ -146,14 +146,14 @@ html.skin-theme-clientpref-night .cdx-search-input:focus-within {
     background: var(--wm-tube-pill-bg-hover) !important;
 }
 .cdx-search-input .cdx-search-input__end-button:focus-visible {
-    outline: 2px solid var(--color-progressive, #36c) !important;
-    outline-offset: 1px !important;
+    outline: 0.125rem solid var(--color-progressive, #36c) !important;
+    outline-offset: 0.0625rem !important;
 }
 
 /* Search suggestions dropdown — rounded */
 .cdx-search-result-title,
 .cdx-menu {
-    border-radius: 12px !important;
+    border-radius: 0.75rem !important;
     overflow: hidden !important;
 }
 
@@ -161,7 +161,7 @@ html.skin-theme-clientpref-night .cdx-menu,
 html.skin-theme-clientpref-night .vector-typeahead-search .cdx-menu {
     background-color: #1a1a1a !important;
     border-color: #343434 !important;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+    box-shadow: 0 0.75rem 1.75rem rgba(0, 0, 0, 0.45) !important;
 }
 
 

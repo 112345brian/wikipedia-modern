@@ -127,6 +127,8 @@ export interface OutlinePort {
 
     /* environment */
     viewportWidth(): number;
+    /** The window's width in rem, as media queries count it. */
+    viewportRem(): number;
     rem(): number;
     storageGet(key: string): string | null;
     storageSet(key: string, value: string): void;

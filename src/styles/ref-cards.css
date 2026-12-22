@@ -17,7 +17,7 @@ ol.references > li.wm-ref-enhanced.wm-ref-open > .reference-text {
     display: block;
     margin-top: 0.45rem;
     padding: 0.45rem 0.7rem;
-    border-left: 2px solid var(--border-color-base, #a2a9b1);
+    border-left: 0.125rem solid var(--border-color-base, #a2a9b1);
     font-size: 0.92em;
 }
 
@@ -47,7 +47,7 @@ ol.references > li.wm-ref-enhanced.wm-ref-open > .reference-text {
 /* one title colour; a quiet underline marks the ones that link out */
 a.wm-ref-title {
     text-decoration: underline;
-    text-decoration-thickness: 1px;
+    text-decoration-thickness: 0.0625rem;
     text-underline-offset: 0.18em;
     text-decoration-color: var(--border-color-base, #a2a9b1);
 }
@@ -61,8 +61,8 @@ a.wm-ref-title:focus-visible {
 .wm-ref-flag {
     margin-left: 0.5em;
     padding: 0 0.4em;
-    border: 1px solid var(--border-color-base, #a2a9b1);
-    border-radius: 999px;
+    border: 0.0625rem solid var(--border-color-base, #a2a9b1);
+    border-radius: 62.4375rem;
     font-size: 0.78em;
     color: var(--color-subtle, #54595d);
     white-space: nowrap;
@@ -115,7 +115,7 @@ a.wm-ref-title:focus-visible {
 
 .wm-ref-chip {
     padding: 0 0.4em;
-    border-radius: 4px;
+    border-radius: 0.25rem;
     background: var(--background-color-interactive-subtle, rgba(128, 128, 128, 0.14));
     text-decoration: none;
 }
@@ -178,14 +178,14 @@ ol.references > li.wm-ref-merged::marker {
 .wm-ref-pg {
     display: inline-flex;
     align-items: baseline;
-    border-radius: 4px;
+    border-radius: 0.25rem;
     background: var(--background-color-interactive-subtle, rgba(128, 128, 128, 0.14));
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
 .wm-ref-pg.wm-ref-hit {
-    outline: 2px solid var(--color-progressive, #36c);
+    outline: 0.125rem solid var(--color-progressive, #36c);
 }
 
 .wm-ref-pgl {

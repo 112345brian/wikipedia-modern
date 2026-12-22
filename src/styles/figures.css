@@ -9,7 +9,7 @@
 
 figure[typeof~="mw:File/Thumb"],
 .thumb {
-    border-radius: 8px !important;
+    border-radius: 0.5rem !important;
     overflow: hidden !important;
 }
 
@@ -24,7 +24,7 @@ figure[typeof~="mw:File/Thumb"]>figcaption,
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Lato, Helvetica, Arial, sans-serif !important;
     font-size: 0.78em !important;
     line-height: 1.45 !important;
-    padding: 8px 10px !important;
+    padding: 0.5rem 0.625rem !important;
     opacity: 0.85 !important;
 }
 

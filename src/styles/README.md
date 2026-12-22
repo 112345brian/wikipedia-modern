@@ -25,8 +25,8 @@ swallowed, so spacing lives inside the files.
 | companion | small styles for script-built elements |
 | article-end | end-of-article block |
 | keys-dialog | `?` shortcut dialog |
-| outline-panel | roomy-layout outline sidebar (≥850px) |
-| outline-rail | tick rail, labels, resizer (≥850px) |
+| outline-panel | roomy-layout outline sidebar (≥53.125rem) |
+| outline-rail | tick rail, labels, resizer (≥53.125rem) |
 | ref-cards | structured reference cards |
 | ref-lists | bibliography/external-link cards, narrow layout |
 | margin | margin figures, marginalia switch and card |

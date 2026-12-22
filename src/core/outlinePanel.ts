@@ -1,19 +1,20 @@
 // Decisions about the titled outline panel (Vector's TOC as an overlay or pinned
 // column), as pure functions over numbers. The adapter measures; these decide.
-import { DEFAULT_TOC_REM, MAX_TOC_PX, MIN_TOC_PX } from './tocWidth';
+import { DEFAULT_TOC_REM, MAX_TOC_REM, MIN_TOC_REM } from './tocWidth';
 
-export const ROOMY_TOC_MIN_WIDTH = 850;
-export const OVERLAY_GAP_PX = 16;
+/** Window width (rem) from which the titled panel is used. */
+export const ROOMY_TOC_MIN_WIDTH = 53.125;
+export const OVERLAY_GAP_REM = 1;
 /** Least text column worth reading, in rem; a pinned panel may not eat into it. */
 export const MIN_TEXT_COLUMN_REM = 30;
-/** Narrowest gutter, in px, in which tick titles are worth printing. */
-export const MIN_LABEL_ROOM_PX = 90;
+/** Narrowest gutter, in rem, in which tick titles are worth printing. */
+export const MIN_LABEL_ROOM_REM = 5.625;
 
-export const shouldUseRoomyToc = (viewportW: number): boolean => viewportW >= ROOMY_TOC_MIN_WIDTH;
+export const shouldUseRoomyToc = (viewportRem: number): boolean => viewportRem >= ROOMY_TOC_MIN_WIDTH;
 
 /** How wide a pinned panel may be: the window minus the text column and the panel's margins. */
 export function gutterPx(viewportW: number, remPx: number): number {
-    return viewportW - MIN_TEXT_COLUMN_REM * remPx - 8 - 2 * remPx;
+    return viewportW - (MIN_TEXT_COLUMN_REM + 2.5) * remPx;
 }
 
 /** The width the panel has (or would have) from its CSS variable, which holds a rem number. */
@@ -41,19 +42,21 @@ export function decidePin(input: PinInput): { pinned: boolean; fits: boolean } {
 }
 
 /** Space left of the text column for tick titles; 0 with no column. */
-export function labelRoom(contentLeft: number | null): number {
-    return contentLeft === null ? 0 : contentLeft - 8 - 40 - OVERLAY_GAP_PX;
+export function labelRoom(contentLeft: number | null, remPx: number): number {
+    return contentLeft === null ? 0 : contentLeft - (3 + OVERLAY_GAP_REM) * remPx;
 }
 
-export function showLabels(roomy: boolean, pinned: boolean, room: number): boolean {
-    return roomy && !pinned && room >= MIN_LABEL_ROOM_PX;
+export function showLabels(roomy: boolean, pinned: boolean, room: number, remPx: number): boolean {
+    return roomy && !pinned && room >= MIN_LABEL_ROOM_REM * remPx;
 }
 
 /** Clamp a dragged width. A pinned panel can't grow into the text. */
-export function clampPanelWidth(px: number, pinned: boolean, gutter: number): number {
-    const max = pinned ? Math.max(MIN_TOC_PX, Math.min(MAX_TOC_PX, gutter)) : MAX_TOC_PX;
+export function clampPanelWidth(px: number, pinned: boolean, gutter: number, remPx: number): number {
+    const least = MIN_TOC_REM * remPx;
+    const most = MAX_TOC_REM * remPx;
+    const max = pinned ? Math.max(least, Math.min(most, gutter)) : most;
 
-    return Math.max(MIN_TOC_PX, Math.min(max, px));
+    return Math.max(least, Math.min(max, px));
 }
 
 /** "12.50rem" for a px width. */
@@ -61,20 +64,20 @@ export const remString = (px: number, remPx: number): string => (px / remPx).toF
 
 /** The width a key on the resize handle asks for, or null for keys it ignores. */
 export function resizeKeyTarget(key: string, shift: boolean, currentPx: number, remPx: number): number | null {
-    const step = shift ? 48 : 16;
+    const step = (shift ? 3 : 1) * remPx;
 
     switch (key) {
         case 'ArrowLeft': return currentPx - step;
         case 'ArrowRight': return currentPx + step;
         case 'Home': return DEFAULT_TOC_REM * remPx;
-        case 'End': return MAX_TOC_PX;
+        case 'End': return MAX_TOC_REM * remPx;
         default: return null;
     }
 }
 
 /** The open panel floats over the text (on a backdrop) when it would reach the column. */
-export function needsOverlay(open: boolean, pinned: boolean, panelRight: number, contentLeft: number | null): boolean {
-    return open && !pinned && contentLeft !== null && panelRight + OVERLAY_GAP_PX > contentLeft;
+export function needsOverlay(open: boolean, pinned: boolean, panelRight: number, contentLeft: number | null, remPx: number): boolean {
+    return open && !pinned && contentLeft !== null && panelRight + OVERLAY_GAP_REM * remPx > contentLeft;
 }
 
 /** Top of the hover title for a tick, kept inside the window. */

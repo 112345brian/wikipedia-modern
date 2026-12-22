@@ -2,9 +2,11 @@
 // Order matches the legacy script's init().
 import { initArticleEnd } from './adapters/articleEnd';
 import { initBibliographies } from './adapters/bibliography';
+import { initFitWide } from './adapters/fitWide';
 import { initHeadingCopyLinks } from './adapters/headingLinks';
 import { initInlineTags } from './adapters/inlineTags';
 import { initKeyboardShortcuts } from './adapters/keyboard';
+import { initMajorFigures } from './adapters/majorFigures';
 import { fitMarginFigures, initMarginaliaToggle, initMarginFigures, initMarginHoverCards, initSidenotes } from './adapters/margin';
 import { createOutlinePort } from './adapters/outlineDom';
 import { getArticleRoot, onReady } from './adapters/platform';
@@ -55,6 +57,8 @@ function init(): void {
     initReferences(root); // references + hashchange/target page
     initBibliographies(root, (li) => buildRefCard(li, li));
     initQuietCitations(root);
+    initMajorFigures(root);
+    initFitWide(root);
     initMarginHoverCards(root);
     initMarginFigures();
 

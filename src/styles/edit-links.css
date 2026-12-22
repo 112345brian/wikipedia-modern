@@ -26,7 +26,7 @@
 
 /* The link keeps its text for screen readers; the pencil is drawn over it */
 .mw-editsection a {
-    border-radius: 4px;
+    border-radius: 0.25rem;
     display: inline-block;
     font-size: 0 !important;
     height: 1.5rem;

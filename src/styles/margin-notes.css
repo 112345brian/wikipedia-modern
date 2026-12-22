@@ -6,7 +6,7 @@
     width: 0;
 }
 .wm-sn {
-    border-left: 2px solid var(--border-color-subtle, #c8ccd1);
+    border-left: 0.125rem solid var(--border-color-subtle, #c8ccd1);
     box-sizing: border-box;
     color: var(--color-subtle, #54595d);
     font-size: 0.78rem;
@@ -58,7 +58,7 @@
     background: linear-gradient(var(--background-color-progressive-subtle, rgba(51, 102, 204, 0.14)),
         var(--background-color-progressive-subtle, rgba(51, 102, 204, 0.14))),
         var(--background-color-base, #fff);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 0.25rem 0.875rem rgba(0, 0, 0, 0.16);
     height: auto !important;
     max-height: 60vh;
     overflow-y: auto;
@@ -83,21 +83,22 @@
     text-transform: none;
 }
 
-@media (min-width: 1280px) {
-    /* The right column holds the infobox and then the sidenotes. The other things that normally
-       float there (toc.css) stack in the flow instead, as they do below 1280px: nothing wraps
-       around them, so the body's line length and justification are the same */
-    html.wm-marginalia .mw-parser-output :is(.mw-stack:not(.mw-stack-left), .spoken-wikipedia,
-        .portalbox.portalright, figure.mw-default-audio-height, table.wikitable.floatright,
-        .sidebar, .sistersitebox, .sister-box, .side-box-right,
-        .quotebox.floatright, .quotebox.floatleft,
-        figure[typeof~="mw:File/Thumb"]:not(.mw-halign-none):not(.mw-halign-center),
-        figure[typeof~="mw:File/Frame"]:not(.mw-halign-none):not(.mw-halign-center),
-        .thumb.tright, .thumb.tleft, .tmulti.tright, .tmulti.tleft, .floatright, .floatleft,
+@media screen and (min-width: 80rem) {
+    /* The right column belongs to the sidenotes: pictures, infoboxes and side boxes are put away
+       until the mode is switched off. Pictures that are main content (major-figures.css), inline
+       icons, formulas and audio players stay */
+    html.wm-marginalia .mw-parser-output :is(figure[typeof*="mw:File"]:not(.mw-default-audio-height),
+        .thumb, .tmulti, ul.gallery, .infobox, .infobox_v2, .infobox_v3, .sidebar, .mw-stack,
+        .sistersitebox, .sister-box, .side-box-right, .portalbox):not(.wm-figure-major) {
+        display: none !important;
+    }
+    /* Other things that float to the side (toc.css) carry text, so they stack in the flow, as
+       they do below 80rem: nothing wraps around them */
+    html.wm-marginalia .mw-parser-output :is(.spoken-wikipedia, figure.mw-default-audio-height,
+        table.wikitable.floatright, .quotebox.floatright, .quotebox.floatleft, .floatright, .floatleft,
         table[style*="float:right"], table[style*="float: right"],
-        div[style*="float:right"], div[style*="float: right"]):not(#wm-nested, .infobox, .infobox_v2, .infobox_v3, .infobox *) {
-        /* not clear: right, which would open a gap until the infobox beside them ends */
-        clear: left !important;
+        div[style*="float:right"], div[style*="float: right"]):not(#wm-nested) {
+        clear: none !important;
         float: none !important;
         margin: 0.5rem 0 1.5rem 0 !important;
         max-width: var(--wm-measure) !important;

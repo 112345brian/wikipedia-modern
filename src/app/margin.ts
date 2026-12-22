@@ -9,8 +9,8 @@ export interface PageMetrics {
     rem(): number;
     /** documentElement.clientWidth */
     viewportWidth(): number;
-    /** window.innerWidth */
-    innerWidth(): number;
+    /** The window's width in rem, as media queries count it */
+    windowRem(): number;
     innerHeight(): number;
     /** Right edge of the article column, or null when there is none. */
     rootRight(): number | null;
@@ -115,7 +115,7 @@ export class MarginCards {
         const left = marginLeft(rootRight, rem);
         const width = cardWidth(card.citation, page.figureRem(), rem, vw, left);
 
-        if (cardDoesNotFit(card.citation, width, left, rem, page.innerWidth(), vw)) {
+        if (cardDoesNotFit(card.citation, width, left, rem, page.windowRem(), vw)) {
             return this.resetCard(card);
         }
 
@@ -145,7 +145,7 @@ export class MarginCards {
 
     /** What to do when a card appeared or changed. */
     handle(card: CardView, dismissed: boolean, fading: boolean): CardAction {
-        const action = cardAction(this.isMarginalia(), this.page.innerWidth(), dismissed, fading);
+        const action = cardAction(this.isMarginalia(), this.page.windowRem(), dismissed, fading);
 
         if (action === 'place') {
             this.placeCard(card);

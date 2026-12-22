@@ -21,7 +21,7 @@
     padding: 0.5rem 0.25rem !important;
     text-indent: 0 !important;
     list-style: none !important;
-    border-top: 1px solid var(--border-color-subtle, #eaecf0);
+    border-top: 0.0625rem solid var(--border-color-subtle, #eaecf0);
     color: var(--color-base, #202122);
     overflow-wrap: anywhere;
     scroll-margin-top: 4.5rem;
@@ -39,7 +39,7 @@
 .wm-bib-item:target,
 .wm-bib-item:has(:target) {
     background: var(--background-color-progressive-subtle, rgba(0, 127, 255, 0.1));
-    border-radius: 4px;
+    border-radius: 0.25rem;
 }
 
 /* a multi-column wrapper would squeeze the cards */
@@ -50,8 +50,8 @@
 
 .wm-bib-enhanced > .wm-bib-src {
     position: absolute;
-    width: 1px;
-    height: 1px;
+    width: 0.0625rem;
+    height: 0.0625rem;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -71,7 +71,7 @@
     white-space: normal;
     margin-top: 0.45rem;
     padding: 0.45rem 0.7rem;
-    border-left: 2px solid var(--border-color-base, #a2a9b1);
+    border-left: 0.125rem solid var(--border-color-base, #a2a9b1);
     font-size: 0.92em;
     color: var(--color-subtle, #54595d);
 }
@@ -84,7 +84,7 @@
     overflow: hidden;
 }
 
-@media (min-width: 641px) {
+@media (min-width: 40.0625rem) {
     .wm-bib-enhanced .wm-ref-meta {
         grid-template-columns: 11rem minmax(0, 1fr) 2.4rem 6.2rem;
     }
@@ -138,7 +138,7 @@
     font-size: 0.8125rem;
     color: var(--color-progressive, #36c);
     cursor: pointer;
-    min-height: 24px;
+    min-height: 1.5rem;
 }
 
 .wm-ext-more:hover {
@@ -150,10 +150,10 @@
 .mw-parser-output .sister-box,
 .mw-parser-output .side-box-right {
     border-color: var(--border-color-subtle, #eaecf0);
-    border-radius: 6px;
+    border-radius: 0.375rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
     .wm-ref-meta {
         grid-template-columns: minmax(0, 1fr) auto;
         row-gap: 0.1rem;

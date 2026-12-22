@@ -1,0 +1,25 @@
+/* ==========================================================================
+   FILE: major-figures.css
+   Pictures that are main content break the text across the column instead of hanging beside it
+   (marked by src/adapters/majorFigures.ts). Below 80rem everything stacks in the flow already.
+   ========================================================================== */
+
+@media screen and (min-width: 80rem) {
+    .mw-parser-output .wm-figure-major:not(#wm-nested) {
+        clear: left !important;
+        float: none !important;
+        margin: 1.5rem 0 !important;
+        max-width: var(--wm-measure) !important;
+    }
+    .mw-parser-output figure.wm-figure-major:not(#wm-nested) {
+        width: min(var(--wm-measure), var(--wm-major-file, 100vw), calc(80vh * var(--wm-major-ratio, 2))) !important;
+    }
+    .mw-parser-output .tmulti.wm-figure-major:not(#wm-nested) {
+        width: fit-content !important;
+    }
+    .mw-parser-output figure.wm-figure-major:not(#wm-nested) img {
+        height: auto !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+}

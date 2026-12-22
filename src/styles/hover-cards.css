@@ -8,11 +8,11 @@
    their link by a thin leader line, so they never cover text */
 .wm-card-margin {
     max-width: none;
-    border-radius: 12px;
+    border-radius: 0.75rem;
 }
 html.skin-theme-clientpref-night .mwe-popups.wm-card-margin,
 html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
-    box-shadow: 0 0 0 1px #3b4047, 0 20px 48px 0 rgba(0, 0, 0, 0.8);
+    box-shadow: 0 0 0 0.0625rem #3b4047, 0 1.25rem 3rem 0 rgba(0, 0, 0, 0.8);
 }
 .rt-tooltip.wm-card-margin .rt-tail {
     display: none;
@@ -23,7 +23,7 @@ html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
 }
 .rt-tooltip.wm-card-margin .rt-scroll,
 .mwe-popups.wm-card-margin .mwe-popups-container {
-    max-height: calc(100vh - 24px);
+    max-height: calc(100vh - 1.5rem);
     overflow-y: auto;
 }
 .rt-tooltip.wm-card-margin .rt-scroll {
@@ -49,10 +49,10 @@ html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
     float: none;
     width: auto;
     height: auto;
-    min-height: 50px;
+    min-height: 3.125rem;
     max-height: none;
     overflow: visible;
-    margin-bottom: 50px;
+    margin-bottom: 3.125rem;
     flex: 1 1 auto;
 }
 .mwe-popups.wm-card-margin .mwe-popups-extract::after {
@@ -120,8 +120,8 @@ html.skin-theme-clientpref-night .rt-tooltip.wm-card-margin {
     position: absolute;
     left: 0;
     top: 0;
-    width: 1px;
-    height: 1px;
+    width: 0.0625rem;
+    height: 0.0625rem;
     overflow: visible;
     pointer-events: none;
 }

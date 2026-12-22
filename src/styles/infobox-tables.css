@@ -1,7 +1,7 @@
 /* ==========================================================================
    FILE: infobox-tables.css
-   Infobox and tables — Rounded infobox with shadow (floated beside the text from 1040px) and wikitable polish.
-   Order: The (max-width: 1039px) block must stay after the base .infobox rules it adjusts.
+   Infobox and tables — Rounded infobox with shadow (floated beside the text from 80rem) and wikitable polish.
+   Order: The (max-width: 79.9375rem) block must stay after the base .infobox rules it adjusts.
    ========================================================================== */
 
 /* ==========================================================================
@@ -9,21 +9,21 @@
    ========================================================================== */
 
 .infobox {
-    border-radius: 10px !important;
+    border-radius: 0.625rem !important;
     overflow: hidden !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08) !important;
 }
 
 /* Dark mode: stronger shadow */
 html.skin-theme-clientpref-night .infobox {
     background-color: #181818 !important;
     border-color: #343434 !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+    box-shadow: 0 0.125rem 0.625rem rgba(0, 0, 0, 0.35) !important;
 }
 
 .infobox th,
 .infobox td {
-    padding: 6px 12px !important;
+    padding: 0.375rem 0.75rem !important;
 }
 
 .infobox caption,
@@ -34,10 +34,10 @@ html.skin-theme-clientpref-night .infobox {
     font-size: 1.1rem !important;
 }
 
-/* Below 1280px there is no room for a right column beside the full text measure, and nothing may
+/* Below 80rem there is no room for a right column beside the full text measure, and nothing may
    shorten the lines: drop the float; the infobox becomes a
    full-measure block (never wider than the column, never clipped). */
-@media (max-width: 1279px) {
+@media (max-width: 79.9375rem) {
     .mw-parser-output .mw-stack:not(.mw-stack-left),
     .mw-parser-output .spoken-wikipedia,
     .mw-parser-output .portalbox.portalright,
@@ -98,8 +98,8 @@ html.skin-theme-clientpref-night .infobox {
     flex: 1 1 0;
     min-width: 0;
     overflow-wrap: anywhere;
-    padding-left: 6px !important;
-    padding-right: 6px !important;
+    padding-left: 0.375rem !important;
+    padding-right: 0.375rem !important;
 }
 .mw-parser-output table.infobox > tbody > tr > th:not(:only-child):first-child {
     flex: 0 0 5.5rem;
@@ -145,7 +145,7 @@ html.skin-theme-clientpref-night .infobox {
 .mw-parser-output .sidebar {
     border-color: var(--border-color-base, #a2a9b1) !important;
     border-style: solid !important;
-    border-width: 1px !important;
+    border-width: 0.0625rem !important;
 }
 
 .mw-parser-output .infobox *,
@@ -157,7 +157,7 @@ html.skin-theme-clientpref-night .infobox {
 
 /* Round images inside infobox */
 .infobox .mw-file-element {
-    border-radius: 6px !important;
+    border-radius: 0.375rem !important;
 }
 
 
@@ -168,15 +168,15 @@ html.skin-theme-clientpref-night .infobox {
 .wikitable {
     border-collapse: separate !important;
     border-spacing: 0 !important;
-    border-radius: 8px !important;
+    border-radius: 0.5rem !important;
     overflow: hidden !important;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
+    box-shadow: 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.06) !important;
 }
 
 html.skin-theme-clientpref-night .wikitable {
     background-color: #181818 !important;
     border-color: #343434 !important;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3) !important;
+    box-shadow: 0 0.0625rem 0.375rem rgba(0, 0, 0, 0.3) !important;
 }
 
 html.skin-theme-clientpref-night .wikitable th {
@@ -193,15 +193,5 @@ html.skin-theme-clientpref-night .wikitable th {
 
 .wikitable td,
 .wikitable th {
-    padding: 8px 12px !important;
-}
-
-
-/* Narrow windows: long formulas and navigation tables scroll in place instead of widening the page */
-@media (max-width: 1279px) {
-    .mw-body-content dd,
-    .mw-body-content div:has(> .navbox),
-    .mw-parser-output section > div:has(> table:not([class])) {
-        overflow-x: auto;
-    }
+    padding: 0.5rem 0.75rem !important;
 }

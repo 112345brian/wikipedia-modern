@@ -1,10 +1,11 @@
 // Pure geometry and decisions for the right-margin cards and figures. Numbers and rect
 // objects only; the page is measured and changed by src/adapters/margin*.ts.
 
-export const MARGIN_CARD_MIN_WIDTH = 1040;
+/** Window widths are in rem, as the stylesheet's media queries count them. */
+export const MARGIN_CARD_MIN_WIDTH = 65;
 export const RESTORE_DELAY_MS = 40;
-/** Narrowest window with room for a figure column beside the full text measure (matches toc.css). */
-export const FIGURE_COLUMN_MIN_WIDTH = 1280;
+/** Narrowest window (rem) with room for a figure column beside the full text measure (matches toc.css). */
+export const FIGURE_COLUMN_MIN_WIDTH = 80;
 
 export interface Rect {
     left: number;
@@ -21,8 +22,8 @@ export function marginLeft(rootRight: number, rem: number): number {
 }
 
 /** Narrowest the margin column may get at this window width (rem). */
-export function figureFloorRem(innerWidth: number): number {
-    return innerWidth >= 1500 ? 20 : innerWidth >= 1400 ? 17 : 13;
+export function figureFloorRem(windowRem: number): number {
+    return windowRem >= 93.75 ? 20 : windowRem >= 87.5 ? 17 : 13;
 }
 
 /**
@@ -31,18 +32,18 @@ export function figureFloorRem(innerWidth: number): number {
  * 26rem. Returns rem rounded to a quarter, or null when there is no margin (leave the stylesheet's).
  */
 export function marginFigureRem(
-    innerWidth: number,
+    windowRem: number,
     viewportWidth: number,
     rootRight: number | null,
     rem: number
 ): number | null {
-    if (rootRight === null || innerWidth < FIGURE_COLUMN_MIN_WIDTH) {
+    if (rootRight === null || windowRem < FIGURE_COLUMN_MIN_WIDTH) {
         return null;
     }
 
     const room = (viewportWidth - 1.5 * rem - marginLeft(rootRight, rem)) / rem;
 
-    return Math.round(Math.min(26, Math.max(figureFloorRem(innerWidth), room)) * 4) / 4;
+    return Math.round(Math.min(26, Math.max(figureFloorRem(windowRem), room)) * 4) / 4;
 }
 
 /** Card width: a citation lines up with the figures, a page preview takes all the margin. */
@@ -62,10 +63,10 @@ export function cardDoesNotFit(
     width: number,
     left: number,
     rem: number,
-    innerWidth: number,
+    windowRem: number,
     viewportWidth: number
 ): boolean {
-    return innerWidth < MARGIN_CARD_MIN_WIDTH || width < (citation ? 0 : 17 * rem) || left + width > viewportWidth - 8;
+    return windowRem < MARGIN_CARD_MIN_WIDTH || width < (citation ? 0 : 17 * rem) || left + width > viewportWidth - 8;
 }
 
 /** Of an anchor's line boxes, the one the pointer is on (a wrapped link has several), else the first. */
@@ -154,8 +155,8 @@ export function inMargin(r: Rect, left: number): boolean {
 export type CardAction = 'ignore' | 'place' | 'restore';
 
 /** In marginalia mode the margin belongs to the sidenotes: no hover card is moved into it. */
-export function cardAction(marginalia: boolean, innerWidth: number, dismissed: boolean, fading: boolean): CardAction {
-    if (marginalia && innerWidth >= FIGURE_COLUMN_MIN_WIDTH) {
+export function cardAction(marginalia: boolean, windowRem: number, dismissed: boolean, fading: boolean): CardAction {
+    if (marginalia && windowRem >= FIGURE_COLUMN_MIN_WIDTH) {
         return 'ignore';
     }
 

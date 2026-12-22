@@ -1,0 +1,59 @@
+/* ==========================================================================
+   FILE: fit-wide.css
+   Wide content shrunk to the text column, and its full-window view (src/adapters/fitWide.ts).
+   ========================================================================== */
+
+/* two ids' worth of weight: this outranks every rule that floats or sizes these */
+.mw-parser-output .wm-fit-flow:not(#wm-a#wm-b) {
+    float: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: fit-content !important;
+}
+.mw-parser-output .wm-wrap,
+.mw-parser-output .wm-wrap * {
+    overflow-wrap: anywhere;
+    white-space: normal !important;
+}
+.wm-fit-bar {
+    font-size: 0.8rem;
+    line-height: 1.2;
+    margin: 0.5rem 0 0.25rem;
+}
+.wm-fit-bar button,
+.wm-full-close {
+    background: none;
+    border: 0.0625rem solid var(--border-color-base, #a2a9b1);
+    border-radius: 0.25rem;
+    color: var(--color-progressive, #36c);
+    cursor: pointer;
+    font: inherit;
+    padding: 0.25rem 0.6rem;
+}
+.wm-full {
+    background: var(--background-color-base, #fff);
+    border: 0;
+    box-sizing: border-box;
+    color: var(--color-base, #202122);
+    height: 100vh;
+    max-height: none;
+    max-width: none;
+    overflow-x: hidden;
+    padding: 1rem;
+    width: 100vw;
+}
+.wm-full-close {
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+}
+.wm-full-frame,
+.wm-full-frame .mw-parser-output {
+    max-width: none !important;
+    width: 100%;
+}
+
+@media print {
+    .wm-fit-bar {
+        display: none;
+    }
+}

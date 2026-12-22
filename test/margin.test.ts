@@ -10,20 +10,20 @@ const rect = (left: number, top: number, w: number, h: number): Rect => ({
 
 describe('figure width', () => {
     it('steps by window width', () => {
-        expect(figureFloorRem(1280)).toBe(13);
-        expect(figureFloorRem(1400)).toBe(17);
-        expect(figureFloorRem(1500)).toBe(20);
+        expect(figureFloorRem(80)).toBe(13);
+        expect(figureFloorRem(87.5)).toBe(17);
+        expect(figureFloorRem(93.75)).toBe(20);
     });
     it('is null with no room for a column beside the text, or with no article', () => {
-        expect(marginFigureRem(1279, 1264, 700, 16)).toBeNull();
-        expect(marginFigureRem(1300, 1285, null, 16)).toBeNull();
+        expect(marginFigureRem(79.9375, 1264, 700, 16)).toBeNull();
+        expect(marginFigureRem(81.25, 1285, null, 16)).toBeNull();
     });
     it('uses the free room within floor and 26rem, in quarters', () => {
         // left = 800-40 = 760; room = (1285-24-760)/16 = 31.3 -> capped 26
-        expect(marginFigureRem(1300, 1285, 800, 16)).toBe(26);
-        expect(marginFigureRem(1300, 700, 800, 16)).toBe(13);
+        expect(marginFigureRem(81.25, 1285, 800, 16)).toBe(26);
+        expect(marginFigureRem(81.25, 700, 800, 16)).toBe(13);
         // room = (1136-24-760)/16 = 22 exactly
-        expect(marginFigureRem(1300, 1136, 800, 16)).toBe(22);
+        expect(marginFigureRem(81.25, 1136, 800, 16)).toBe(22);
     });
 });
 
@@ -38,10 +38,10 @@ describe('card placement', () => {
         expect(cardWidth(false, 0, 16, 2400, 624)).toBe(640);
     });
     it('does not fit when narrow, preview too thin, or past the edge', () => {
-        expect(cardDoesNotFit(true, 200, 600, 16, 1039, 1024)).toBe(true);
-        expect(cardDoesNotFit(false, 271, 600, 16, 1300, 1285)).toBe(true);
-        expect(cardDoesNotFit(true, 200, 600, 16, 1300, 1285)).toBe(false);
-        expect(cardDoesNotFit(true, 700, 600, 16, 1300, 1285)).toBe(true);
+        expect(cardDoesNotFit(true, 200, 600, 16, 64.9375, 1024)).toBe(true);
+        expect(cardDoesNotFit(false, 271, 600, 16, 81.25, 1285)).toBe(true);
+        expect(cardDoesNotFit(true, 200, 600, 16, 81.25, 1285)).toBe(false);
+        expect(cardDoesNotFit(true, 700, 600, 16, 81.25, 1285)).toBe(true);
     });
     it('picks the line box under the pointer, else the first, ignoring empty rects', () => {
         const a = rect(0, 0, 50, 20), b = rect(0, 22, 50, 20);
@@ -99,10 +99,10 @@ describe('figures and card decisions', () => {
         expect(inMargin(rect(700, 0, 0, 10), 650)).toBe(false);
     });
     it('card action', () => {
-        expect(cardAction(true, 1300, false, false)).toBe('ignore');
-        expect(cardAction(true, 1279, false, false)).toBe('place');
-        expect(cardAction(false, 1300, true, false)).toBe('restore');
-        expect(cardAction(false, 1300, false, true)).toBe('restore');
-        expect(cardAction(false, 1300, false, false)).toBe('place');
+        expect(cardAction(true, 81.25, false, false)).toBe('ignore');
+        expect(cardAction(true, 79.9375, false, false)).toBe('place');
+        expect(cardAction(false, 81.25, true, false)).toBe('restore');
+        expect(cardAction(false, 81.25, false, true)).toBe('restore');
+        expect(cardAction(false, 81.25, false, false)).toBe('place');
     });
 });

@@ -46,7 +46,7 @@ export abstract class PinResize extends PanelOpen implements ResizerHandlers {
 
     // ResizerHandlers
     setWidthPx(px: number, persist: boolean): void {
-        const clamped = clampPanelWidth(px, this.pinned, this.gutterPx());
+        const clamped = clampPanelWidth(px, this.pinned, this.gutterPx(), this.port.rem());
 
         this.port.applyTocWidth(remString(clamped, this.port.rem()));
         this.positionTocElements();
@@ -106,7 +106,7 @@ export abstract class PinResize extends PanelOpen implements ResizerHandlers {
 
         const rect = this.port.panelRect();
 
-        this.port.setOverlay(!!rect && needsOverlay(this.open, this.pinned, rect.right, this.port.contentLeft()));
+        this.port.setOverlay(!!rect && needsOverlay(this.open, this.pinned, rect.right, this.port.contentLeft(), this.port.rem()));
 
         if (rect) {
             this.port.setResizerValue(Math.round(rect.width));

@@ -5,9 +5,9 @@ import {
 } from '../src/core/outlinePanel';
 
 describe('roomy layout and pin fit', () => {
-    it('roomy from 850px', () => {
-        expect(shouldUseRoomyToc(849)).toBe(false);
-        expect(shouldUseRoomyToc(850)).toBe(true);
+    it('roomy from 53.125rem', () => {
+        expect(shouldUseRoomyToc(53.0625)).toBe(false);
+        expect(shouldUseRoomyToc(53.125)).toBe(true);
     });
     it('gutter is the window minus 30rem of text and the panel margins', () => {
         expect(gutterPx(1600, 16)).toBe(1600 - 480 - 8 - 32);
@@ -36,23 +36,25 @@ describe('decidePin', () => {
 
 describe('labels', () => {
     it('room is the gutter left of the column; none without a column', () => {
-        expect(labelRoom(300)).toBe(300 - 8 - 40 - 16);
-        expect(labelRoom(null)).toBe(0);
+        expect(labelRoom(300, 16)).toBe(300 - 8 - 40 - 16);
+        expect(labelRoom(null, 16)).toBe(0);
     });
     it('shown only when roomy, unpinned and wide enough', () => {
-        expect(showLabels(true, false, 90)).toBe(true);
-        expect(showLabels(true, false, 89)).toBe(false);
-        expect(showLabels(true, true, 500)).toBe(false);
-        expect(showLabels(false, false, 500)).toBe(false);
+        expect(showLabels(true, false, 90, 16)).toBe(true);
+        expect(showLabels(true, false, 89, 16)).toBe(false);
+        expect(showLabels(true, true, 500, 16)).toBe(false);
+        expect(showLabels(false, false, 500, 16)).toBe(false);
     });
 });
 
 describe('width', () => {
     it('clamps to 140..440, and to the gutter when pinned (never below 140)', () => {
-        expect(clampPanelWidth(50, false, 9999)).toBe(140);
-        expect(clampPanelWidth(900, false, 9999)).toBe(440);
-        expect(clampPanelWidth(400, true, 300)).toBe(300);
-        expect(clampPanelWidth(400, true, 50)).toBe(140);
+        expect(clampPanelWidth(50, false, 9999, 16)).toBe(140);
+        expect(clampPanelWidth(50, false, 9999, 20)).toBe(175);
+        expect(clampPanelWidth(9999, false, 9999, 20)).toBe(550);
+        expect(clampPanelWidth(900, false, 9999, 16)).toBe(440);
+        expect(clampPanelWidth(400, true, 300, 16)).toBe(300);
+        expect(clampPanelWidth(400, true, 50, 16)).toBe(140);
     });
     it('formats rem with two decimals', () => {
         expect(remString(200, 16)).toBe('12.50rem');
@@ -68,11 +70,11 @@ describe('width', () => {
 
 describe('overlay and tip', () => {
     it('floats only when open, unpinned and reaching the column', () => {
-        expect(needsOverlay(true, false, 285, 300)).toBe(true);
-        expect(needsOverlay(true, false, 284, 300)).toBe(false);
-        expect(needsOverlay(false, false, 999, 300)).toBe(false);
-        expect(needsOverlay(true, true, 999, 300)).toBe(false);
-        expect(needsOverlay(true, false, 999, null)).toBe(false);
+        expect(needsOverlay(true, false, 285, 300, 16)).toBe(true);
+        expect(needsOverlay(true, false, 284, 300, 16)).toBe(false);
+        expect(needsOverlay(false, false, 999, 300, 16)).toBe(false);
+        expect(needsOverlay(true, true, 999, 300, 16)).toBe(false);
+        expect(needsOverlay(true, false, 999, null, 16)).toBe(false);
     });
     it('keeps the tip inside the window', () => {
         expect(tipTop(0, 10, 800)).toBe(56);

@@ -42,6 +42,12 @@ None. It is a personal project and the name is descriptive. The existing system 
 
 ## Product Principles
 
+Three rules are never broken (`npm run check-layout` enforces them on real articles):
+
+- Readable line length comes first: body text never runs wider than the measure.
+- No side scrolling: anything too wide shrinks to fit, with a button to view it full size.
+- Nothing obscures other content.
+
 1. The article is the product. Chrome and reading aids stay out of the way.
 2. Optimal reading outranks fidelity to Vector 2022. Restructure or restyle freely when it makes reading better; keep what works because it works, not because it is original.
 3. Everything is optional, quiet and reversible. A reader can collapse, resize or ignore each added feature without losing anything.

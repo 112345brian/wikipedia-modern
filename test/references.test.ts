@@ -108,6 +108,14 @@ describe('small helpers', () => {
     it('targetNoteId', () => {
         expect(targetNoteId('#cite_note-a%20b')).toBe('cite_note-a b');
         expect(targetNoteId('')).toBe('');
-        expect(targetNoteId('#%E0%A4%A')).toBe('');
+    });
+    // <ref name="50%"> gives MediaWiki links with a bare % in them
+    it('targetNoteId keeps what is not an escape, and never throws', () => {
+        expect(targetNoteId('#cite_note-50%-2')).toBe('cite_note-50%-2');
+        expect(targetNoteId('#cite_note-100%_sure-1')).toBe('cite_note-100%_sure-1');
+        expect(targetNoteId('#cite_note-100%_%2541-3')).toBe('cite_note-100%_%41-3');
+        expect(targetNoteId('#cite_note-50%_Caf%C3%A9-1')).toBe('cite_note-50%_Café-1');
+        expect(targetNoteId('#%E0%A4%A')).toBe('%E0%A4%A');
+        expect(targetNoteId('#')).toBe('');
     });
 });

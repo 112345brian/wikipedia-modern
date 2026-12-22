@@ -47,7 +47,7 @@ export function fitMarginFigures(): void {
 
 function measureFigureColumn(): void {
     const style = document.documentElement.style;
-    const rem = marginFigureRem(window.innerWidth, document.documentElement.clientWidth, page.rootRight(), getRem());
+    const rem = marginFigureRem(page.windowRem(), document.documentElement.clientWidth, page.rootRight(), getRem());
 
     if (rem === null) {
         style.removeProperty('--wm-margin-fig');

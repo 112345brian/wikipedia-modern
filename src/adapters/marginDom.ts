@@ -1,7 +1,7 @@
 // Small shared page helpers and pointer state for the margin adapters.
 import { type PageMetrics } from '../app/margin';
 import { type Rect } from '../core/margin';
-import { getArticleRoot, getRem } from './platform';
+import { getArticleRoot, getRem, getViewportRem } from './platform';
 
 export const CARD_SELECTOR = '.rt-tooltip, .mwe-popups';
 export const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -41,7 +41,7 @@ export const sidenotes = new WeakMap<Element, HTMLElement[]>();
 export const page: PageMetrics = {
     rem: getRem,
     viewportWidth: () => document.documentElement.clientWidth,
-    innerWidth: () => window.innerWidth,
+    windowRem: getViewportRem,
     innerHeight: () => window.innerHeight,
     rootRight: () => {
         const root = getArticleRoot();

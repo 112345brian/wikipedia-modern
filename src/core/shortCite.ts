@@ -53,11 +53,14 @@ export function unbracketCitation(text: string): string | null {
     return m ? m[1] ?? null : null;
 }
 
-// Opening #cite_note-… of a merged row: the note id from a location hash ('' when none/undecodable).
+// The note id a #cite_note-… hash or marker href points at ('' when none). Only real %XX escapes
+// are decoded: a reference name may carry a bare % that MediaWiki leaves as it is.
 export function targetNoteId(hash: string): string {
-    try {
-        return decodeURIComponent((hash || '').slice(1));
-    } catch {
-        return '';
-    }
+    return (hash || '').slice(1).replace(/(?:%[0-9a-f]{2})+/gi, (escapes) => {
+        try {
+            return decodeURIComponent(escapes);
+        } catch {
+            return escapes;
+        }
+    });
 }

@@ -1,6 +1,6 @@
 /* ==========================================================================
    FILE: outline-panel.css
-   Outline panel — Roomy layout (>=850px) of Vector's TOC as a sidebar panel: hiding, pinning, scrollbars, backdrop.
+   Outline panel — Roomy layout (>=53.125rem) of Vector's TOC as a sidebar panel: hiding, pinning, scrollbars, backdrop.
    Order: Its first rule hides #wm-outline/#wm-toc-backdrop by default (moved here from keys-dialog.css; the dialog rules never touch those elements). Must stay BEFORE outline-rail.css, which styles the rail itself.
    ========================================================================== */
 
@@ -15,11 +15,11 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
     display: none;
 }
 
-/* ── Roomy layout (≥850 px) ──────────────────────────────────────────────────
+/* ── Roomy layout (≥53.125rem) ──────────────────────────────────────────────────
    The text column is centered on the viewport and never moves. The outline is a
    thin rail of section ticks in the left gutter; opening it shows the titled
    outline as an overlay (with a backdrop when it would touch the text). */
-@media (min-width: 850px) {
+@media (min-width: 53.125rem) {
     /* The chosen sidebar width, as the layout uses it */
     html.wm-roomy-vector-toc {
         --wm-toc-used: var(--wm-toc-width, 14rem);
@@ -52,9 +52,9 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
     /* The titled outline (Vector's own TOC): hidden until opened */
     html.wm-roomy-vector-toc .vector-column-start {
         background: var(--background-color-base, #fff);
-        border: 1px solid var(--border-color-subtle, #eaecf0);
-        border-radius: 8px;
-        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.22);
+        border: 0.0625rem solid var(--border-color-subtle, #eaecf0);
+        border-radius: 0.5rem;
+        box-shadow: 0 0.625rem 2rem rgba(0, 0, 0, 0.22);
         display: none !important;
         left: 0.5rem;
         margin: 0 !important;
@@ -68,7 +68,7 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
     html.skin-theme-clientpref-night.wm-roomy-vector-toc .vector-column-start {
         background: #121212;
         border-color: #343434;
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+        box-shadow: 0 0.75rem 2.25rem rgba(0, 0, 0, 0.6);
     }
     html.wm-roomy-vector-toc.wm-outline-open .vector-column-start {
         animation: wm-outline-in 120ms ease-out;
@@ -135,7 +135,7 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
         color: #7ba4ff !important;
     }
     html.wm-roomy-vector-toc .vector-toc .wm-toc-group {
-        border-top: 1px solid var(--border-color-subtle, #eaecf0);
+        border-top: 0.0625rem solid var(--border-color-subtle, #eaecf0);
         color: var(--color-subtle, #54595d);
         font-size: 0.75rem;
         font-weight: 600;
@@ -151,14 +151,14 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
     #wm-toc-pin {
         background: transparent;
         border: 0;
-        border-radius: 4px;
+        border-radius: 0.25rem;
         color: var(--color-subtle, #54595d);
         cursor: pointer;
         display: none;
         font: 600 1rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
-        height: 24px;
+        height: 1.5rem;
         padding: 0;
-        width: 24px;
+        width: 1.5rem;
     }
     html.wm-roomy-vector-toc.wm-pin-fits #wm-toc-pin {
         display: block;
@@ -168,8 +168,8 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
         color: var(--color-progressive, #36c);
     }
     #wm-toc-pin:focus-visible {
-        outline: 2px solid var(--color-progressive, #36c);
-        outline-offset: -2px;
+        outline: 0.125rem solid var(--color-progressive, #36c);
+        outline-offset: -0.125rem;
     }
     #wm-toc-pin[aria-pressed="true"] {
         color: var(--color-progressive, #36c);
@@ -206,7 +206,7 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
         padding-right: 0.75rem; /* keeps the pin button clear of the resize triangle */
     }
     @keyframes wm-outline-in {
-        from { opacity: 0; transform: translateX(-6px); }
+        from { opacity: 0; transform: translateX(-0.375rem); }
         to { opacity: 1; transform: none; }
     }
     /* The (unpinned, empty) main-menu wrapper contributes ~32px above CONTENTS */
@@ -309,17 +309,17 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
 
 /* With a right column, a pinned sidebar stops where the text (42rem), the column and the page's
    own spacing (50rem together with the text) would no longer fit beside it. */
-@media (min-width: 1280px) {
+@media (min-width: 80rem) {
     html.wm-roomy-vector-toc.wm-outline-pinned {
         --wm-toc-used: min(var(--wm-toc-width, 14rem), calc(100vw - 50rem - 13rem));
     }
 }
-@media (min-width: 1400px) {
+@media (min-width: 87.5rem) {
     html.wm-roomy-vector-toc.wm-outline-pinned {
         --wm-toc-used: min(var(--wm-toc-width, 14rem), calc(100vw - 50rem - 17rem));
     }
 }
-@media (min-width: 1500px) {
+@media (min-width: 93.75rem) {
     html.wm-roomy-vector-toc.wm-outline-pinned {
         --wm-toc-used: min(var(--wm-toc-width, 14rem), calc(100vw - 50rem - 20rem));
     }

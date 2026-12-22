@@ -120,8 +120,8 @@ export abstract class RailModel {
             return;
         }
 
-        const room = labelRoom(this.port.contentLeft());
-        const show = showLabels(this.roomy, this.pinned, room);
+        const room = labelRoom(this.port.contentLeft(), this.port.rem());
+        const show = showLabels(this.roomy, this.pinned, room, this.port.rem());
 
         this.labelsOn = show;
         this.port.setLabelsOn(show, Math.floor(room));

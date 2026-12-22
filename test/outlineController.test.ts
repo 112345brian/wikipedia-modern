@@ -54,7 +54,7 @@ function makeFake(ids: string[]): Fake {
         applyTocWidth: (r) => { f.state.widthVar = r; },
         tocLevel1Ids: () => ids.slice(1), backMatterStart: (xs) => backMatterStart(xs, acme.backMatter), markTocMeta: (n) => f.log.push('meta:' + n),
         watchToc: noop, onViewportResize: noop,
-        viewportWidth: () => f.state.viewportW, rem: () => 16,
+        viewportWidth: () => f.state.viewportW, viewportRem: () => f.state.viewportW / 16, rem: () => 16,
         storageGet: (k) => f.store[k] ?? null, storageSet: (k, v) => { f.store[k] = v; },
         after: (_ms, cb) => f.timers.push(cb), frame: (cb) => { cb(); }
     };

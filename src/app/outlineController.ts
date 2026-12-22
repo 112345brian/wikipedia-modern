@@ -10,7 +10,7 @@ export class Controller extends PinResize {
     /* ── Vector TOC placement ──────────────────────────────────────────── */
 
     placeVectorToc(): void {
-        const roomy = shouldUseRoomyToc(this.port.viewportWidth());
+        const roomy = shouldUseRoomyToc(this.port.viewportRem());
 
         this.roomy = roomy;
         this.port.placeVectorToc(roomy);

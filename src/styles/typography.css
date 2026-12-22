@@ -47,7 +47,7 @@ html.skin-theme-clientpref-night .vector-sticky-header {
 }
 
 /* Increase body text size, weight, and line-height for readability.
-   A fixed rem size (21px at the browser default) so zoom and the default-font setting scale
+   A fixed rem size (1.3125rem, 21px at the browser default) so zoom and the default-font setting scale
    it exactly; never size text in vw, which cancels zoom. */
 .vector-body,
 .mw-body-content {
@@ -150,13 +150,13 @@ h1#firstHeading {
 }
 
 .mw-body-content code {
-    border-radius: 4px !important;
+    border-radius: 0.25rem !important;
     padding: 0.08em 0.28em !important;
 }
 
 .mw-body-content pre,
 .mw-code {
-    border-radius: 8px !important;
+    border-radius: 0.5rem !important;
     line-height: 1.55 !important;
     padding: 0.85rem 1rem !important;
 }

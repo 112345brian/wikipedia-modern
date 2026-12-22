@@ -2,6 +2,7 @@
 // marker. Placement maths is in src/core/sidenotes.ts; this file builds, measures and places.
 import { FIGURE_COLUMN_MIN_WIDTH, marginLeft } from '../core/margin';
 import { isNoteMarker, markerText, noteLabel } from '../core/notes';
+import { targetNoteId } from '../core/shortCite';
 import { excerpt, repeats, stackSidenotes, type Placed, type Span } from '../core/sidenotes';
 import { hooks, isMarginalia, MARGIN_OBSTACLES, page, setStyle, sidenotes } from './marginDom';
 import { wikipedia } from './wikipedia/profile';
@@ -34,7 +35,7 @@ function sourceOf(marker: Element): Source | null {
         return null;
     }
 
-    const target = decodeURIComponent((a.getAttribute('href') as string).slice(1));
+    const target = targetNoteId(a.getAttribute('href') as string);
     const li = document.getElementById(target);
     const node = li && li.querySelector('.reference-text');
 
@@ -178,7 +179,7 @@ export function initSidenotes(root: Element): () => void {
 
         const rootRight = page.rootRight();
 
-        if (!isMarginalia() || window.innerWidth < FIGURE_COLUMN_MIN_WIDTH || rootRight === null) {
+        if (!isMarginalia() || page.windowRem() < FIGURE_COLUMN_MIN_WIDTH || rootRight === null) {
             return remove();
         }
 

@@ -21,7 +21,7 @@ function toggleButton(): HTMLButtonElement {
     const button = document.createElement('button');
 
     button.type = 'button';
-    button.title = 'Show every source and note in the right margin, beside its line';
+    button.title = 'Sources and notes in the right margin, beside their lines; hides images and side boxes';
     button.setAttribute('aria-pressed', isMarginalia() ? 'true' : 'false');
     button.addEventListener('click', () => setMarginalia(!isMarginalia()));
     return button;

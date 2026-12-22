@@ -20,8 +20,8 @@ html.skin-theme-clientpref-night {
 
 .mw-body-content a:not(.new):not(.mw-selflink):hover {
     text-decoration: underline !important;
-    text-underline-offset: 2px !important;
-    text-decoration-thickness: 1px !important;
+    text-underline-offset: 0.125rem !important;
+    text-decoration-thickness: 0.0625rem !important;
 }
 
 /* Red links stay recognizable */
@@ -31,7 +31,7 @@ html.skin-theme-clientpref-night {
 
 .mw-body-content a.new:hover {
     text-decoration: underline !important;
-    text-underline-offset: 2px !important;
+    text-underline-offset: 0.125rem !important;
 }
 
 /* Tone down external link icon */

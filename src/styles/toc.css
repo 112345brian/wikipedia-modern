@@ -15,7 +15,7 @@
 
 .vector-toc .vector-pinnable-header {
     align-items: center !important;
-    border-bottom: 1px solid var(--border-color-subtle, #eaecf0) !important;
+    border-bottom: 0.0625rem solid var(--border-color-subtle, #eaecf0) !important;
     gap: 0.5rem !important;
     margin-bottom: 0.5rem !important;
     padding-bottom: 0.5rem !important;
@@ -32,7 +32,7 @@
 .vector-toc .vector-pinnable-header-toggle-button {
     background: transparent !important;
     border: 0 !important;
-    border-radius: 4px !important;
+    border-radius: 0.25rem !important;
     color: var(--color-subtle, #54595d) !important;
     font-size: 0.75rem !important;
     font-weight: 500 !important;
@@ -58,7 +58,7 @@
 /* Dense rows: 1.25 leading, a 24px minimum target built from padding so the
    first line always sits at the row's vertical centre (the chevron relies on it). */
 .vector-toc .vector-toc-link {
-    border-radius: 4px !important;
+    border-radius: 0.25rem !important;
     box-sizing: border-box !important;
     color: var(--color-progressive, #36c) !important;
     display: block !important;
@@ -108,7 +108,7 @@
 }
 
 .vector-toc .vector-toc-list-item > .vector-toc-list {
-    border-left: 1px solid var(--border-color-subtle, #eaecf0) !important;
+    border-left: 0.0625rem solid var(--border-color-subtle, #eaecf0) !important;
     margin-left: 0.875rem !important;
 }
 
@@ -157,8 +157,8 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
 /* Legacy inline TOC fallback */
 #toc,
 .toc {
-    border-radius: 8px !important;
-    font-size: 13.5px !important;
+    border-radius: 0.5rem !important;
+    font-size: 0.84375rem !important;
 }
 
 #toc #toctitle,
@@ -174,9 +174,9 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
 /* Wide windows: infoboxes, sidebars and figures (left-aligned ones too) hang in their own
    column right of the text. The right margin is a percentage of the text column, so a float's
    margin box is exactly the space beyond --wm-measure and can never shorten a line.
-   Below 1280px there is no room for both: they stack in the flow (infobox-tables.css).
+   Below 80rem there is no room for both: they stack in the flow (infobox-tables.css).
    clear: right stacks them down the column. */
-@media (min-width: 1280px) {
+@media (min-width: 80rem) {
     :root { --wm-margin-fig: 13rem; }
     /* Keep the sidebar if Vector still has controls pinned there. */
     html:has(#vector-appearance-unpinned-container #vector-appearance)
@@ -243,11 +243,7 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
     .mw-parser-output .thumb.tleft .thumbinner {
         width: 100% !important;
     }
-    /* Wide data tables and picture strips scroll or shrink inside the column */
-    .mw-parser-output :is(section, .mw-parser-output) > table.wikitable:is(.floatright, [style*="float:right"], [style*="float: right"]) {
-        display: block !important;
-        overflow-x: auto !important;
-    }
+    /* Picture strips shrink inside the column (wide tables: fit-wide.css) */
     .mw-parser-output .tmulti :is(.thumbinner, .trow, .tsingle, .tsingle > div) {
         max-width: 100% !important;
     }
@@ -274,10 +270,10 @@ html.skin-theme-clientpref-night .vector-toc .vector-pinnable-header {
         width: auto !important;
     }
 }
-@media (min-width: 1400px) {
+@media (min-width: 87.5rem) {
     :root { --wm-margin-fig: 17rem; }
 }
-@media (min-width: 1500px) {
+@media (min-width: 93.75rem) {
     :root { --wm-margin-fig: 20rem; }
 }
 

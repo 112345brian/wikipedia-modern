@@ -6,9 +6,9 @@
 /* "?" shortcut list */
 #wm-keys {
     background: var(--background-color-base, #fff);
-    border: 1px solid var(--border-color-subtle, #eaecf0);
-    border-radius: 8px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    border: 0.0625rem solid var(--border-color-subtle, #eaecf0);
+    border-radius: 0.5rem;
+    box-shadow: 0 0.75rem 2.5rem rgba(0, 0, 0, 0.3);
     color: var(--color-base, #202122);
     display: none;
     font: 500 0.875rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
@@ -47,8 +47,8 @@ html.skin-theme-clientpref-night #wm-keys {
 }
 #wm-keys kbd {
     background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.05));
-    border: 1px solid var(--border-color-base, #a2a9b1);
-    border-radius: 4px;
+    border: 0.0625rem solid var(--border-color-base, #a2a9b1);
+    border-radius: 0.25rem;
     font: 600 0.8125rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
     padding: 0.15rem 0.4rem;
 }

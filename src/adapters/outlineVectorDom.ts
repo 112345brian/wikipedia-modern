@@ -2,7 +2,7 @@
 import type { OutlinePort } from '../app/outlinePort';
 import { rootEl } from './outlineDomState';
 import { improveTocTracking, markTocMeta, tocLevel1Ids, wikipediaBackMatterStart } from './outlineToc';
-import { getRem, getViewportWidth, storageGet, storageSet } from './platform';
+import { getRem, getViewportRem, getViewportWidth, storageGet, storageSet } from './platform';
 
 const root = rootEl;
 
@@ -43,6 +43,7 @@ export function createVectorDom() {
         /* ── environment ──────────────────────────────────────────────── */
 
         viewportWidth: getViewportWidth,
+        viewportRem: getViewportRem,
         rem: getRem,
         storageGet,
         storageSet,

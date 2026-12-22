@@ -162,7 +162,9 @@ function markTargetedPage(): void {
         return;
     }
 
-    const chip = document.querySelector('.wm-ref-pg[data-wm-note="' + id.replace(/["\\]/g, '\\$&') + '"]');
+    // compared, not put in a selector: the address bar can hold anything, newlines included
+    const chip = Array.from(document.querySelectorAll('.wm-ref-pg[data-wm-note]'))
+        .find((e) => e.getAttribute('data-wm-note') === id);
 
     if (chip) {
         chip.classList.add('wm-ref-hit');

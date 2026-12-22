@@ -1,7 +1,7 @@
 // The panel's resize handle, a triangle drawn by CSS (drag and keys), and its pin button.
 import type { OutlinePort, PanelHandlers, ResizerHandlers } from '../app/outlinePort';
 import { resizeKeyTarget } from '../core/outlinePanel';
-import { DEFAULT_TOC_REM, MAX_TOC_PX, MIN_TOC_PX } from '../core/tocWidth';
+import { DEFAULT_TOC_REM, MAX_TOC_REM, MIN_TOC_REM } from '../core/tocWidth';
 import { panelEl } from './outlineDomState';
 import { getRem } from './platform';
 
@@ -28,8 +28,8 @@ export function createResizeDom(updatePinButton: (pinned: boolean) => void) {
             grip.setAttribute('role', 'separator');
             grip.setAttribute('aria-orientation', 'vertical');
             grip.setAttribute('aria-label', 'Resize contents');
-            grip.setAttribute('aria-valuemin', String(MIN_TOC_PX));
-            grip.setAttribute('aria-valuemax', String(MAX_TOC_PX));
+            grip.setAttribute('aria-valuemin', String(Math.round(MIN_TOC_REM * getRem())));
+            grip.setAttribute('aria-valuemax', String(Math.round(MAX_TOC_REM * getRem())));
             grip.setAttribute('aria-valuenow', String(Math.round(DEFAULT_TOC_REM * getRem())));
             grip.setAttribute('tabindex', '0');
             panel.appendChild(grip);
