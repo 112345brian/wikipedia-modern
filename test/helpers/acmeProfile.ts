@@ -13,13 +13,6 @@ export const acme: SiteProfile = {
         strong: /^(endnotes|sources_list|more_links)$/i,
         weak: /^(extras|goodies)$/i
     },
-    banner: {
-        text: /pledge today|remind me|fund us/i,
-        organisation: /acme society|pledge\.acme\.test/i,
-        callToActionLabel: /^\s*pledge today\b/i,
-        callToActionHref: 'pledge.acme.test',
-        maxTextLength: 200
-    },
     bibliography: {
         skip: /^(also|related)$/i,
         works: /^(readings)$/i,

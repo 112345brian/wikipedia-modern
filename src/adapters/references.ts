@@ -3,87 +3,35 @@
 // untouched (hidden, one click away via "Full citation"), so anchors, back-links and Wikipedia's
 // own reference previews keep working. References that aren't CS1 (plain text, notes with nested
 // content) just keep their own text.
-import { cardDoi } from '../core/doi';
 import {
     parseCoins,
     refCardModel,
     refChips,
     refTranslation,
     refUrl,
-    type CoinsData,
 } from '../core/references';
 import { wikipedia } from './wikipedia/profile';
-import { parsePlainRef, type PlainRef, type PlainRefInput, type PlainRefLink, type PlainRefNode } from '../core/plainRef';
 import { targetNoteId, unbracketCitation } from '../core/shortCite';
 import { el } from './referencesDom';
-import { trackDoi } from './referencesDoi';
 import { groupShortCites } from './shortCites';
 
 export { refHost } from '../core/references';
 
-// Flatten a hand-typed citation into plain data for core's parsePlainRef.
-function plainRefInput(text: Element): PlainRefInput {
-    const all = Array.from(text.querySelectorAll('a.external, i'));
-    const nodes = new Map<Element, PlainRefNode>();
-
-    all.forEach((node, pos) => {
-        let end = pos;
-
-        all.forEach((other, i) => {
-            if (i > pos && node.contains(other)) {
-                end = i;
-            }
-        });
-        nodes.set(node, { kind: node.tagName === 'I' ? 'i' : 'a', pos, end, text: node.textContent || '' });
-    });
-
-    const links: PlainRefLink[] = Array.from(text.querySelectorAll<HTMLAnchorElement>('a.external')).map((a) => {
-        const closest = a.closest('i');
-
-        return { ...(nodes.get(a) as PlainRefNode), href: a.href, italic: closest ? nodes.get(closest) ?? null : null };
-    });
-    const italics: PlainRefNode[] = [];
-
-    text.querySelectorAll('i').forEach((i) => {
-        const parent = i.parentNode as Element | null;
-
-        if (!i.closest('a') && !(parent && parent.closest && parent.closest('i'))) {
-            italics.push(nodes.get(i) as PlainRefNode);
-        }
-    });
-
-    return {
-        text: text.textContent || '',
-        blocked: !!text.querySelector('ul, ol, dl, table, blockquote, cite, span.Z3988'),
-        hasIsbn: !!text.querySelector('a[href*="Special:BookSources"]'),
-        links,
-        italics
-    };
-}
-
 export function buildRefCard(li: Element, text: Element): HTMLElement | null {
     const cites = text.querySelectorAll('cite.citation');
-    let cite: Element | null = cites.length === 1 ? (cites[0] ?? null) : null;
+    const cite = cites.length === 1 ? cites[0] : undefined;
     const coins = text.querySelectorAll('span.Z3988');
-    let plain: PlainRef | null = null;
-    let data: CoinsData;
 
-    if (!cite && !coins.length) {
-        plain = parsePlainRef(plainRefInput(text), wikipedia.identifierLinks);
-    }
-
-    if (plain) {
-        cite = text;
-        data = plain.data;
-    } else if (!cite || coins.length !== 1) {
+    // only CS1 citations have the data a card needs; hand-typed ones keep their own text
+    if (!cite || coins.length !== 1) {
         return null;
-    } else {
-        data = parseCoins((coins[0] as Element).getAttribute('title') || '');
     }
+
+    const data = parseCoins((coins[0] as Element).getAttribute('title') || '');
 
     const source: Element = cite;
     const externals = Array.from(source.querySelectorAll<HTMLAnchorElement>('a.external'));
-    const url = plain ? plain.url : refUrl(data, externals[0] ? externals[0].href : '');
+    const url = refUrl(data, externals[0] ? externals[0].href : '');
     const model = refCardModel(data, url);
 
     if (!model) {
@@ -173,8 +121,6 @@ export function buildRefCard(li: Element, text: Element): HTMLElement | null {
     foot.appendChild(toggle);
 
     card.appendChild(foot);
-    trackDoi(card, cardDoi(data, externals.map((a) => a.href)));
-
     return card;
 }
 

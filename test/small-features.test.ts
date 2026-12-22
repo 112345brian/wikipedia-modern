@@ -3,7 +3,6 @@ import { runBatched } from '../src/app/batch';
 import { runKeyAction } from '../src/app/keyboard';
 import { noOutlineControls, type OutlineControls } from '../src/app/outlineControls';
 import { acme } from './helpers/acmeProfile';
-import { bannerTextMatches, isCallToAction, isRootStopTag } from '../src/core/banner';
 import {
     archiveDateFromText, classifySection, dropTrailingCloser, hasMoreClosersThanOpeners, headingLevel, hostOf,
     isArchiveHost, isCitationFiller, trimLeadingPunctuation, trimTrailingPunctuation
@@ -77,24 +76,6 @@ describe('tagKind', () => {
     it('label strips brackets', () => {
         expect(tagLabel('[ citation  needed ]')).toBe('citation needed');
         expect(tagLabel('[]')).toBe('');
-    });
-});
-
-describe('banner text', () => {
-    it('needs call-to-action text and an org or donate link', () => {
-        expect(bannerTextMatches('Please pledge today to Acme Society', false, acme.banner)).toBe(true);
-        expect(bannerTextMatches('Remind me', false, acme.banner)).toBe(false);
-        expect(bannerTextMatches('Remind me', true, acme.banner)).toBe(true);
-        expect(bannerTextMatches('Acme Society', true, acme.banner)).toBe(false);
-        expect(bannerTextMatches('pledge today acme society ' + 'x'.repeat(200), true, acme.banner)).toBe(false);
-        expect(bannerTextMatches('Acme Society: fund us today', false, acme.banner)).toBe(true);
-    });
-    it('donate controls and root stops', () => {
-        expect(isCallToAction('  Pledge today', '', acme.banner)).toBe(true);
-        expect(isCallToAction('Help', 'https://pledge.acme.test/x', acme.banner)).toBe(true);
-        expect(isCallToAction('Pledge todayish', '', acme.banner)).toBe(false);
-        expect(isRootStopTag('BODY')).toBe(true);
-        expect(isRootStopTag('DIV')).toBe(false);
     });
 });
 

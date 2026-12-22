@@ -19,7 +19,6 @@ swallowed, so spacing lives inside the files.
 | navbox-categories | navbox, category links |
 | references-base | base reference list layout |
 | maintenance-polish | ambox, spacing, selection, transitions, scrollbars, reduced motion |
-| banners | hides fundraising/site notices |
 | edit-links | section edit pencil |
 | inline-tags | [citation needed] style tags |
 | page-chrome | bookmark dot, narrow-window Contents button |

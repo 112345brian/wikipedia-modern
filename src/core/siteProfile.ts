@@ -1,21 +1,7 @@
-// What core needs to know about a site, as types. The data itself (which words
-// identify a fundraising banner, which section names are bibliographies, ...) is
+// What core needs to know about a site, as types. The data itself (which section
+// names are bibliographies, which hosts are web archives, ...) is
 // supplied by an adapter (src/adapters/wikipedia/profile.ts), so core holds the
 // algorithms and not the site's volatile copy.
-
-/** How to recognise a fundraising banner. */
-export interface BannerSignature {
-    /** Wording that appears in the banner's call to action. */
-    text: RegExp;
-    /** Wording that ties the banner to the site's organisation. */
-    organisation: RegExp;
-    /** A control whose own label is the call to action. */
-    callToActionLabel: RegExp;
-    /** A control that links to the donation host. */
-    callToActionHref: string;
-    /** Longer text than this is page content, not a banner. */
-    maxTextLength: number;
-}
 
 /** Section-name conventions, matched against ids normalised by `normalizeSectionId`. */
 export interface BibliographySections {
@@ -55,7 +41,6 @@ export interface SiteProfile {
     /** Parts of a reference's text left out of its margin copy (back-links, hidden messages). */
     sourceCopySkipSelector: string;
     backMatter: BackMatterNames;
-    banner: BannerSignature;
     bibliography: BibliographySections;
     /** Web-archive hosts, matched against a bare hostname. */
     archiveHosts: RegExp;

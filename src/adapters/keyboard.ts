@@ -2,7 +2,7 @@ import { runKeyAction } from '../app/keyboard';
 import { noOutlineControls, type OutlineControls } from '../app/outlineControls';
 import { keyToAction } from '../core/keys';
 import { isEditableElement } from './platform';
-import { toggleKeysDialog } from './ui/keysDialogHost';
+import { toggleKeysDialog } from './keysDialog';
 
 const WIDGET_SELECTOR = '[role="separator"], [role="slider"], [role="listbox"], [role="menu"], [role="dialog"]';
 

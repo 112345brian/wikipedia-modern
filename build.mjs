@@ -13,8 +13,6 @@ await build({
     bundle: true,
     format: 'iife',
     target: 'es2017',
-    jsx: 'automatic',
-    jsxImportSource: 'preact',
     outfile: process.env.WM_OUT || 'wikipedia-modern.js',
     minify,
     legalComments: 'none',

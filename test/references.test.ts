@@ -3,14 +3,7 @@ import {
     coinsFirst, joinAuthors, parseCoins, refAuthors, refCardModel, refChips, refHost, refTranslation, refUrl
 } from '../src/core/references';
 import { acme } from './helpers/acmeProfile';
-import { parsePlainRef, refCleanTitle, refSurnames, type PlainRefInput, type PlainRefLink, type PlainRefNode } from '../src/core/plainRef';
 import { shortCiteLabel, shortCiteRange, shortCiteRuns, targetNoteId, unbracketCitation } from '../src/core/shortCite';
-
-const i = (pos: number, text: string, end = pos): PlainRefNode => ({ kind: 'i', pos, end, text });
-const a = (pos: number, text: string, href: string, italic: PlainRefNode | null = null): PlainRefLink =>
-    ({ kind: 'a', pos, end: pos, text, href, italic });
-const input = (o: Partial<PlainRefInput> & { text: string }): PlainRefInput =>
-    ({ blocked: false, hasIsbn: false, links: [], italics: [], ...o });
 
 describe('COinS', () => {
     it('parses, decodes and drops empty/malformed pairs', () => {
@@ -81,82 +74,6 @@ describe('card model', () => {
     });
     it('null without a title', () => {
         expect(refCardModel({}, '')).toBeNull();
-    });
-});
-
-describe('plain-text citations', () => {
-    it('cleans titles', () => {
-        expect(refCleanTitle('  “Hello   world.” ')).toBe('Hello world');
-    });
-    it('surnames', () => {
-        expect(refSurnames('Smith, John. 2007. ')).toEqual(['Smith']);
-        expect(refSurnames('John Smith and Mary van der Berg')).toEqual(['Smith', 'Berg']);
-        expect(refSurnames('Smith, J.; Jones, K. (1999)')).toEqual(['Smith', 'Jones']);
-        expect(refSurnames('Martin Luther King Jr.')).toEqual(['King']);
-        expect(refSurnames('')).toEqual([]);
-        expect(refSurnames('see the 3 things')).toBeNull();
-        expect(refSurnames('as noted in the report')).toBeNull();
-        expect(refSurnames('A. B. C. D. E. F. G. H. I.; J; K; L; M; N; O; P; Q')).toBeNull();
-        expect(refSurnames('"Quoted"')).toEqual(['Quoted']); // edge quotes are trimmed, as in the legacy code
-        expect(refSurnames('Said "Quoted" Name')).toBeNull();
-    });
-    it('italic book: Author. 2007. Title. Publisher. p. 4.', () => {
-        const text = 'Smith, John. 2007. The Big Book. Oxford University Press. pp. 4–9.';
-        const r = parsePlainRef(input({ text, italics: [i(0, 'The Big Book')] }), acme.identifierLinks)!;
-        expect(r.data).toEqual({
-            'rft.btitle': ['The Big Book'], 'rft.pub': ['Oxford University Press'], 'rft.aulast': ['Smith'],
-            'rft.date': ['2007'], 'rft.pages': ['4–9']
-        });
-        expect(r.url).toBe('');
-    });
-    it('linked article with italic journal, volume and pages', () => {
-        const text = 'Jones, A. (2011). "On things". Journal of Stuff 12.4 (2011): 391–411.';
-        const link = a(0, 'On things', 'https://s.test/x');
-        const r = parsePlainRef(input({ text, links: [link], italics: [i(1, 'Journal of Stuff')] }), acme.identifierLinks)!;
-        expect(r.data['rft.atitle']).toEqual(['On things']);
-        expect(r.data['rft.jtitle']).toEqual(['Journal of Stuff']);
-        expect(r.data['rft.volume']).toEqual(['12.4']);
-        expect(r.data['rft.pages']).toEqual(['391–411']);
-        expect(r.data['rft.aulast']).toEqual(['Jones']);
-        expect(r.url).toBe('https://s.test/x');
-    });
-    it('italic earlier than link wins; italic wrapping the link keeps the link', () => {
-        const wrap = i(0, 'Book Title', 1);
-        const r = parsePlainRef(input({ text: 'Doe. 1981. Book Title. Penguin.', links: [a(1, 'Book Title', 'https://b.test', wrap)], italics: [wrap] }), acme.identifierLinks)!;
-        expect(r.url).toBe('https://b.test');
-        expect(r.data['rft.btitle']).toEqual(['Book Title']);
-        const early = parsePlainRef(input({ text: 'Doe. 1981. Book Title. Penguin. Link text', links: [a(5, 'Link text', 'https://l.test')], italics: [i(0, 'Book Title')] }), acme.identifierLinks)!;
-        expect(early.data['rft.btitle']).toEqual(['Book Title']);
-        expect(early.url).toBe('https://l.test');
-    });
-    it('unlinked quoted title before an italic container', () => {
-        const r = parsePlainRef(input({ text: 'Smith, J. "Quoted Title." Some Journal 5 (2001): 1–9.', italics: [i(0, 'Some Journal')] }), acme.identifierLinks)!;
-        expect(r.data['rft.atitle']).toEqual(['Quoted Title']);
-        expect(r.data['rft.jtitle']).toEqual(['Some Journal']);
-    });
-    it('wayback author fallback and ISBN keeps weak entries', () => {
-        const r = parsePlainRef(input({ text: 'Big Title Archived 2010 at the Wayback Machine by Jane Roe, 1999.', italics: [i(0, 'Big Title')] }), acme.identifierLinks);
-        expect(r?.data['rft.aulast']).toEqual(['Roe']);
-        expect(r?.data['rft.date']).toEqual(['1999']);
-        expect(parsePlainRef(input({ text: 'Just Title and words xyz abc', italics: [i(0, 'Just Title')] }), acme.identifierLinks)).toBeNull();
-        expect(parsePlainRef(input({ text: 'Just Title', italics: [i(0, 'Just Title')] }), acme.identifierLinks)).not.toBeNull();
-    });
-    it('rejects prose, notes, blockers, long text and quotations', () => {
-        expect(parsePlainRef(input({ text: 'x'.repeat(430), italics: [i(0, 'x')] }), acme.identifierLinks)).toBeNull();
-        expect(parsePlainRef(input({ text: 'Smith 2000 Title', blocked: true, italics: [i(0, 'Title')] }), acme.identifierLinks)).toBeNull();
-        expect(parsePlainRef(input({ text: 'Nothing to see' }), acme.identifierLinks)).toBeNull();
-        expect(parsePlainRef(input({ text: 'Smith. Title: "a long quotation about it".', italics: [i(0, 'Title')] }), acme.identifierLinks)).toBeNull();
-        expect(parsePlainRef(input({ text: 'As the 3 authors said, Title', italics: [i(0, 'Title')] }), acme.identifierLinks)).toBeNull();
-        expect(parsePlainRef(input({ text: 'Smith. 2000. Title.', italics: [i(0, '')] }), acme.identifierLinks)).toBeNull();
-    });
-    it('ignores archive/doi/id links as title candidates', () => {
-        const r = parsePlainRef(input({
-            text: 'Roe. 2003. Title. Press. archived',
-            links: [a(0, 'archived', 'https://web.vault.test/x'), a(1, '10.1234/abc', 'https://x.test'), a(2, 'pdf', 'https://ids.test/10.1/x')],
-            italics: [i(3, 'Title')]
-        }), acme.identifierLinks)!;
-        expect(r.url).toBe('');
-        expect(r.data['rft.btitle']).toEqual(['Title']);
     });
 });
 

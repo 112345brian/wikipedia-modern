@@ -1,7 +1,6 @@
 // Composition root: the only file that knows every feature and wires them together.
 // Order matches the legacy script's init().
 import { initArticleEnd } from './adapters/articleEnd';
-import { initBannerKiller, sweepBannerTop } from './adapters/banner';
 import { initBibliographies } from './adapters/bibliography';
 import { initHeadingCopyLinks } from './adapters/headingLinks';
 import { initInlineTags } from './adapters/inlineTags';
@@ -72,10 +71,4 @@ function init(): void {
     initVectorToc();
 }
 
-// The banner killer starts at once (legacy ran it at load, before the article exists)
-// and sweeps again on DOM ready.
-initBannerKiller();
-onReady(() => {
-    sweepBannerTop();
-    init();
-});
+onReady(init);

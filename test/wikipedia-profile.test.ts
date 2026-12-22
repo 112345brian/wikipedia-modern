@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { wikipedia } from '../src/adapters/wikipedia/profile';
-import { bannerTextMatches, isCallToAction } from '../src/core/banner';
 import { backMatterStart } from '../src/core/backMatter';
 import { classifySection, isArchiveHost } from '../src/core/bibliography';
 import { isNoteMarker, noteLabel } from '../src/core/notes';
@@ -8,17 +7,6 @@ import { refChips } from '../src/core/references';
 
 // The real Wikipedia data. Core's own tests use an invented site; these pin what we ship.
 describe('wikipedia profile', () => {
-    it('recognises the fundraising banner', () => {
-        const b = wikipedia.banner;
-        expect(bannerTextMatches('Please donate now to Wikimedia Foundation', false, b)).toBe(true);
-        expect(bannerTextMatches('Maybe later', false, b)).toBe(false);
-        expect(bannerTextMatches('Maybe later', true, b)).toBe(true);
-        expect(bannerTextMatches('Wikipedia readers: give $3 and donate', false, b)).toBe(true);
-        expect(bannerTextMatches('donate now wikimedia foundation ' + 'x'.repeat(4000), true, b)).toBe(false);
-        expect(isCallToAction('  Donate now', '', b)).toBe(true);
-        expect(isCallToAction('Help', 'https://donate.wikimedia.org/x', b)).toBe(true);
-        expect(isCallToAction('Donate nowhere', '', b)).toBe(false);
-    });
     it('classifies Wikipedia section names', () => {
         const s = wikipedia.bibliography;
         expect(classifySection('Further_reading', s)).toEqual({ skip: false, strict: true, ext: false });

@@ -45,7 +45,7 @@ export function coinsFirst(data: CoinsData, keys: string[]): string {
     return '';
 }
 
-// "A", "A & B", "A, B & C", "A et al." — shared by COinS cards and DOI records.
+// "A", "A & B", "A, B & C", "A et al."
 export function joinAuthors(names: string[]): string {
     if (names.length > 3) {
         return names[0] + ' et al.';
