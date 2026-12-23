@@ -1,6 +1,6 @@
-// Output is minified (no comments, short names): the two files are generated and pasted, never hand-edited.
-// WM_MINIFY=0 gives readable output for debugging.
-const minify = process.env.WM_MINIFY !== '0';
+// Output is readable, so you can see what you are running on Wikipedia and diff it. Minifying saves
+// little, because Wikipedia minifies on-wiki scripts itself; WM_MINIFY=1 does it anyway.
+const minify = process.env.WM_MINIFY === '1';
 
 // Bundles src/main.ts into ONE self-contained script you paste into User:YourName/common.js,
 // and src/styles/main.css into ONE stylesheet you paste into User:YourName/common.css.
@@ -29,6 +29,8 @@ await build({
     target: 'es2017',
     outfile: process.env.WM_OUT || 'wikipedia-modern.js',
     minify,
+    // without this, a readable build keeps the code of a switched-off feature inside `if (false)`
+    minifySyntax: minify || excluded.length > 0,
     // as constants, so a feature that is off is removed from the script, not just skipped
     define: {
         WM_REFERENCE_CARDS: String(features.referenceCards),
