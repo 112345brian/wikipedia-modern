@@ -24,7 +24,7 @@ describe('headings', () => {
     it('aria label and url', () => {
         expect(copyButtonAriaLabel('Early life')).toBe('Copy link to section: Early life');
         expect(copyButtonAriaLabel('')).toBe('Copy section link');
-        expect(sectionUrl('https://en.wikipedia.org', '/wiki/A', 'Early life&x')).toBe('https://en.wikipedia.org/wiki/A#Early%20life%26x');
+        expect(sectionUrl('https://en.wikipedia.org', '/wiki/A', '', 'Early life&x')).toBe('https://en.wikipedia.org/wiki/A#Early%20life%26x');
     });
 });
 
@@ -153,5 +153,12 @@ describe('runBatched', () => {
         const idle: Array<() => void> = [];
         runBatched([], 2, () => { throw new Error('no'); }, (fn) => idle.push(fn));
         expect(idle).toHaveLength(0);
+    });
+});
+
+describe('sectionUrl on index.php views', () => {
+    it('keeps the query, so an old revision or preview links to itself', () => {
+        expect(sectionUrl('https://en.wikipedia.org', '/w/index.php', '?title=A&oldid=5', 'History'))
+            .toBe('https://en.wikipedia.org/w/index.php?title=A&oldid=5#History');
     });
 });

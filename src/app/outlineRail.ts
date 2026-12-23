@@ -2,7 +2,7 @@
 // section is being read. DOM-free; the page is reached through the OutlinePort.
 import {
     currentSectionIndex, currentSubIndex, formatPercent, layoutRail, readingPoint, scrollTop,
-    sectionBounds, STAND_IN, stepTarget, subBounds, tickProgress, type RailLayout, type RailNode, type RailSection
+    sectionBounds, STAND_IN, stepOnward, subBounds, tickProgress, type RailLayout, type RailNode, type RailSection
 } from '../core/outline';
 import { labelRoom, showLabels } from '../core/outlinePanel';
 import type { NodeRef, OutlineHandlers, OutlinePort, SectionSeed } from './outlinePort';
@@ -40,6 +40,8 @@ export abstract class RailModel {
     resizing = false;
     roomy = false;
     labelsOn = false;
+    /** The section the last [ or ] went to. */
+    private stepped: number | null = null;
     protected scheduled = false;
     protected listenersAdded = false;
     protected built = false;
@@ -229,9 +231,10 @@ export abstract class RailModel {
             return;
         }
 
-        const target = stepTarget(this.sections.map((s) => s.y0), this.port.viewport().scrollY, direction);
+        const target = stepOnward(this.sections.map((s) => s.y0), this.port.viewport(), direction, this.stepped);
 
         if (target >= 0) {
+            this.stepped = target;
             this.goToSection(target, { focus: true });
         }
     }

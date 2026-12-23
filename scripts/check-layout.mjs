@@ -12,13 +12,14 @@ const js = fs.readFileSync(new URL('../wikipedia-modern.js', import.meta.url), '
 const list = (name, fallback) => (process.env[name] ? process.env[name].split(',') : fallback);
 const articles = list('WM_ARTICLES', ['Logical_atomism', 'Ludwig_Wittgenstein', 'World_War_II', 'France', 'Iron', 'Pi',
     'Periodic_table', 'Roman_Empire', 'Solar_System', 'List_of_countries_by_population_(United_Nations)']);
-const widths = list('WM_WIDTHS', [900, 1280, 1440, 1920]).map(Number);
+const widths = list('WM_WIDTHS', [420, 900, 1280, 1440, 1920]).map(Number);
 
 function inspect() {
     const root = document.querySelector('#mw-content-text .mw-parser-output');
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const name = (e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} "${e.textContent.trim().slice(0, 30)}"`;
-    const seen = (e) => e.getClientRects().length && e.checkVisibility({ visibilityProperty: true });
+    const seen = (e) => e.getClientRects().length && e.checkVisibility({ visibilityProperty: true })
+        && !e.closest('.mwe-math-mathml-a11y');
     // text kept for screen readers (hidden MathML, a card's source line) is not on the page
     const clipped = (e) => {
         for (; e && e !== root; e = e.parentElement) {
@@ -56,6 +57,11 @@ function inspect() {
         && e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX));
     if (scrollers.length) failures.push(`2 ${scrollers.length} boxes scroll sideways, first ${name(scrollers[0])}`);
 
+    // content cut off by a box that neither fits it nor scrolls to it
+    const cut = [...root.querySelectorAll('table, mjx-container, pre')].filter((e) => seen(e) && e.clientWidth > 1
+        && e.scrollWidth > e.clientWidth + 6 && /hidden|clip/.test(getComputedStyle(e).overflowX));
+    if (cut.length) failures.push(`3 ${cut.length} boxes cut off, first ${name(cut[0])}`);
+
     const covers = [...document.querySelectorAll('.wm-sn'), ...root.querySelectorAll('figure, .thumb, .infobox, .sidebar, table')]
         .filter((e) => seen(e) && !e.parentElement.closest('figure, .thumb, .infobox, .sidebar, table, .wm-sn'));
     const boxes = covers.map((e) => e.getBoundingClientRect());
@@ -88,8 +94,19 @@ for (const article of articles) {
             const url = 'https://en.wikipedia.org/wiki/' + article;
             await page.goto(url, { waitUntil: 'load', timeout: 60000 }).catch(() => page.goto(url, { waitUntil: 'load', timeout: 60000 }));
             await page.addStyleTag({ content: css });
+            // logged-out fundraising banners are Wikipedia's own, and random: not what is under test
+            await page.addStyleTag({ content: '#siteNotice { display: none !important; }' });
             await page.addScriptTag({ content: js });
             await page.waitForTimeout(2500);
+            // formulas are drawn only when scrolled to: visit the whole page first
+            await page.evaluate(async () => {
+                for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) {
+                    scrollTo(0, y);
+                    await new Promise((done) => setTimeout(done, 40));
+                }
+                scrollTo(0, 0);
+            });
+            await page.waitForTimeout(1000);
             const failures = await page.evaluate(inspect);
             if (failures.length) failed++;
             console.log(`${failures.length ? 'FAIL' : 'ok  '} ${article} ${width}${marginalia === '1' ? ' marginalia' : ''}`);

@@ -1,16 +1,22 @@
 // Wide tables, formulas and code are shrunk to the text column, each with a button that shows it
-// across the whole window. Long unbreakable runs of text are allowed to break.
+// at its true size. Long unbreakable runs of text are allowed to break.
 import { fitScale } from '../core/fit';
 import { getRem } from './platform';
 
 // .noresize: hand-positioned maps, which cannot narrow
-const WIDE = 'table, pre, .mwe-math-element, .timeline-wrapper, .floatright.noresize, .floatleft.noresize';
+// Formulas come as MathJax boxes, images or MathML, depending on the reader's settings
+const WIDE = 'table, pre, mjx-container, img[class*="mwe-math-fallback"], .mwe-math-element, .timeline-wrapper, '
+    + '.floatright.noresize, .floatleft.noresize, .ib-element-periodic-table';
+// drawn at a fixed size inside an infobox: shrunk although the box it is in has its own rules
+const DRAWN = '.ib-element-periodic-table';
+// the MathML kept for screen readers beside the formula on show: never measured or shrunk
+const SPOKEN = '.mwe-math-mathml-a11y';
 // sized by their own rules
 const BOXED = '.infobox, .infobox_v2, .infobox_v3, .sidebar';
 const TEXT = 'p, li, dd, h2, h3, h4, figcaption';
 
 // the inline properties fitting overrides, and so has to give back
-const OURS = ['zoom', 'max-width', 'width'];
+const OURS = ['zoom', 'max-width', 'width', 'overflow-x'];
 
 interface Fitted {
     el: HTMLElement;
@@ -33,7 +39,12 @@ function textRoom(root: Element, el: Element): number {
     const measure = parseFloat(getComputedStyle(root).getPropertyValue('--wm-measure')) || 42;
     const column = root.getBoundingClientRect();
     const right = Math.min(column.right, column.left + measure * getRem());
-    const parent = el.parentElement!;
+    let parent = el.parentElement!;
+
+    // an inline wrapper is only as wide as what is in it
+    while (parent !== root && /^(inline|contents)$/.test(getComputedStyle(parent).display)) {
+        parent = parent.parentElement!;
+    }
     // the parent's inside edge: a scrollbar's gutter is not room
     const inside = parent.clientWidth
         ? parent.getBoundingClientRect().left + parent.clientLeft + parent.clientWidth
@@ -68,12 +79,6 @@ function showFull({ el, own }: Fitted): void {
     dialog.addEventListener('close', () => dialog.remove());
     document.body.appendChild(dialog);
     dialog.showModal();
-
-    const k = fitScale(frame.clientWidth, Math.max(copy.offsetWidth, copy.scrollWidth));
-
-    if (k < 1) {
-        copy.style.setProperty('zoom', String(k));
-    }
 }
 
 function button(item: Fitted): HTMLElement {
@@ -141,10 +146,20 @@ function fit(root: Element, item: Fitted): void {
     el.style.setProperty('zoom', String(fitScale(room, natural)));
 
     // a table will not go under its own minimum, and zoomed text can set a new one: look again
-    for (let pass = 0; pass < 4 && el.getBoundingClientRect().width > room + 1; pass++) {
-        natural = Math.max(natural + 1, Math.ceil(natural * (el.getBoundingClientRect().width / room)), el.scrollWidth);
+    const spills = (): boolean => el.getBoundingClientRect().width > room + 1
+        || (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1);
+
+    for (let pass = 0; pass < 4 && spills(); pass++) {
+        // what spilled is added twice over: zoom rounds, and a border may not count towards the width
+        natural = Math.max(natural + 1, Math.ceil(natural * (el.getBoundingClientRect().width / room)),
+            el.scrollWidth + 2 * Math.max(0, el.scrollWidth - el.clientWidth));
         el.style.setProperty('width', natural + 'px', 'important');
         el.style.setProperty('zoom', String(fitScale(room, natural)));
+    }
+
+    // a few pixels of border that no width will take in: not something to scroll to
+    if (el.scrollWidth - el.clientWidth <= 6) {
+        el.style.setProperty('overflow-x', 'clip', 'important');
     }
 
     item.bar = item.bar || button(item);
@@ -164,18 +179,30 @@ function wrapText(root: Element): void {
 }
 
 export function initFitWide(root: Element): void {
-    const items: Fitted[] = Array.from(root.querySelectorAll<HTMLElement>(WIDE))
-        // the outermost one only, and not what a box already sizes
-        .filter((el) => !el.parentElement!.closest(WIDE) && !el.closest(BOXED))
-        .map((el) => ({
-            el,
-            bar: null,
-            own: OURS.map((name) => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)])
-        }));
+    const items = new Map<HTMLElement, Fitted>();
     let frame = 0;
+
+    // formulas are drawn as the reader scrolls to them, so look again each time
+    function collect(): void {
+        root.querySelectorAll<HTMLElement>(WIDE).forEach((el) => {
+            // the outermost one only, and not what a box already sizes
+            const inside = el.matches(DRAWN) ? null : el.parentElement!.closest(WIDE) || el.closest(BOXED);
+
+            if (items.has(el) || inside || el.closest(SPOKEN)) {
+                return;
+            }
+
+            items.set(el, {
+                el,
+                bar: null,
+                own: OURS.map((name) => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)])
+            });
+        });
+    }
 
     function run(): void {
         frame = 0;
+        collect();
         items.forEach((item) => fit(root, item));
         wrapText(root);
     }
@@ -191,6 +218,14 @@ export function initFitWide(root: Element): void {
     window.addEventListener('load', schedule);
     root.addEventListener('load', schedule, true);
     document.fonts?.ready.then(schedule);
+
+    // a formula drawn inside a table that was already shrunk changes what has to fit, not the table's box
+    new MutationObserver((changes) => {
+        if (changes.some((change) => Array.from(change.addedNodes).some((node) =>
+            !(node as Element).classList?.contains('wm-fit-bar')))) {
+            schedule();
+        }
+    }).observe(root, { childList: true, subtree: true });
 
     // opening a collapsed table changes the article's size
     if (typeof ResizeObserver !== 'undefined') {

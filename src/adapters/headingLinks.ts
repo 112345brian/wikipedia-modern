@@ -69,7 +69,7 @@ export function initHeadingCopyLinks(root: Element): void {
         button.title = 'Copy section link';
 
         const copyLink = (): void => {
-            const url = sectionUrl(window.location.origin, window.location.pathname, id);
+            const url = sectionUrl(window.location.origin, window.location.pathname, window.location.search, id);
 
             copyText(url).then(
                 () => {

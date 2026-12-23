@@ -166,12 +166,14 @@
 
     ol.references > li {
         padding-right: 0.25rem;
-        padding-top: 1.6rem;
     }
 
+    /* no gutter at this width: the back-links take a line of their own above the citation */
     ol.references .mw-cite-backlink {
-        top: 0.3rem;
-        max-width: none;
+        float: none;
+        display: block;
+        margin: 0;
+        width: auto;
     }
 
     .wm-ref-au { grid-row: 1; grid-column: 1; }

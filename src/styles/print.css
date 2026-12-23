@@ -1,0 +1,50 @@
+/* ==========================================================================
+   FILE: print.css
+   Paper and PDF: full citations instead of cards, dark text whatever the screen theme,
+   none of the on-screen controls. Must stay last.
+   ========================================================================== */
+
+@media print {
+    html.skin-theme-clientpref-night,
+    html.skin-theme-clientpref-night body,
+    html.skin-theme-clientpref-night .mw-body,
+    html.skin-theme-clientpref-night .mw-body-content,
+    html.skin-theme-clientpref-night .vector-body {
+        --background-color-base: #fff !important;
+        --border-color-base: #a2a9b1 !important;
+        --color-base: #202122 !important;
+        --color-emphasized: #000 !important;
+        --color-subtle: #54595d !important;
+        --color-progressive: #36c !important;
+        background-color: #fff !important;
+        color: #202122 !important;
+    }
+
+    ol.references > li.wm-ref-enhanced > .reference-text,
+    ol.references > li.wm-ref-merged > * {
+        display: block;
+        visibility: visible;
+    }
+
+    ol.references > li.wm-ref-merged {
+        height: auto;
+        overflow: visible;
+    }
+
+    ol.references .wm-ref-card,
+    .wm-bib-enhanced > :not(.wm-bib-src),
+    .wm-fit-bar,
+    #wm-outline,
+    #wm-toc-backdrop {
+        display: none !important;
+    }
+
+    .wm-bib-enhanced > .wm-bib-src {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+    }
+}

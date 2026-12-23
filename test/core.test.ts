@@ -49,3 +49,13 @@ describe('validTocWidth', () => {
         expect(validTocWidth(' 18rem ', 16)).toBe('18rem');
     });
 });
+
+describe('readingMinutes beyond ASCII', () => {
+    it('counts words in any alphabet, accented ones once', () => {
+        expect(readingMinutes('слово '.repeat(2300))).toBe(10);
+        expect(readingMinutes('Müller '.repeat(2300))).toBe(10);
+    });
+    it('counts Chinese and Japanese by the character', () => {
+        expect(readingMinutes('哲学は'.repeat(1000))).toBe(6);
+    });
+});

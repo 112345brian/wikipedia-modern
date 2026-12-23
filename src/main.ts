@@ -9,7 +9,7 @@ import { initKeyboardShortcuts } from './adapters/keyboard';
 import { initMajorFigures } from './adapters/majorFigures';
 import { fitMarginFigures, initMarginaliaToggle, initMarginFigures, initMarginHoverCards, initSidenotes } from './adapters/margin';
 import { createOutlinePort } from './adapters/outlineDom';
-import { getArticleRoot, onReady } from './adapters/platform';
+import { getArticleRoot, onContentReplaced, onReady } from './adapters/platform';
 import { initReadingTime } from './adapters/readingTime';
 import { initVectorSideMenus } from './adapters/vectorSideMenus';
 import { buildRefCard, initQuietCitations, initReferences } from './adapters/references';
@@ -40,6 +40,16 @@ const outline: OutlineControls = {
     hasSections: () => outlineApi.hasSections()
 };
 
+/** What is added to the article's own content, and so has to be added again when it is replaced. */
+function decorate(root: Element): void {
+    initHeadingCopyLinks(root);
+    initReferences(root); // references + hashchange/target page
+    initBibliographies(root, (li) => buildRefCard(li, li));
+    initQuietCitations(root);
+    initMajorFigures(root);
+    initFitWide(root);
+}
+
 function init(): void {
     const root = getArticleRoot();
 
@@ -53,12 +63,7 @@ function init(): void {
 
     initVectorSideMenus();
     initMarginaliaToggle();
-    initHeadingCopyLinks(root);
-    initReferences(root); // references + hashchange/target page
-    initBibliographies(root, (li) => buildRefCard(li, li));
-    initQuietCitations(root);
-    initMajorFigures(root);
-    initFitWide(root);
+    decorate(root);
     initMarginHoverCards(root);
     initMarginFigures();
 
@@ -73,6 +78,12 @@ function init(): void {
     initArticleEnd(root, minutes, outline);
     initKeyboardShortcuts(outline);
     initVectorToc();
+
+    // the outline and margin notes keep what they built: those want a reload
+    onContentReplaced(root, (next) => {
+        decorate(next);
+        initInlineTags(next);
+    });
 }
 
 onReady(init);

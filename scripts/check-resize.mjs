@@ -89,6 +89,8 @@ async function load(browser, [width, height], pinPref) {
             await page.addInitScript({ path: SCRIPT });
             await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 45000 });
             await page.addStyleTag({ path: STYLE });
+            // a logged-out fundraising banner comes and goes between loads
+            await page.addStyleTag({ content: '#siteNotice { display: none !important; }' });
             await page.waitForTimeout(3500);
 
             return { context, page };

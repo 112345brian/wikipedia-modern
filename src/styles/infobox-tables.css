@@ -69,8 +69,12 @@ html.skin-theme-clientpref-night .infobox {
        under the paragraph, at a modest size */
     .mw-parser-output figure[typeof~="mw:File/Thumb"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
     .mw-parser-output figure[typeof~="mw:File/Frame"]:not(.mw-halign-left):not(.mw-halign-none):not(.mw-halign-center),
+    .mw-parser-output figure[typeof~="mw:File/Thumb"].mw-halign-left,
+    .mw-parser-output figure[typeof~="mw:File/Frame"].mw-halign-left,
     .mw-parser-output .thumb.tright,
+    .mw-parser-output .thumb.tleft,
     .mw-parser-output .tmulti.tright,
+    .mw-parser-output .tmulti.tleft,
     .mw-parser-output .floatright,
     :is(.mw-parser-output, .mw-parser-output section) > table[style*="float:right"],
     :is(.mw-parser-output, .mw-parser-output section) > table[style*="float: right"],
@@ -90,7 +94,7 @@ html.skin-theme-clientpref-night .infobox {
 .mw-parser-output :is(table.infobox, table.sidebar) > :is(tbody, caption) {
     display: block !important;
 }
-.mw-parser-output :is(table.infobox, table.sidebar) > tbody > tr {
+.mw-parser-output :is(table.infobox, table.sidebar) > tbody > tr:not([hidden], [style*="display:none"], [style*="display: none"]) {
     display: flex !important;
 }
 .mw-parser-output :is(table.infobox, table.sidebar) > tbody > tr > :is(th, td) {

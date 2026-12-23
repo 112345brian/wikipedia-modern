@@ -71,7 +71,7 @@ a.wm-ref-title:focus-visible {
 
 .wm-ref-meta {
     display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr) 2.4rem 6.2rem;
+    grid-template-columns: 7.5rem minmax(0, 1fr) 3rem 6.2rem;
     column-gap: 0.7rem;
     margin-top: 0.15rem;
     color: var(--color-subtle, #54595d);
@@ -89,6 +89,11 @@ a.wm-ref-title:focus-visible {
 .wm-ref-yr,
 .wm-ref-pp {
     font-variant-numeric: tabular-nums;
+}
+
+/* a year never breaks */
+.wm-ref-meta > .wm-ref-yr {
+    overflow-wrap: normal;
 }
 
 
@@ -162,6 +167,11 @@ ol.references > li.wm-ref-merged {
     padding: 0 !important;
     border: 0 !important;
     overflow: hidden;
+}
+
+/* out of sight means out of the tab order too */
+ol.references > li.wm-ref-merged > * {
+    visibility: hidden;
 }
 
 ol.references > li.wm-ref-merged::marker {

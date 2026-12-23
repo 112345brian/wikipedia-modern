@@ -24,6 +24,43 @@ await build({
 function inline(file) {
     return readFileSync(file, 'utf8').replace(/^@import\s+["'](.+?)["'];\s*\n/gm, (_, rel) => inline(resolve(dirname(file), rel)));
 }
-const css = inline('src/styles/main.css');
+// Vector has two ways into dark mode: chosen ("night") and following the system ("os"). The sources
+// are written for the first; each of their night rules is repeated here for the second, in place,
+// so the cascade is the same in both.
+const NIGHT = 'html.skin-theme-clientpref-night';
+
+function followSystem(source) {
+    const text = source.replace(/\/\*[\s\S]*?\*\//g, '');
+    let out = '';
+    let start = 0;
+
+    for (let i = 0, depth = 0, open = 0; i < text.length; i++) {
+        if (text[i] === '{' && depth++ === 0) {
+            open = i;
+        } else if (text[i] === '}' && --depth === 0) {
+            const prelude = text.slice(start, open).trim();
+            const body = text.slice(open + 1, i);
+
+            if (prelude.startsWith('@media')) {
+                out += prelude + '{' + followSystem(body) + '}';
+            } else {
+                out += prelude + '{' + body + '}';
+                // selectors only have top-level commas between them here: no night rule uses :is(a, b) on the root
+                const night = prelude.split(/,(?![^(]*\))/).filter((s) => s.includes(NIGHT));
+
+                if (night.length) {
+                    out += '@media (prefers-color-scheme: dark){'
+                        + night.join(',').replaceAll(NIGHT, 'html.skin-theme-clientpref-os') + '{' + body + '}}';
+                }
+            }
+
+            start = i + 1;
+        }
+    }
+
+    return out;
+}
+
+const css = followSystem(inline('src/styles/main.css'));
 const out = minify ? (await transform(css, { loader: 'css', minify: true, legalComments: 'none' })).code : css;
 writeFileSync(process.env.WM_CSS_OUT || 'wikipedia-modern.css', out);

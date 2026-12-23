@@ -15,6 +15,22 @@ export function getArticleRoot(): Element | null {
     return document.querySelector(ARTICLE_SELECTOR);
 }
 
+type Mw = { hook(name: string): { add(listener: () => void): void } };
+
+/** Calls back with each new article root MediaWiki puts on the page without reloading it (an editor's save). */
+export function onContentReplaced(current: Element, callback: (root: Element) => void): void {
+    const seen = new WeakSet<Element>([current]);
+
+    (window as unknown as { mw?: Mw }).mw?.hook('wikipage.content').add(() => {
+        const root = getArticleRoot();
+
+        if (root && !seen.has(root)) {
+            seen.add(root);
+            callback(root);
+        }
+    });
+}
+
 export function getRem(): number {
     return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 }

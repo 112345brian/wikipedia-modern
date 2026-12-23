@@ -38,18 +38,53 @@
     height: 100vh;
     max-height: none;
     max-width: none;
-    overflow-x: hidden;
+    overflow: auto;
     padding: 1rem;
     width: 100vw;
 }
+/* stays in reach while the view is scrolled */
 .wm-full-close {
+    background: var(--background-color-base, #fff);
     font-size: 0.9rem;
+    left: 0;
     margin-bottom: 0.75rem;
+    position: sticky;
+    top: 0;
 }
+/* true size: as wide as the content wants, and the dialog scrolls to it */
 .wm-full-frame,
 .wm-full-frame .mw-parser-output {
     max-width: none !important;
-    width: 100%;
+    width: max-content;
+}
+.wm-full-frame .mw-parser-output > * {
+    margin: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
+}
+
+/* Rows and galleries with fixed or unwrappable items: let them wrap and narrow with the window */
+.mw-parser-output :is(#sister-projects-list, .sister-bar, .sister-bar-content) {
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+}
+.mw-parser-output .sister-bar-content {
+    flex: 1 1 10rem !important;
+    max-width: 100% !important;
+}
+.mw-parser-output :is(#sister-projects-list, .sister-bar-content) > li {
+    flex-basis: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+}
+.mw-parser-output ul.gallery li.gallerybox,
+.mw-parser-output ul.gallery li.gallerybox :is(.thumb, .gallerytext, div) {
+    max-width: 100% !important;
+}
+.mw-parser-output ul.gallery li.gallerybox img {
+    height: auto !important;
+    max-width: 100% !important;
 }
 
 @media print {
