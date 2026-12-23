@@ -1,51 +1,14 @@
 // What the outline controller needs from the page. Implemented in adapters/outlineDom.ts;
 // the controller (app/outline.ts) never sees an element, only these numbers and callbacks.
 
-export interface SectionSeed {
-    id: string;
-    label: string;
-    subs: { id: string; label: string }[];
-}
-
-/** A tick on the rail: a section (`sub` null), one of its subsections, or a group's stand-in (core STAND_IN). */
-export interface NodeRef {
-    section: number;
-    sub: number | null;
-}
-
-export interface PageMeasure {
-    /** Absolute top of each section's heading (index 0 ignored). */
-    tops: number[];
-    /** Absolute top of each section's subsection headings. */
-    subTops: number[][];
-    total: number;
-}
-
-export interface RailMeasure {
-    height: number;
-    lineH: number;
-}
-
 export interface ViewportInfo {
     scrollY: number;
     height: number;
     scrollHeight: number;
 }
 
-export interface TickState {
-    ref: NodeRef;
-    pct: string;
-    current: boolean;
-}
-
 export interface OutlineHandlers {
-    remeasure(): void;
-    scrolled(): void;
-    tickOver(ref: NodeRef | null): void;
-    tickLeave(): void;
-    tickClick(ref: NodeRef): void;
-    handleFocus(): void;
-    handleBlur(): void;
+    /** The Contents button was pressed. */
     handleClick(): void;
 }
 
@@ -69,26 +32,19 @@ export interface ResizerHandlers {
 export interface OutlinePort {
     /* page model */
     alreadyBuilt(): boolean;
-    collect(root: unknown): SectionSeed[];
-    mount(seeds: readonly SectionSeed[], metaFrom: number, handlers: OutlineHandlers): void;
-    measurePage(): PageMeasure;
-    measureRail(): RailMeasure;
+    /** Section ids, the first ('') standing for the top of the page. */
+    collect(root: unknown): string[];
+    /** Add the Contents button. */
+    mount(handlers: OutlineHandlers): void;
+    /** Absolute top of each section's heading (index 0 ignored). */
+    measureTops(): number[];
     viewport(): ViewportInfo;
     contentLeft(): number | null;
-
-    /* rail */
-    setLabelsOn(on: boolean, roomPx: number): void;
-    applyRail(layout: import('../core/outline').RailLayout): void;
-    applyTicks(states: readonly TickState[], force: boolean): void;
-    setHandleLabel(label: string): void;
-    showTip(text: string, top: number, ref: NodeRef): boolean;
-    tickRect(ref: NodeRef): { top: number; height: number } | null;
-    hideTip(): void;
 
     /* navigation */
     scrollToY(top: number): void;
     pushSectionHistory(id: string | null): void;
-    focusHeading(ref: NodeRef): void;
+    focusHeading(section: number): void;
 
     /* panel */
     panelPresent(): boolean;
@@ -133,5 +89,4 @@ export interface OutlinePort {
     storageGet(key: string): string | null;
     storageSet(key: string, value: string): void;
     after(ms: number, callback: () => void): number;
-    frame(callback: () => void): void;
 }

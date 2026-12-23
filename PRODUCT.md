@@ -12,7 +12,7 @@ Wikipedia readers, primarily the author, who read long articles on desktop in Ve
 
 ## Product Purpose
 
-A personal userstyle and userscript pair that restyles Wikipedia's Vector 2022 skin and adds a few reading aids: an estimated reading time, copy-link buttons on section headings, a flat Contents sidebar pinned beside the text (with a tick rail when collapsed, a resizable width, and subsections that all show when the list fits and otherwise open only for the section being read; article sections and back matter stay available together in the full list, while the rail uses a jump link to the other group), figures and infoboxes that hang in the right margin on wide windows, structured entries for templated references, and quieter chrome (a hover pencil for section edit links, a small `?` badge in place of inline maintenance tags such as "citation needed"). Success is that long articles read more comfortably and the page feels calmer than stock Vector 2022, without breaking Wikipedia's own behavior.
+A personal userstyle and userscript pair that restyles Wikipedia's Vector 2022 skin and adds a few reading aids: an estimated reading time, copy-link buttons on section headings, a flat Contents sidebar pinned beside the text (with a Contents button when unpinned, a resizable width, and subsections that all show when the list fits and otherwise open only for the section being read; article sections and back matter stay available together in the full list), figures and infoboxes that hang in the right margin on wide windows, structured entries for templated references, and quieter chrome (a hover pencil for section edit links, a small `?` badge in place of inline maintenance tags such as "citation needed"). Success is that long articles read more comfortably and the page feels calmer than stock Vector 2022, without breaking Wikipedia's own behavior.
 
 ## Positioning
 
@@ -56,4 +56,4 @@ Three rules are never broken (`npm run check-layout` enforces them on real artic
 
 ## Accessibility & Inclusion
 
-No product-specific standard was stated. Treat WCAG AA contrast, keyboard operability and reduced-motion respect as the baseline for the added controls (Contents resizer, pin and rail, copy-link buttons, edit pencil).
+No product-specific standard was stated. Treat WCAG AA contrast, keyboard operability and reduced-motion respect as the baseline for the added controls (Contents resizer, pin and button, copy-link buttons, edit pencil).

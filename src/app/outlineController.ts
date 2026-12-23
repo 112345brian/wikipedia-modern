@@ -1,8 +1,8 @@
-// Vector TOC placement and tracking, on top of the rail and the panel.
+// Vector TOC placement and tracking, on top of the model and the panel.
 import { shouldUseRoomyToc } from '../core/outlinePanel';
 import { validTocWidth } from '../core/tocWidth';
 import { PinResize } from './outlinePin';
-import { STORAGE_TOC_W } from './outlineRail';
+import { STORAGE_TOC_W } from './outlineModel';
 
 export class Controller extends PinResize {
     protected readonly handlers = this;

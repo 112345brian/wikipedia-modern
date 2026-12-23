@@ -12,12 +12,12 @@ function getArticleText(root: Element): string {
         .join(' ');
 }
 
-/** Adds "N min read" to the byline (or under the title). Returns the minutes (0 = too short). */
-export function initReadingTime(root: Element): number {
+/** Adds "N min read" to the byline (or under the title); nothing for a very short article. */
+export function initReadingTime(root: Element): void {
     const minutes = readingMinutes(getArticleText(root));
 
     if (!minutes || document.getElementById('wm-reading-time')) {
-        return minutes;
+        return;
     }
 
     const byline = document.querySelector('#siteSub');
@@ -29,7 +29,7 @@ export function initReadingTime(root: Element): number {
     if (byline) {
         byline.appendChild(document.createTextNode(' · '));
         byline.appendChild(readingTime);
-        return minutes;
+        return;
     }
 
     const heading = document.querySelector('#firstHeading');
@@ -38,6 +38,4 @@ export function initReadingTime(root: Element): number {
         readingTime.style.display = 'block';
         heading.insertAdjacentElement('afterend', readingTime);
     }
-
-    return minutes;
 }

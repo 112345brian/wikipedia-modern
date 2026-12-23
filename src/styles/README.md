@@ -10,7 +10,6 @@ swallowed, so spacing lives inside the files.
 | File | What it styles |
 | --- | --- |
 | typography | body/heading/monospace type, dark-mode text |
-| chrome | sidebar, menu headers, search tube |
 | links | link colours, red links, external icon, reference superscripts |
 | infobox-tables | infobox, wikitable |
 | toc | Vector TOC, legacy inline TOC, wide-window float rules |
@@ -23,10 +22,9 @@ swallowed, so spacing lives inside the files.
 | inline-tags | [citation needed] style tags |
 | page-chrome | bookmark dot, narrow-window Contents button |
 | companion | small styles for script-built elements |
-| article-end | end-of-article block |
 | keys-dialog | `?` shortcut dialog |
 | outline-panel | roomy-layout outline sidebar (≥53.125rem) |
-| outline-rail | tick rail, labels, resizer (≥53.125rem) |
+| outline-button | Contents button, panel resizer (≥53.125rem) |
 | ref-cards | structured reference cards |
 | ref-lists | bibliography/external-link cards, narrow layout |
 | margin | margin figures, marginalia switch and card |
@@ -41,13 +39,9 @@ share specificity. Keep the import order above. In particular:
   light rules in the same file.
 - `infobox-tables`, `toc` and `maintenance-polish` contain media queries that adjust base rules
   earlier in the same file; keep them after those rules.
-- `outline-panel` before `outline-rail`; `outline-panel` starts with the rule that hides
+- `outline-panel` before `outline-button`; `outline-panel` starts with the rule that hides
   `#wm-outline`/`#wm-toc-backdrop` by default.
 - `references-base` → `ref-cards` → `ref-lists` → later reference/margin files, as written.
 - `hover-cards` last (its reduced-motion block relies on the keyframes above it).
 
-Do not merge or reorder rules to "tidy". To check a refactor, build readable copies of the old and new
-CSS (`WM_MINIFY=0 WM_CSS_OUT=... npm run build`) and run
-`WM_JS=wikipedia-modern.js node scripts/css-compare.mjs old.css new.css <article-url>`: it swaps one
-stylesheet for the other on the same live page and diffs every element's computed style, light and dark,
-at two widths, with the help dialog and outline open.
+Do not merge or reorder rules to "tidy".

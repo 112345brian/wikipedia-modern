@@ -1,4 +1,4 @@
-// Elements shared between the rail and the panel parts of the outline's page access.
+// Elements shared between the button and the panel parts of the outline's page access.
 export const dom: { nav: HTMLElement | null; handle: HTMLButtonElement | null } = { nav: null, handle: null };
 
 export const rootEl = (): HTMLElement => document.documentElement;

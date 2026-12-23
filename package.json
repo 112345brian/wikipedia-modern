@@ -10,8 +10,7 @@
     "check": "npm run typecheck && npm test",
     "check-resize": "node scripts/check-resize.mjs",
     "check-column": "node scripts/check-column.mjs",
-    "check-layout": "node scripts/check-layout.mjs",
-    "parity": "node scripts/parity.mjs"
+    "check-layout": "node scripts/check-layout.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

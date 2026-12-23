@@ -27,13 +27,20 @@ npm run build          # src/ -> wikipedia-modern.js
 npm run check          # tsc + tests
 ```
 
+## Optional parts
+
+Reference cards and keyboard shortcuts are on by default. To leave one out of both files, set it to `false` in `features` at the top of `build.mjs`, or build with `WM_OFF`:
+
+```bash
+WM_OFF=referenceCards,keyboardShortcuts npm run build
+```
+
 ## Checks against live pages
 
 ```bash
 npm run check-resize   # layout after live window resizes must equal a fresh load
-npm run parity -- old.js new.js [article-url]   # diff the wm-* DOM footprint of two builds
 ```
 
 `npm run check-layout` loads articles at several widths, with and without marginalia, and fails if a line of text is wider than the measure, anything scrolls sideways, or a note, picture or table lies over text or over each other.
 
-`check-resize` loads an article fresh at several window sizes, then resizes one live page through the same sizes without reloading, and fails if the live page's layout differs from a fresh load (stale pinned panel, rail ticks, figure placement, overflow). `WM_SCRIPT` / `WM_STYLE` point it at other files. `node scripts/css-compare.mjs a.css b.css` swaps one stylesheet for another on the same live page and diffs every element's computed style.
+`check-resize` loads an article fresh at several window sizes, then resizes one live page through the same sizes without reloading, and fails if the live page's layout differs from a fresh load (stale pinned panel, Contents button, figure placement, overflow). `WM_SCRIPT` / `WM_STYLE` point it at other files.

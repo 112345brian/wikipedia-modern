@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { initOutline, initVectorToc, outlineApi } from '../src/app/outline';
 import { backMatterStart } from '../src/core/backMatter';
-import { STAND_IN } from '../src/core/outline';
 import { acme } from './helpers/acmeProfile';
 import type { OutlineHandlers, OutlinePort, PanelHandlers, ResizerHandlers } from '../src/app/outlinePort';
 
@@ -21,18 +20,14 @@ function makeFake(ids: string[]): Fake {
     const noop = (): void => { /* */ };
     const port: Partial<OutlinePort> = {
         alreadyBuilt: () => false,
-        collect: () => ids.map((id) => ({ id, label: id || 'Top', subs: [] })),
-        mount: (_s, _m, h) => { f.handlers = h; },
-        measurePage: () => ({ tops: ids.map((_, i) => i * 1000), subTops: ids.map(() => []), total: ids.length * 1000 }),
-        measureRail: () => ({ height: 600, lineH: 16 }),
+        collect: () => [...ids],
+        mount: (h) => { f.handlers = h; f.log.push('mount'); },
+        measureTops: () => ids.map((_, i) => i * 1000),
         viewport: () => ({ scrollY: f.state.scrollY, height: 800, scrollHeight: ids.length * 1000 }),
         contentLeft: () => 260,
-        setLabelsOn: noop, applyRail: noop, applyTicks: noop,
-        setHandleLabel: (l) => f.log.push('label:' + l),
-        showTip: () => true, tickRect: () => ({ top: 0, height: 10 }), hideTip: noop,
         scrollToY: (y) => f.log.push('scroll:' + y),
         pushSectionHistory: (id) => f.log.push('hash:' + id),
-        focusHeading: (r) => f.log.push('focus:' + r.section),
+        focusHeading: (s) => f.log.push('focus:' + s),
         panelPresent: () => f.state.panel, hasHandle: () => true,
         focusInsideOutline: () => f.state.focusInside, blurActive: () => f.log.push('blur'),
         focusOutlinePanel: () => f.log.push('focusPanel'), centerActiveItem: noop,
@@ -56,7 +51,7 @@ function makeFake(ids: string[]): Fake {
         watchToc: noop, onViewportResize: noop,
         viewportWidth: () => f.state.viewportW, viewportRem: () => f.state.viewportW / 16, rem: () => 16,
         storageGet: (k) => f.store[k] ?? null, storageSet: (k, v) => { f.store[k] = v; },
-        after: (_ms, cb) => f.timers.push(cb), frame: (cb) => { cb(); }
+        after: (_ms, cb) => f.timers.push(cb)
     };
 
     f.port = port as OutlinePort;
@@ -72,9 +67,9 @@ beforeEach(() => {
 });
 
 describe('outline controller', () => {
-    it('builds a model and reports sections', () => {
+    it('adds the Contents button and reports sections', () => {
         expect(outlineApi.hasSections()).toBe(true);
-        expect(fake.log).toContain('label:Top');
+        expect(fake.log).toContain('mount');
     });
 
     it('does nothing for fewer than two sections', () => {
@@ -130,7 +125,7 @@ describe('outline controller', () => {
         expect(fake.panelHandlers?.escape()).toBe(false);
     });
 
-    it('opens the panel from the rail without changing the saved pin preference', () => {
+    it('opens the panel from the Contents button without changing the saved pin preference', () => {
         initVectorToc();
         fake.panelHandlers?.pinClicked();
         fake.handlers?.handleClick();
@@ -151,12 +146,6 @@ describe('outline controller', () => {
     it('marks back matter in Vector\'s list from the first back-matter entry', () => {
         initVectorToc();
         expect(fake.log).toContain('meta:2');
-    });
-
-    it('clicking a group stand-in on the rail jumps to that group', () => {
-        fake.handlers?.tickClick({ section: 3, sub: STAND_IN });
-        fake.handlers?.tickClick({ section: 0, sub: STAND_IN });
-        expect(fake.log).toEqual(expect.arrayContaining(['hash:Endnotes', 'hash:null']));
     });
 
     it('persists a dragged width, clamped', () => {

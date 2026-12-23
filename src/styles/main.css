@@ -10,7 +10,6 @@
 
 
 @import "./typography.css";
-@import "./chrome.css";
 @import "./links.css";
 @import "./infobox-tables.css";
 @import "./toc.css";
@@ -23,10 +22,9 @@
 @import "./inline-tags.css";
 @import "./page-chrome.css";
 @import "./companion.css";
-@import "./article-end.css";
 @import "./keys-dialog.css";
 @import "./outline-panel.css";
-@import "./outline-rail.css";
+@import "./outline-button.css";
 @import "./ref-cards.css";
 @import "./ref-lists.css";
 @import "./margin.css";

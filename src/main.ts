@@ -1,6 +1,5 @@
 // Composition root: the only file that knows every feature and wires them together.
 // Order matches the legacy script's init().
-import { initArticleEnd } from './adapters/articleEnd';
 import { initBibliographies } from './adapters/bibliography';
 import { initFitWide } from './adapters/fitWide';
 import { initHeadingCopyLinks } from './adapters/headingLinks';
@@ -18,7 +17,7 @@ import { initOutline, initVectorToc, outlineApi } from './app/outline';
 
 const ROOT_FLAG = 'wikipediaModernJs';
 
-// What the keyboard shortcuts and the end-of-article block need from the outline.
+// What the keyboard shortcuts need from the outline.
 const outline: OutlineControls = {
     toggle: () => outlineApi.toggle(),
     step: (direction) => {
@@ -36,15 +35,16 @@ const outline: OutlineControls = {
 
         outlineApi.goTo(0, { focus: false });
         return true;
-    },
-    hasSections: () => outlineApi.hasSections()
+    }
 };
 
 /** What is added to the article's own content, and so has to be added again when it is replaced. */
 function decorate(root: Element): void {
     initHeadingCopyLinks(root);
-    initReferences(root); // references + hashchange/target page
-    initBibliographies(root, (li) => buildRefCard(li, li));
+    if (WM_REFERENCE_CARDS) {
+        initReferences(root); // references + hashchange/target page
+        initBibliographies(root, (li) => buildRefCard(li, li));
+    }
     initQuietCitations(root);
     initMajorFigures(root);
     initFitWide(root);
@@ -59,7 +59,7 @@ function init(): void {
 
     document.documentElement.dataset[ROOT_FLAG] = 'true';
 
-    const minutes = initReadingTime(root);
+    initReadingTime(root);
 
     initVectorSideMenus();
     initMarginaliaToggle();
@@ -75,8 +75,9 @@ function init(): void {
     });
     initInlineTags(root);
     initOutline(root, createOutlinePort());
-    initArticleEnd(root, minutes, outline);
-    initKeyboardShortcuts(outline);
+    if (WM_KEYBOARD_SHORTCUTS) {
+        initKeyboardShortcuts(outline);
+    }
     initVectorToc();
 
     // the outline and margin notes keep what they built: those want a reload

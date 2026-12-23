@@ -8,13 +8,10 @@ export interface OutlineControls {
     step(direction: 1 | -1): boolean;
     /** Scroll to the top of the article. Returns false when there are no sections. */
     goHome(): boolean;
-    /** True when the article has outline sections (the end-of-article block needs this). */
-    hasSections(): boolean;
 }
 
 export const noOutlineControls: OutlineControls = {
     toggle: () => false,
     step: () => false,
-    goHome: () => false,
-    hasSections: () => false
+    goHome: () => false
 };

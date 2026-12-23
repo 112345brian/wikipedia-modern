@@ -183,7 +183,7 @@ export function createPanelDom() {
 
             button.setAttribute('aria-pressed', pinned ? 'true' : 'false');
             button.textContent = pinned ? '‹' : '›';
-            button.title = pinned ? 'Unpin the contents (collapse to the rail)' : 'Pin the contents beside the text';
+            button.title = pinned ? 'Unpin the contents (collapse to a button)' : 'Pin the contents beside the text';
             button.setAttribute('aria-label', button.title);
         },
     } satisfies Partial<OutlinePort>;

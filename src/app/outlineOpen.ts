@@ -1,8 +1,8 @@
 // The titled panel opening and closing: overlay state, hover, focus, Escape, backdrop.
 import type { PanelHandlers } from './outlinePort';
-import { RailEvents } from './outlineEvents';
+import { OutlineModel } from './outlineModel';
 
-export abstract class PanelOpen extends RailEvents implements PanelHandlers {
+export abstract class PanelOpen extends OutlineModel implements PanelHandlers {
     abstract positionTocElements(): void;
     protected abstract setPinned(pin: boolean): void;
 
@@ -23,7 +23,6 @@ export abstract class PanelOpen extends RailEvents implements PanelHandlers {
 
         this.open = open;
         this.port.setOpenState(open);
-        this.port.hideTip();
         this.positionTocElements();
 
         if (open) {

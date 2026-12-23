@@ -5,9 +5,9 @@
 // For each size in SIZES it loads the article fresh, records a layout snapshot, then loads
 // one page and resizes it live through SEQUENCE (down, back up, and a height change)
 // without reloading, and compares each live snapshot with the fresh one. Any difference
-// means state computed at load went stale (classes, pinned panel, rail ticks and labels,
+// means state computed at load went stale (classes, pinned panel, the Contents button,
 // figure placement, overflow). It runs once with the Contents panel pinned and once with
-// it collapsed to the rail.
+// it unpinned, behind its button.
 //
 // Usage (from this folder):
 //   npm install                    # once; add PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 to reuse a browser you already have
@@ -50,7 +50,6 @@ function snapshot(page) {
 
             return [Math.round(box.left), Math.round(box.width), Math.round(box.height)];
         };
-        const ticks = [...document.querySelectorAll('.wm-tick')].filter((t) => t.getBoundingClientRect().height > 0);
         const figure = document.querySelector('.mw-parser-output .infobox, .mw-parser-output .sidebar');
 
         return {
@@ -58,10 +57,6 @@ function snapshot(page) {
             content: rect('.mw-content-container'),
             panel: rect('.vector-column-start'),
             rail: rect('#wm-outline'),
-            tickCount: ticks.length,
-            tickHeightSum: ticks.map((t) => Math.round(t.getBoundingClientRect().height)).reduce((a, b) => a + b, 0),
-            labelsVisible: [...document.querySelectorAll('.wm-tick-label')]
-                .filter((l) => getComputedStyle(l).display !== 'none' && l.getBoundingClientRect().height > 0).length,
             figure: figure
                 ? [getComputedStyle(figure).float, Math.round(figure.getBoundingClientRect().left), Math.round(figure.getBoundingClientRect().width)]
                 : null,
@@ -76,7 +71,7 @@ async function load(browser, [width, height], pinPref) {
         const page = await context.newPage();
 
         try {
-            // null = leave the stored preference alone (the default, pinned); '0' = collapsed rail
+            // null = leave the stored preference alone (the default, pinned); '0' = unpinned
             await page.addInitScript((pin) => {
                 try {
                     localStorage.removeItem('wm-toc-pin');
@@ -107,7 +102,7 @@ const label = ([w, h]) => w + 'x' + h;
 const browser = await chromium.launch();
 let failures = 0;
 
-for (const [pinPref, name] of [[null, 'pinned panel (default)'], ['0', 'collapsed rail']]) {
+for (const [pinPref, name] of [[null, 'pinned panel (default)'], ['0', 'unpinned']]) {
     const fresh = {};
 
     for (const size of FRESH_SIZES) {

@@ -5,7 +5,7 @@ import {
 } from '../core/outlinePanel';
 import type { ResizerHandlers } from './outlinePort';
 import { PanelOpen } from './outlineOpen';
-import { STORAGE_TOC_PIN, STORAGE_TOC_W } from './outlineRail';
+import { STORAGE_TOC_PIN, STORAGE_TOC_W } from './outlineModel';
 
 export const pinListeners: Array<() => void> = [];
 
@@ -30,7 +30,6 @@ export abstract class PinResize extends PanelOpen implements ResizerHandlers {
 
     protected updatePinButton(): void {
         this.port.updatePinButton(this.pinned);
-        this.updateHandleLabel();
     }
 
     protected setPinned(pin: boolean): void {
@@ -102,7 +101,6 @@ export abstract class PinResize extends PanelOpen implements ResizerHandlers {
 
         this.port.setPinClasses(this.pinned, decision.fits);
         this.updatePinButton();
-        this.placeLabels();
 
         const rect = this.port.panelRect();
 

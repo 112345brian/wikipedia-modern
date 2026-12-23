@@ -1,0 +1,102 @@
+/* ==========================================================================
+   FILE: outline-button.css
+   Contents button and panel resizer (same >=53.125rem media query as outline-panel.css).
+   Order: After outline-panel.css: keep the pair in this order (they share state classes).
+   ========================================================================== */
+
+@media (min-width: 53.125rem) {
+    /* The Contents button, left of the text while the panel is not pinned */
+    html.wm-roomy-vector-toc #wm-outline {
+        display: flex;
+        flex-direction: column;
+        left: 0.5rem;
+        position: fixed;
+        top: 3.5rem;
+        width: 1.75rem;
+        z-index: 10;
+    }
+    html.wm-roomy-vector-toc.wm-outline-open #wm-outline {
+        visibility: hidden;
+    }
+    .wm-outline-handle {
+        align-items: center;
+        background: transparent;
+        border: 0;
+        border-radius: 0.25rem;
+        color: var(--color-subtle, #54595d);
+        cursor: pointer;
+        display: flex;
+        flex: none;
+        height: 1.75rem;
+        justify-content: center;
+        padding: 0;
+        width: 1.75rem;
+    }
+    .wm-outline-handle::before {
+        background: currentColor;
+        box-shadow: 0 -0.25rem 0 currentColor, 0 0.25rem 0 currentColor;
+        content: "";
+        height: 0.09375rem;
+        width: 0.75rem;
+    }
+    .wm-outline-handle:hover {
+        background: var(--background-color-interactive-subtle, rgba(0, 24, 73, 0.05));
+        color: var(--color-progressive, #36c);
+    }
+    .wm-outline-handle:focus-visible,
+    #wm-toc-resizer:focus-visible {
+        outline: 0.125rem solid var(--color-progressive, #36c);
+        outline-offset: -0.125rem;
+    }
+
+    /* Resizer: a small triangle against the panel's right boundary, level with its top
+       (inside the panel: Vector's column has contain: paint, which clips any overhang).
+       No line: the triangle is the only mark and the only handle. */
+    #wm-toc-resizer {
+        cursor: col-resize;
+        height: 1.5rem;
+        position: absolute;
+        right: 0;
+        top: 0.5rem;
+        touch-action: none;
+        width: 0.875rem;
+        z-index: 2;
+    }
+    #wm-toc-resizer::after {
+        border-left: 0.3125rem solid transparent;
+        border-right: 0.3125rem solid transparent;
+        border-top: 0.5rem solid var(--color-subtle, #54595d);
+        content: "";
+        position: absolute;
+        right: 0;
+        top: 0.5rem;
+        transition: border-top-color 0.12s ease;
+    }
+    html.skin-theme-clientpref-night #wm-toc-resizer::after {
+        border-top-color: #a2a9b1;
+    }
+    #wm-toc-resizer:hover::after,
+    #wm-toc-resizer:focus-visible::after,
+    html.wm-toc-resizing #wm-toc-resizer::after {
+        border-top-color: var(--color-progressive, #36c);
+    }
+    html.skin-theme-clientpref-night #wm-toc-resizer:hover::after,
+    html.skin-theme-clientpref-night #wm-toc-resizer:focus-visible::after,
+    html.skin-theme-clientpref-night.wm-toc-resizing #wm-toc-resizer::after {
+        border-top-color: #7ba4ff;
+    }
+    html.wm-toc-resizing {
+        cursor: col-resize !important;
+        user-select: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wm-copy-heading-link,
+    #wm-toc-resizer::after {
+        transition: none;
+    }
+    html.wm-outline-open .vector-column-start {
+        animation: none !important;
+    }
+}

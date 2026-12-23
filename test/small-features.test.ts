@@ -107,8 +107,7 @@ describe('runKeyAction', () => {
     const live: OutlineControls = {
         toggle: () => (calls.push('toggle'), true),
         step: (d) => (calls.push('step' + d), true),
-        goHome: () => (calls.push('home'), true),
-        hasSections: () => true
+        goHome: () => (calls.push('home'), true)
     };
     it('drives the outline and ui', () => {
         calls.length = 0;

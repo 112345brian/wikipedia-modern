@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-    clampPanelWidth, decidePin, fragmentId, gutterPx, labelRoom, lastReachedId, needsOverlay, panelWidthPx,
-    pinFits, remString, resizeKeyTarget, shouldUseRoomyToc, showLabels, strictFragmentId, tipTop
+    clampPanelWidth, decidePin, fragmentId, gutterPx, lastReachedId, needsOverlay, panelWidthPx,
+    pinFits, remString, resizeKeyTarget, shouldUseRoomyToc, strictFragmentId
 } from '../src/core/outlinePanel';
 
 describe('roomy layout and pin fit', () => {
@@ -34,19 +34,6 @@ describe('decidePin', () => {
     });
 });
 
-describe('labels', () => {
-    it('room is the gutter left of the column; none without a column', () => {
-        expect(labelRoom(300, 16)).toBe(300 - 8 - 40 - 16);
-        expect(labelRoom(null, 16)).toBe(0);
-    });
-    it('shown only when roomy, unpinned and wide enough', () => {
-        expect(showLabels(true, false, 90, 16)).toBe(true);
-        expect(showLabels(true, false, 89, 16)).toBe(false);
-        expect(showLabels(true, true, 500, 16)).toBe(false);
-        expect(showLabels(false, false, 500, 16)).toBe(false);
-    });
-});
-
 describe('width', () => {
     it('clamps to 140..440, and to the gutter when pinned (never below 140)', () => {
         expect(clampPanelWidth(50, false, 9999, 16)).toBe(140);
@@ -75,11 +62,6 @@ describe('overlay and tip', () => {
         expect(needsOverlay(false, false, 999, 300, 16)).toBe(false);
         expect(needsOverlay(true, true, 999, 300, 16)).toBe(false);
         expect(needsOverlay(true, false, 999, null, 16)).toBe(false);
-    });
-    it('keeps the tip inside the window', () => {
-        expect(tipTop(0, 10, 800)).toBe(56);
-        expect(tipTop(790, 10, 800)).toBe(760);
-        expect(tipTop(300, 100, 800)).toBe(298);
     });
 });
 

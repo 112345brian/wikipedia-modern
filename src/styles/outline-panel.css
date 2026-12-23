@@ -1,7 +1,7 @@
 /* ==========================================================================
    FILE: outline-panel.css
    Outline panel — Roomy layout (>=53.125rem) of Vector's TOC as a sidebar panel: hiding, pinning, scrollbars, backdrop.
-   Order: Its first rule hides #wm-outline/#wm-toc-backdrop by default (moved here from keys-dialog.css; the dialog rules never touch those elements). Must stay BEFORE outline-rail.css, which styles the rail itself.
+   Order: Its first rule hides #wm-outline/#wm-toc-backdrop by default (moved here from keys-dialog.css; the dialog rules never touch those elements). Must stay BEFORE outline-button.css, which styles the button.
    ========================================================================== */
 
 html:not(.wm-roomy-vector-toc) .wm-toc-group {

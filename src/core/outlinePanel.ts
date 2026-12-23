@@ -7,9 +7,6 @@ export const ROOMY_TOC_MIN_WIDTH = 53.125;
 export const OVERLAY_GAP_REM = 1;
 /** Least text column worth reading, in rem; a pinned panel may not eat into it. */
 export const MIN_TEXT_COLUMN_REM = 30;
-/** Narrowest gutter, in rem, in which tick titles are worth printing. */
-export const MIN_LABEL_ROOM_REM = 5.625;
-
 export const shouldUseRoomyToc = (viewportRem: number): boolean => viewportRem >= ROOMY_TOC_MIN_WIDTH;
 
 /** How wide a pinned panel may be: the window minus the text column and the panel's margins. */
@@ -41,15 +38,6 @@ export function decidePin(input: PinInput): { pinned: boolean; fits: boolean } {
     return { pinned: input.pref && input.fits, fits: input.fits };
 }
 
-/** Space left of the text column for tick titles; 0 with no column. */
-export function labelRoom(contentLeft: number | null, remPx: number): number {
-    return contentLeft === null ? 0 : contentLeft - (3 + OVERLAY_GAP_REM) * remPx;
-}
-
-export function showLabels(roomy: boolean, pinned: boolean, room: number, remPx: number): boolean {
-    return roomy && !pinned && room >= MIN_LABEL_ROOM_REM * remPx;
-}
-
 /** Clamp a dragged width. A pinned panel can't grow into the text. */
 export function clampPanelWidth(px: number, pinned: boolean, gutter: number, remPx: number): number {
     const least = MIN_TOC_REM * remPx;
@@ -78,11 +66,6 @@ export function resizeKeyTarget(key: string, shift: boolean, currentPx: number, 
 /** The open panel floats over the text (on a backdrop) when it would reach the column. */
 export function needsOverlay(open: boolean, pinned: boolean, panelRight: number, contentLeft: number | null, remPx: number): boolean {
     return open && !pinned && contentLeft !== null && panelRight + OVERLAY_GAP_REM * remPx > contentLeft;
-}
-
-/** Top of the hover title for a tick, kept inside the window. */
-export function tipTop(rectTop: number, rectHeight: number, innerHeight: number): number {
-    return Math.max(56, Math.min(innerHeight - 40, rectTop + Math.min(rectHeight, 24) / 2 - 14));
 }
 
 /** The fragment id a TOC link points at ('' when it isn't a fragment link); undecodable fragments stay raw. */
