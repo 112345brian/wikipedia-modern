@@ -153,11 +153,13 @@ export function createPanelDom() {
         setPinClasses(pinned, fits) {
             root().classList.toggle('wm-outline-pinned', pinned);
             root().classList.toggle('wm-pin-fits', fits);
+            // clear of the left edge, the panel is hugging the text (see outline-panel.css)
+            root().classList.toggle('wm-toc-hugging', pinned && (panelEl()?.getBoundingClientRect().left ?? 0) > 1);
         },
 
         clearPinClasses() {
             setOverlay(false);
-            root().classList.remove('wm-outline-pinned', 'wm-pin-fits');
+            root().classList.remove('wm-outline-pinned', 'wm-pin-fits', 'wm-toc-hugging');
         },
 
         setOverlay,

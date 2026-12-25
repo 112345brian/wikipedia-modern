@@ -2133,12 +2133,14 @@
         return { right: rect.right, width: rect.width };
       },
       setPinClasses(pinned, fits) {
+        var _a, _b;
         root().classList.toggle("wm-outline-pinned", pinned);
         root().classList.toggle("wm-pin-fits", fits);
+        root().classList.toggle("wm-toc-hugging", pinned && ((_b = (_a = panelEl()) == null ? void 0 : _a.getBoundingClientRect().left) != null ? _b : 0) > 1);
       },
       clearPinClasses() {
         setOverlay(false);
-        root().classList.remove("wm-outline-pinned", "wm-pin-fits");
+        root().classList.remove("wm-outline-pinned", "wm-pin-fits", "wm-toc-hugging");
       },
       setOverlay,
       setResizerValue(px) {
@@ -2382,8 +2384,12 @@
         grip.setAttribute("tabindex", "0");
         panel.appendChild(grip);
         const currentPx = () => panel.getBoundingClientRect().width || DEFAULT_TOC_REM * getRem();
+        const direction = () => document.documentElement.classList.contains("wm-toc-hugging") ? -1 : 1;
+        const mirrored = { ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" };
         grip.addEventListener("keydown", (e) => {
-          const target = resizeKeyTarget(e.key, e.shiftKey, currentPx(), getRem());
+          var _a;
+          const key = direction() < 0 ? (_a = mirrored[e.key]) != null ? _a : e.key : e.key;
+          const target = resizeKeyTarget(key, e.shiftKey, currentPx(), getRem());
           if (target === null) {
             return;
           }
@@ -2402,6 +2408,7 @@
           const pointerId = e.pointerId;
           const startX = e.clientX;
           const startPx = currentPx();
+          const sign = direction();
           try {
             grip.setPointerCapture(pointerId);
           } catch (e2) {
@@ -2411,7 +2418,7 @@
             if (ev.pointerId !== pointerId) {
               return;
             }
-            handlers.setWidthPx(startPx + (ev.clientX - startX), false);
+            handlers.setWidthPx(startPx + sign * (ev.clientX - startX), false);
           };
           const onEnd = (ev) => {
             if (ev.pointerId !== pointerId) {

@@ -36,8 +36,13 @@ export function createResizeDom(updatePinButton: (pinned: boolean) => void) {
 
             const currentPx = (): number => panel.getBoundingClientRect().width || DEFAULT_TOC_REM * getRem();
 
+            // -1 while the handle is on the panel's left edge: moving it left widens the panel
+            const direction = (): 1 | -1 => (document.documentElement.classList.contains('wm-toc-hugging') ? -1 : 1);
+            const mirrored: Record<string, string> = { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' };
+
             grip.addEventListener('keydown', (e) => {
-                const target = resizeKeyTarget(e.key, e.shiftKey, currentPx(), getRem());
+                const key = direction() < 0 ? (mirrored[e.key] ?? e.key) : e.key;
+                const target = resizeKeyTarget(key, e.shiftKey, currentPx(), getRem());
 
                 if (target === null) {
                     return;
@@ -62,6 +67,7 @@ export function createResizeDom(updatePinButton: (pinned: boolean) => void) {
                 const pointerId = e.pointerId;
                 const startX = e.clientX;
                 const startPx = currentPx();
+                const sign = direction();
 
                 try {
                     grip.setPointerCapture(pointerId);
@@ -76,7 +82,7 @@ export function createResizeDom(updatePinButton: (pinned: boolean) => void) {
                         return;
                     }
 
-                    handlers.setWidthPx(startPx + (ev.clientX - startX), false);
+                    handlers.setWidthPx(startPx + sign * (ev.clientX - startX), false);
                 };
 
                 const onEnd = (ev: PointerEvent): void => {

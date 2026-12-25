@@ -72,6 +72,15 @@
         top: 0.5rem;
         transition: border-top-color 0.12s ease;
     }
+    /* A panel hugging the text grows leftward, so its handle is on the left edge */
+    html.wm-toc-hugging #wm-toc-resizer {
+        left: 0;
+        right: auto;
+    }
+    html.wm-toc-hugging #wm-toc-resizer::after {
+        left: 0;
+        right: auto;
+    }
     html.skin-theme-clientpref-night #wm-toc-resizer::after {
         border-top-color: #a2a9b1;
     }

@@ -95,6 +95,11 @@ html:not(.wm-roomy-vector-toc) .wm-toc-group {
         max-height: none;
         top: 3.5rem;
     }
+    /* Pinned: the panel hugs the text (2rem off its left edge) and the spare room stays outside it */
+    html.wm-roomy-vector-toc.wm-outline-pinned .vector-column-start,
+    html.skin-theme-clientpref-night.wm-roomy-vector-toc.wm-outline-pinned .vector-column-start {
+        left: max(0px, calc((100% - 48rem) / 2 - 2rem - var(--wm-toc-used)));
+    }
     html.wm-roomy-vector-toc.wm-outline-pinned #wm-outline {
         display: none;
     }
